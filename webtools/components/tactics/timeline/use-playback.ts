@@ -6,12 +6,14 @@
 import { useEffect } from "react";
 import { playheadAt } from "../../../lib/tactics/timeline.ts";
 import { activeBoard, useEditor } from "../store.ts";
+import { useRecording } from "./video-export.ts";
 
 export function usePlayback() {
   const playing = useEditor(state => state.playing);
   const playSeq = useEditor(state => state.playSeq);
   useEffect(() => {
-    if (!playing) return;
+    // A video being made sets the playhead itself, picture by picture.
+    if (!playing || useRecording.getState().stepped) return;
     const { playhead: from } = useEditor.getState();
     const started = performance.now();
     let request = 0;

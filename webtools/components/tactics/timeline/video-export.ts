@@ -1,8 +1,11 @@
 "use client";
 
-// The board as a video: it plays from the start while a hidden canvas copies
-// the pitch and the objects every screen frame and the browser records it.
-// MP4 where the browser makes it (Safari, newer Chrome), else WebM. With a
+// The board as a video: a hidden canvas copies the pitch and the objects
+// picture by picture, the playhead set for each, and every picture is encoded
+// with its own time (video-encode.ts), so the moves come out even however long
+// a picture takes to draw. Where the browser has no video encoder, the board
+// plays from the start and the browser records the canvas as it goes: MP4
+// where it makes it (Safari, newer Chrome), else WebM. With a
 // crop, only that part of the pitch is copied, at the crop's own shape; in
 // 3D, the part of the tilted picture where the crop shows, players standing in it.
 // It stands still for a moment first, so a page showing it has time to load,
@@ -11,13 +14,13 @@ import { contentHolder, stageHolder } from "../stage/stage-context.ts";
 import { drawTilted, layerCanvases, tiltHolder } from "../stage/tilt-picture.ts";
 import { create } from "zustand";
 import { activeBoard, useEditor } from "../store.ts";
+import { HOLD_FIRST, HOLD_LAST, HOLD_STEP, videoSchedule } from "../../../lib/tactics/video-schedule.ts";
+import type { Frame } from "../../../lib/tactics/model.ts";
 import { drawWatermark } from "./watermark.ts";
+import type { Encoder } from "./video-encode.ts";
 
-/** How long the first frame stands still, and the last. */
-const HOLD_FIRST = 500;
-const HOLD_LAST = 600;
-/** Step by step: how long each frame between stands still. */
-const HOLD_STEP = 1500;
+/** Pictures a second, as smooth as the board plays on screen. */
+const FPS = 60;
 
 const TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
@@ -29,7 +32,7 @@ function pickType(): string | undefined {
 }
 
 /** How far a recording has come, 0 to 1, while one runs: the play button waits for it. */
-export const useRecording = create<{ share: number | null }>(() => ({ share: null }));
+export const useRecording = create<{ share: number | null; stepped?: boolean }>(() => ({ share: null }));
 
 /** Two screen frames: what was just changed (the selection taken away) is drawn by then. */
 const painted = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -39,7 +42,7 @@ export async function recordBoard(): Promise<{ blob: Blob; extension: string } |
   // Nothing is chosen in the video: no handles or frames round an object.
   useEditor.setState({ selection: [] });
   useRecording.setState({ share: 0 });
-  try { await painted(); return await record(); } finally { useRecording.setState({ share: null }); }
+  try { await painted(); return await record(); } finally { useRecording.setState({ share: null, stepped: false }); }
 }
 
 /** The crop's place on the layers' canvases now (the view may zoom while it plays); null without one. */
@@ -129,27 +132,64 @@ async function record(): Promise<{ blob: Blob; extension: string } | null> {
     picture();
     drawWatermark(context, canvas.width, canvas.height);
   };
+  copy();
+  const editor = useEditor.getState();
+  const loop = editor.loop;
+  const last = board.frames.length - 1;
+  // From the first frame, once, at the chosen speed.
+  useEditor.setState({ frameIndex: 0, playhead: 0, loop: false, selection: [] });
+  try {
+    // Loaded only now: the video library is large and only a video needs it.
+    const { startEncoder } = await import("./video-encode.ts");
+    const encoder = await startEncoder(canvas, FPS).catch(() => null);
+    if (!encoder) return await recordLive(canvas, copy, editor.stepwise, last);
+    // Drawn at once, not at the next screen frame: the copy has the playhead just set.
+    const draw = () => { for (const owner of [stage, figures]) owner?.getLayers().forEach(layer => layer.drawScene()); };
+    return await recordStepped(encoder, board.frames, { speed: editor.speed, stepwise: editor.stepwise }, () => { draw(); copy(); });
+  } finally {
+    useEditor.setState({ loop, playing: false, stopAt: null, playhead: last, frameIndex: last });
+  }
+}
+
+/** A task's turn: the store's change is on the board by then (React draws it at once). */
+const settled = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+/** Picture by picture: the playhead set, the board drawn and copied, the picture encoded at its own time. */
+async function recordStepped(encoder: Encoder, frames: Frame[], how: { speed: number; stepwise: boolean }, copy: () => void) {
+  const shots = videoSchedule(frames, { ...how, fps: FPS });
+  useRecording.setState({ stepped: true });
+  try {
+    for (let index = 0; index < shots.length; index++) {
+      const { playhead, playing } = shots[index];
+      useEditor.setState({ playhead, playing, frameIndex: Math.round(playhead) });
+      await settled();
+      copy();
+      await encoder.add(index);
+      useRecording.setState({ share: index / shots.length });
+    }
+    return await encoder.finish();
+  } catch (error) {
+    await encoder.cancel().catch(() => undefined);
+    throw error;
+  }
+}
+
+/** As it plays: the browser records the canvas in real time. Only where there is no video encoder. */
+async function recordLive(canvas: HTMLCanvasElement, copy: () => void, stepwise: boolean, last: number) {
   /** Keeps drawing while the board stands still: a canvas that is not drawn on gives the video no frames. */
   const hold = (ms: number) => new Promise<void>(resolve => {
     const start = performance.now();
     const tick = () => { copy(); if (performance.now() - start < ms) requestAnimationFrame(tick); else resolve(); };
     requestAnimationFrame(tick);
   });
-  copy();
   const type = pickType();
   const recorder = new MediaRecorder(canvas.captureStream(30), { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 6_000_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data); };
   const done = new Promise<void>(resolve => { recorder.onstop = () => resolve(); });
-
-  // From the first frame, once, at the chosen speed.
-  const editor = useEditor.getState();
-  const loop = editor.loop;
-  useEditor.setState({ frameIndex: 0, playhead: 0, loop: false, selection: [] });
   recorder.start(250);
   await hold(HOLD_FIRST);
   // Step by step, the video stands still a while on each frame instead of waiting for play.
-  const last = board.frames.length - 1;
   for (;;) {
     useEditor.getState().play();
     await new Promise<void>(resolve => {
@@ -162,16 +202,14 @@ async function record(): Promise<{ blob: Blob; extension: string } | null> {
       };
       requestAnimationFrame(tick);
     });
-    if (!editor.stepwise || useEditor.getState().playhead >= last) break;
+    if (!stepwise || useEditor.getState().playhead >= last) break;
     await hold(HOLD_STEP);
   }
   await hold(HOLD_LAST);
   recorder.stop();
   await done;
-  useEditor.setState({ loop });
   const mime = recorder.mimeType || type || "video/webm";
   const mp4 = mime.includes("mp4");
-  // Loaded only now: the rewriting library is large and only a video needs it.
   const { finishVideo } = await import("./video-file.ts");
   return { blob: await finishVideo(new Blob(chunks, { type: mime }), mp4), extension: mp4 ? "mp4" : "webm" };
 }
