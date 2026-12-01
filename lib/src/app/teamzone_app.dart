@@ -92,6 +92,11 @@ import 'package:teamzone_app/src/features/match_workspace/tactics_board_thumbnai
 import 'package:teamzone_app/src/features/training/training_services.dart';
 import 'package:teamzone_app/src/features/economy/economy_models.dart';
 import 'package:teamzone_app/src/features/economy/economy_services.dart';
+import 'package:teamzone_app/src/features/economy/my_travel_page.dart';
+import 'package:teamzone_app/src/features/economy/travel_claims_page.dart';
+import 'package:teamzone_app/src/features/economy/club_packages.dart';
+import 'package:teamzone_app/src/features/contracts/contracts_page.dart';
+import 'package:teamzone_app/src/features/contracts/my_contracts_page.dart';
 import 'package:teamzone_app/src/features/overview/overview_models.dart';
 import 'package:teamzone_app/src/features/overview/overview_services.dart';
 import 'package:teamzone_app/src/features/overview/booking_approvals_sheet.dart';

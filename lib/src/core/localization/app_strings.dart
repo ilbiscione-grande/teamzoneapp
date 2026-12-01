@@ -279,6 +279,13 @@ class AppStrings {
   }
 
   static const Map<String, String> _featureEnglish = {
+    'Mina resor': 'My trips',
+    'Kontrakt': 'Contracts',
+    'Mina kontrakt': 'My contracts',
+    'Dina avtal med klubben.': 'Your contracts with the club.',
+    'Reseersättningar': 'Travel claims',
+    'Dina resor till träningar, matcher och möten, och reseersättning från klubben.':
+        'Your trips to trainings, matches and meetings, and travel reimbursement from the club.',
     'Från biblioteket': 'From the library',
     'Länka en tavla': 'Link a board',
     'Välj övningen vars tavla du vill länka.':

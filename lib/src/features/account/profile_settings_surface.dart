@@ -108,9 +108,13 @@ class _ProfileSettingsSurface extends StatefulWidget {
     this.embedded = false,
     this.openProfile = false,
     this.membership = const UnconfiguredMembershipServices(),
+    this.activeClubId,
   });
 
   final List<TeamZoneContext> contexts;
+
+  /// The active club, for its package's rows (Mina resor, Mina kontrakt).
+  final String? activeClubId;
   final RosterServices roster;
 
   /// Club verification for the club settings.
@@ -655,6 +659,49 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
       ),
       const SizedBox(height: 24),
     ],
+    // Mina resor: the user's own trip journal for travel reimbursement.
+    // Mina kontrakt too; both in the package Styrelse & ekonomi.
+    if (!widget.embedded && widget.activeClubId != null)
+      FutureBuilder<PackageAccess>(
+        future: ClubPackages.boardEconomy(widget.activeClubId!),
+        builder: (context, snapshot) {
+          if (snapshot.data?.visible != true) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                child: ListTile(
+                  key: const ValueKey('setting-my-trips'),
+                  leading: const Icon(Icons.directions_car_outlined),
+                  title: Text(strings.feature('Mina resor')),
+                  subtitle: Text(
+                    strings.feature(
+                      'Dina resor till träningar, matcher och möten, och reseersättning från klubben.',
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      GoRouter.of(context).push(ProductRouteContract.trips),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  key: const ValueKey('setting-my-contracts'),
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(strings.feature('Mina kontrakt')),
+                  subtitle: Text(strings.feature('Dina avtal med klubben.')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => GoRouter.of(
+                    context,
+                  ).push(ProductRouteContract.myContracts),
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          );
+        },
+      ),
     Builder(
       builder: (context) {
         final scope = LanguagePreferenceScope.of(context);

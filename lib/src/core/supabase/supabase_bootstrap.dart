@@ -29,6 +29,9 @@ import 'package:teamzone_app/src/features/team_development/session_effort_servic
 import 'package:teamzone_app/src/features/roster/player_attributes_services.dart';
 import 'package:teamzone_app/src/features/team_development/team_survey_services.dart';
 import 'package:teamzone_app/src/features/team_development/player_talk_services.dart';
+import 'package:teamzone_app/src/features/economy/travel_services.dart';
+import 'package:teamzone_app/src/features/economy/club_packages.dart';
+import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/lineup_suggestion_services.dart';
 import 'package:teamzone_app/src/features/messaging/messaging_services.dart';
 import 'package:teamzone_app/src/features/match/match_services.dart';
@@ -140,6 +143,9 @@ class SupabaseBootstrap {
     PlayerAttributesFeature.configure(Supabase.instance.client);
     TeamSurveysFeature.configure(Supabase.instance.client);
     PlayerTalksFeature.configure(Supabase.instance.client);
+    TravelFeature.configure(Supabase.instance.client);
+    ClubPackages.configure(Supabase.instance.client);
+    ContractsFeature.configure(Supabase.instance.client);
     LineupSuggestionFeature.configure(Supabase.instance.client);
     return AppServices(
       identity: identity,

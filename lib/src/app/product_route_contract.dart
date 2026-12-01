@@ -32,6 +32,18 @@ class ProductRouteContract {
 
   /// Mina avgifter: the signed-in person's fees and their children's.
   static const fees = '/fees';
+
+  /// Mina resor: the signed-in person's own trip journal in the active club.
+  static const trips = '/trips';
+
+  /// Reseersättningar: the club's travel claims for the treasurer.
+  static const travelClaims = '/travel-claims';
+
+  /// Kontrakt: the club's contracts with players and leaders.
+  static const contracts = '/contracts';
+
+  /// Mina kontrakt: the signed-in person's own contracts.
+  static const myContracts = '/my-contracts';
   static const settings = '/settings';
   static const support = '/support';
 
@@ -56,6 +68,10 @@ class ProductRouteContract {
     leaderGroups,
     club,
     fees,
+    trips,
+    travelClaims,
+    contracts,
+    myContracts,
     settings,
     support,
   };

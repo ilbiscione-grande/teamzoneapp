@@ -1,0 +1,623 @@
+/// Reseersättning (product owner, 2026-11-30): every user keeps a journal of
+/// their own trips to trainings, matches and meetings, in travel time and/or
+/// kilometres, and sends it to the club. The club's treasurer approves,
+/// rejects and marks claims paid. Only the person's own account writes the
+/// journal. Plan: docs/implementation/travel-reimbursement.md.
+library;
+
+import 'dart:math';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+DateTime _day(String value) => DateTime.parse(value);
+double? _km(Object? value) => value is num ? value.toDouble() : null;
+
+String travelDay(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
+/// The club's rates and whether reporting is on.
+class TravelSettings {
+  const TravelSettings({
+    this.enabled = false,
+    this.perMil = 0,
+    this.perHour = 0,
+    this.instructions = '',
+  });
+  factory TravelSettings.fromJson(Map<String, dynamic>? json) => json == null
+      ? const TravelSettings()
+      : TravelSettings(
+          enabled: json['enabled'] == true,
+          perMil: (json['per_mil'] as num?)?.toInt() ?? 0,
+          perHour: (json['per_hour'] as num?)?.toInt() ?? 0,
+          instructions: json['instructions'] as String? ?? '',
+        );
+  final bool enabled;
+
+  /// Kronor per mil (10 km) and per hour of travel.
+  final int perMil, perHour;
+  final String instructions;
+
+  int amount(int minutes, double km) =>
+      (km * perMil / 10 + minutes * perHour / 60).round();
+}
+
+/// The saved standard trip, one way.
+class TravelDefaults {
+  const TravelDefaults({this.minutes, this.km, this.roundTrip = true});
+  factory TravelDefaults.fromJson(Map<String, dynamic> json) => TravelDefaults(
+    minutes: (json['minutes'] as num?)?.toInt(),
+    km: _km(json['km']),
+    roundTrip: json['round_trip'] != false,
+  );
+  final int? minutes;
+  final double? km;
+  final bool roundTrip;
+}
+
+class TravelTrip {
+  const TravelTrip({
+    required this.id,
+    required this.tripOn,
+    required this.purpose,
+    required this.revision,
+    this.eventId,
+    this.eventType,
+    this.minutes,
+    this.km,
+    this.roundTrip = true,
+    this.note = '',
+    this.claimId,
+  });
+  factory TravelTrip.fromJson(Map<String, dynamic> json) => TravelTrip(
+    id: json['id'] as String,
+    tripOn: _day(json['trip_on'] as String),
+    purpose: json['purpose'] as String? ?? '',
+    revision: (json['revision'] as num).toInt(),
+    eventId: json['event_id'] as String?,
+    eventType: json['event_type'] as String?,
+    minutes: (json['minutes'] as num?)?.toInt(),
+    km: _km(json['km']),
+    roundTrip: json['round_trip'] != false,
+    note: json['note'] as String? ?? '',
+    claimId: json['claim_id'] as String?,
+  );
+  final String id, purpose, note;
+  final DateTime tripOn;
+  final int revision;
+  final String? eventId, eventType, claimId;
+
+  /// One way.
+  final int? minutes;
+  final double? km;
+  final bool roundTrip;
+
+  int get _times => roundTrip ? 2 : 1;
+  int get totalMinutes => (minutes ?? 0) * _times;
+  double get totalKm => (km ?? 0) * _times;
+}
+
+class TravelClaim {
+  const TravelClaim({
+    required this.id,
+    required this.name,
+    required this.firstDay,
+    required this.lastDay,
+    required this.tripCount,
+    required this.totalMinutes,
+    required this.totalKm,
+    required this.amount,
+    required this.state,
+    required this.submittedAt,
+    this.personId,
+    this.perMil = 0,
+    this.perHour = 0,
+    this.note = '',
+    this.rejectReason,
+    this.decidedAt,
+    this.paidAt,
+    this.trips = const [],
+  });
+  factory TravelClaim.fromJson(Map<String, dynamic> json) => TravelClaim(
+    id: json['id'] as String,
+    personId: json['person_id'] as String?,
+    name: json['name'] as String? ?? '',
+    firstDay: _day(json['first_day'] as String),
+    lastDay: _day(json['last_day'] as String),
+    tripCount: (json['trip_count'] as num).toInt(),
+    totalMinutes: (json['total_minutes'] as num?)?.toInt() ?? 0,
+    totalKm: _km(json['total_km']) ?? 0,
+    perMil: (json['per_mil'] as num?)?.toInt() ?? 0,
+    perHour: (json['per_hour'] as num?)?.toInt() ?? 0,
+    amount: (json['amount'] as num).toInt(),
+    note: json['note'] as String? ?? '',
+    state: json['state'] as String,
+    submittedAt: DateTime.parse(json['submitted_at'] as String),
+    decidedAt: DateTime.tryParse(json['decided_at'] as String? ?? ''),
+    paidAt: DateTime.tryParse(json['paid_at'] as String? ?? ''),
+    rejectReason: json['reject_reason'] as String?,
+    trips: [
+      for (final item in json['trips'] as List? ?? const [])
+        TravelTrip.fromJson(item as Map<String, dynamic>),
+    ],
+  );
+  final String id, name, note, state;
+  final String? personId, rejectReason;
+  final DateTime firstDay, lastDay, submittedAt;
+  final DateTime? decidedAt, paidAt;
+  final int tripCount, totalMinutes, amount, perMil, perHour;
+  final double totalKm;
+  final List<TravelTrip> trips;
+}
+
+/// An activity a trip can be logged for.
+class TravelSuggestion {
+  const TravelSuggestion({
+    required this.eventId,
+    required this.title,
+    required this.eventType,
+    required this.startsAt,
+    this.teamName = '',
+  });
+  factory TravelSuggestion.fromJson(Map<String, dynamic> json) =>
+      TravelSuggestion(
+        eventId: json['event_id'] as String,
+        title: json['title'] as String? ?? '',
+        eventType: json['event_type'] as String? ?? 'activity',
+        startsAt: DateTime.parse(json['starts_at'] as String).toLocal(),
+        teamName: json['team_name'] as String? ?? '',
+      );
+  final String eventId, title, eventType, teamName;
+  final DateTime startsAt;
+}
+
+class MyTravel {
+  const MyTravel({
+    required this.personId,
+    required this.name,
+    this.settings = const TravelSettings(),
+    this.canDecide = false,
+    this.canEdit = true,
+    this.defaults,
+    this.trips = const [],
+    this.claims = const [],
+    this.suggestions = const [],
+  });
+  factory MyTravel.fromJson(Map<String, dynamic> json) => MyTravel(
+    personId: json['person_id'] as String,
+    name: json['name'] as String? ?? '',
+    settings: TravelSettings.fromJson(
+      json['settings'] as Map<String, dynamic>?,
+    ),
+    canDecide: json['can_decide'] == true,
+    canEdit: json['can_edit'] != false,
+    defaults: json['defaults'] is Map<String, dynamic>
+        ? TravelDefaults.fromJson(json['defaults'] as Map<String, dynamic>)
+        : null,
+    trips: [
+      for (final item in json['trips'] as List? ?? const [])
+        TravelTrip.fromJson(item as Map<String, dynamic>),
+    ],
+    claims: [
+      for (final item in json['claims'] as List? ?? const [])
+        TravelClaim.fromJson(item as Map<String, dynamic>),
+    ],
+    suggestions: [
+      for (final item in json['suggestions'] as List? ?? const [])
+        TravelSuggestion.fromJson(item as Map<String, dynamic>),
+    ],
+  );
+  final String personId, name;
+  final TravelSettings settings;
+  final bool canDecide;
+
+  /// False after the package Styrelse & ekonomi has ended.
+  final bool canEdit;
+  final TravelDefaults? defaults;
+
+  /// Not yet sent, newest first.
+  final List<TravelTrip> trips;
+  final List<TravelClaim> claims;
+  final List<TravelSuggestion> suggestions;
+}
+
+/// The club's claims for the treasurer.
+class TravelClaims {
+  const TravelClaims({
+    this.settings = const TravelSettings(),
+    this.canManageSettings = false,
+    this.ownPersonIds = const {},
+    this.counts = const {},
+    this.claims = const [],
+  });
+  factory TravelClaims.fromJson(Map<String, dynamic> json) => TravelClaims(
+    settings: TravelSettings.fromJson(
+      json['settings'] as Map<String, dynamic>?,
+    ),
+    canManageSettings: json['can_manage_settings'] == true,
+    ownPersonIds: {
+      for (final item in json['own_person_ids'] as List? ?? const [])
+        item as String,
+    },
+    counts: {
+      for (final entry
+          in (json['counts'] as Map<String, dynamic>? ?? const {}).entries)
+        entry.key: (entry.value as num).toInt(),
+    },
+    claims: [
+      for (final item in json['claims'] as List? ?? const [])
+        TravelClaim.fromJson(item as Map<String, dynamic>),
+    ],
+  );
+  final TravelSettings settings;
+  final bool canManageSettings;
+
+  /// The signed-in account's own people; their claims are not decided here.
+  final Set<String> ownPersonIds;
+  final Map<String, int> counts;
+  final List<TravelClaim> claims;
+}
+
+/// What is saved of a trip. The id is chosen here, so a save sent again does
+/// not make a second trip.
+class TravelTripDraft {
+  const TravelTripDraft({
+    required this.id,
+    required this.tripOn,
+    required this.purpose,
+    this.eventId,
+    this.minutes,
+    this.km,
+    this.roundTrip = true,
+    this.note = '',
+  });
+  final String id, purpose, note;
+  final DateTime tripOn;
+  final String? eventId;
+  final int? minutes;
+  final double? km;
+  final bool roundTrip;
+}
+
+class TravelException implements Exception {
+  const TravelException(this.code);
+  final String code;
+
+  static const conflict = 'stale_revision';
+  static const codes = [
+    conflict,
+    'event_already_logged',
+    'invalid_event',
+    'invalid_distance',
+    'invalid_date',
+    'invalid_text',
+    'invalid_trips',
+    'trip_locked',
+    'travel_off',
+    'claim_decided',
+    'own_claim',
+    'no_person',
+    'package_missing',
+    'package_read_only',
+    'not_found',
+  ];
+
+  String message(bool swedish) => switch (code) {
+    conflict =>
+      swedish
+          ? 'Resan har ändrats i en annan flik eller enhet. Ladda om och försök igen.'
+          : 'The trip was changed elsewhere. Reload and try again.',
+    'event_already_logged' =>
+      swedish
+          ? 'Du har redan en resa för den aktiviteten.'
+          : 'You already have a trip for that activity.',
+    'invalid_event' =>
+      swedish
+          ? 'Aktiviteten finns inte längre eller syns inte för dig.'
+          : 'The activity is gone or not visible to you.',
+    'invalid_distance' =>
+      swedish
+          ? 'Ange restid (1–1440 min) eller sträcka (0,1–5000 km).'
+          : 'Enter travel time (1–1440 min) or distance (0.1–5000 km).',
+    'invalid_date' =>
+      swedish
+          ? 'Datumet får vara högst drygt ett år tillbaka.'
+          : 'The date can be at most about a year back.',
+    'invalid_text' =>
+      swedish
+          ? 'Skriv vad resan gällde (högst 160 tecken).'
+          : 'Say what the trip was for (at most 160 characters).',
+    'invalid_trips' =>
+      swedish
+          ? 'Någon av resorna är redan skickad eller borttagen. Ladda om.'
+          : 'One of the trips is already sent or deleted. Reload.',
+    'trip_locked' =>
+      swedish
+          ? 'Resan är skickad till klubben. Ta tillbaka inskicket för att ändra den.'
+          : 'The trip has been sent to the club. Withdraw the claim to change it.',
+    'travel_off' =>
+      swedish
+          ? 'Klubben har inte slagit på reseersättning ännu.'
+          : 'The club has not turned on travel reimbursement yet.',
+    'claim_decided' =>
+      swedish
+          ? 'Klubben har redan behandlat inskicket.'
+          : 'The club has already handled the claim.',
+    'own_claim' =>
+      swedish
+          ? 'Ditt eget inskick godkänns av någon annan i klubben.'
+          : 'Someone else in the club approves your own claim.',
+    'package_missing' =>
+      swedish
+          ? 'Reseersättning ingår i paketet Styrelse & ekonomi, som klubben inte har.'
+          : 'Travel reimbursement is part of the Board & economy package, which the club does not have.',
+    'package_read_only' =>
+      swedish
+          ? 'Paketet Styrelse & ekonomi har gått ut. Resorna kan läsas men inte ändras.'
+          : 'The Board & economy package has ended. Trips can be read, not changed.',
+    'no_person' =>
+      swedish
+          ? 'Ditt konto är inte kopplat till en person i den här klubben.'
+          : 'Your account is not linked to a person in this club.',
+    _ =>
+      swedish
+          ? 'Reseersättningar visas för klubbens kassör och administratörer.'
+          : 'Travel claims show for the club\'s treasurer and administrators.',
+  };
+}
+
+abstract interface class TravelServices {
+  Future<MyTravel> mine(String clubId);
+  Future<int> saveTrip(
+    String clubId,
+    TravelTripDraft draft,
+    int? expectedRevision,
+  );
+  Future<void> deleteTrip(String tripId, int expectedRevision);
+  Future<void> saveDefaults(
+    String clubId, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  });
+  Future<TravelClaim> submit(
+    String clubId,
+    String claimId,
+    List<String> tripIds,
+    String note,
+  );
+  Future<void> withdraw(String claimId);
+  Future<TravelClaims> claims(String clubId, {String? state});
+  Future<int> decide(
+    String clubId,
+    List<String> claimIds, {
+    required bool approve,
+    String? reason,
+  });
+  Future<int> markPaid(String clubId, List<String> claimIds);
+  Future<void> saveSettings(String clubId, TravelSettings settings);
+}
+
+class UnconfiguredTravelServices implements TravelServices {
+  const UnconfiguredTravelServices();
+  Future<T> _error<T>() =>
+      Future.error(StateError('Supabase is not configured.'));
+  @override
+  Future<MyTravel> mine(String clubId) => _error();
+  @override
+  Future<int> saveTrip(String c, TravelTripDraft d, int? r) => _error();
+  @override
+  Future<void> deleteTrip(String t, int r) => _error();
+  @override
+  Future<void> saveDefaults(
+    String c, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  }) => _error();
+  @override
+  Future<TravelClaim> submit(String c, String i, List<String> t, String n) =>
+      _error();
+  @override
+  Future<void> withdraw(String claimId) => _error();
+  @override
+  Future<TravelClaims> claims(String clubId, {String? state}) => _error();
+  @override
+  Future<int> decide(
+    String c,
+    List<String> i, {
+    required bool approve,
+    String? reason,
+  }) => _error();
+  @override
+  Future<int> markPaid(String c, List<String> i) => _error();
+  @override
+  Future<void> saveSettings(String c, TravelSettings s) => _error();
+}
+
+class SupabaseTravelServices implements TravelServices {
+  SupabaseTravelServices(this._client);
+  final SupabaseClient _client;
+
+  Future<Object?> _rpc(String name, Map<String, Object?> params) async {
+    try {
+      return await _client
+          .schema('api')
+          .rpc<Object?>(name, params: params)
+          .timeout(const Duration(seconds: 15));
+    } on PostgrestException catch (error) {
+      final code = TravelException.codes
+          .where(error.message.contains)
+          .firstOrNull;
+      if (code != null) throw TravelException(code);
+      rethrow;
+    }
+  }
+
+  Map<String, dynamic> _map(Object? value) {
+    if (value is! Map<String, dynamic>) {
+      throw const FormatException('Invalid travel answer.');
+    }
+    return value;
+  }
+
+  @override
+  Future<MyTravel> mine(String clubId) async => MyTravel.fromJson(
+    _map(await _rpc('get_my_travel', {'target_club_id': clubId})),
+  );
+
+  @override
+  Future<int> saveTrip(
+    String clubId,
+    TravelTripDraft draft,
+    int? expectedRevision,
+  ) async {
+    final value = _map(
+      await _rpc('save_my_trip', {
+        'target_club_id': clubId,
+        'target_trip_id': draft.id,
+        'expected_revision': expectedRevision,
+        'new_event_id': draft.eventId,
+        'new_trip_on': travelDay(draft.tripOn),
+        'new_purpose': draft.purpose,
+        'new_minutes': draft.minutes,
+        'new_km': draft.km,
+        'new_round_trip': draft.roundTrip,
+        'new_note': draft.note,
+      }),
+    );
+    return (value['revision'] as num).toInt();
+  }
+
+  @override
+  Future<void> deleteTrip(String tripId, int expectedRevision) async => _rpc(
+    'delete_my_trip',
+    {'target_trip_id': tripId, 'expected_revision': expectedRevision},
+  );
+
+  @override
+  Future<void> saveDefaults(
+    String clubId, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  }) async => _rpc('save_my_travel_defaults', {
+    'target_club_id': clubId,
+    'new_minutes': minutes,
+    'new_km': km,
+    'new_round_trip': roundTrip,
+  });
+
+  @override
+  Future<TravelClaim> submit(
+    String clubId,
+    String claimId,
+    List<String> tripIds,
+    String note,
+  ) async => TravelClaim.fromJson(
+    _map(
+      await _rpc('submit_my_travel_claim', {
+        'target_club_id': clubId,
+        'target_claim_id': claimId,
+        'trip_ids': tripIds,
+        'new_note': note,
+      }),
+    ),
+  );
+
+  @override
+  Future<void> withdraw(String claimId) async =>
+      _rpc('withdraw_my_travel_claim', {'target_claim_id': claimId});
+
+  @override
+  Future<TravelClaims> claims(String clubId, {String? state}) async =>
+      TravelClaims.fromJson(
+        _map(
+          await _rpc('list_travel_claims', {
+            'target_club_id': clubId,
+            'target_state': state,
+          }),
+        ),
+      );
+
+  @override
+  Future<int> decide(
+    String clubId,
+    List<String> claimIds, {
+    required bool approve,
+    String? reason,
+  }) async =>
+      ((await _rpc('decide_travel_claims', {
+                'target_club_id': clubId,
+                'claim_ids': claimIds,
+                'approve': approve,
+                'reason': reason,
+              }))
+              as num)
+          .toInt();
+
+  @override
+  Future<int> markPaid(String clubId, List<String> claimIds) async =>
+      ((await _rpc('mark_travel_claims_paid', {
+                'target_club_id': clubId,
+                'claim_ids': claimIds,
+              }))
+              as num)
+          .toInt();
+
+  @override
+  Future<void> saveSettings(String clubId, TravelSettings settings) async =>
+      _rpc('save_travel_settings', {
+        'target_club_id': clubId,
+        'new_enabled': settings.enabled,
+        'new_per_mil': settings.perMil,
+        'new_per_hour': settings.perHour,
+        'new_instructions': settings.instructions,
+      });
+}
+
+/// The services the travel pages use, set when Supabase starts.
+abstract final class TravelFeature {
+  static TravelServices services = const UnconfiguredTravelServices();
+
+  static void configure(SupabaseClient client) =>
+      services = SupabaseTravelServices(client);
+}
+
+/// A new trip's or claim's id.
+String newTravelId() {
+  final random = Random.secure();
+  final bytes = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = [
+    for (final byte in bytes) byte.toRadixString(16).padLeft(2, '0'),
+  ].join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// "1 h 30 min", "45 min".
+String formatTravelMinutes(int minutes) {
+  if (minutes < 60) return '$minutes min';
+  final rest = minutes % 60;
+  return rest == 0 ? '${minutes ~/ 60} h' : '${minutes ~/ 60} h $rest min';
+}
+
+/// "12,3 km" in Swedish, "12.3 km" in English.
+String formatTravelKm(double km, bool swedish) {
+  final text = km == km.roundToDouble()
+      ? km.toStringAsFixed(0)
+      : km.toStringAsFixed(1);
+  return '${swedish ? text.replaceAll('.', ',') : text} km';
+}
+
+/// "30 min · 12 km · tur och retur".
+String describeTrip(TravelTrip trip, bool swedish) => [
+  if (trip.minutes != null) formatTravelMinutes(trip.minutes!),
+  if (trip.km != null) formatTravelKm(trip.km!, swedish),
+  trip.roundTrip
+      ? (swedish ? 'tur och retur' : 'return')
+      : (swedish ? 'enkel' : 'one way'),
+].join(' · ');

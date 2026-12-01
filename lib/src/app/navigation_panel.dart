@@ -523,24 +523,55 @@ class _AppNavigationPanel extends StatelessWidget {
     closeDrawer?.call();
   }
 
+  // Reseersättning and Kontrakt come with the package Styrelse & ekonomi.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FutureBuilder<PackageAccess>(
+    future: ClubPackages.boardEconomy(contextValue.clubId),
+    initialData: ClubPackages.known(contextValue.clubId),
+    builder: (context, snapshot) =>
+        _buildPanel(context, snapshot.data?.visible == true),
+  );
+
+  Widget _buildPanel(BuildContext context, bool hasBoardEconomy) {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
+    // Reseersättning: the club's claims for the treasurer and club admins.
+    final canTravelClaims =
+        hasBoardEconomy &&
+        (contextValue.can('economy.approve') ||
+            contextValue.can('economy.manage') ||
+            contextValue.can('club.memberships.manage'));
+    // Kontrakt: club administrators and the board.
+    final canContracts =
+        hasBoardEconomy &&
+        (contextValue.can('club.memberships.manage') ||
+            contextValue.can('board.read') ||
+            contextValue.can('board.manage') ||
+            contextValue.can('economy.manage'));
     final hasAdminLinks =
         contextValue.can('club.billing.manage') ||
         _hasEconomyCapability(contextValue) ||
-        _hasBoardCapability(contextValue);
+        _hasBoardCapability(contextValue) ||
+        canTravelClaims ||
+        canContracts;
     final isLeader =
         contextValue.rolePackage == 'leader' ||
         contextValue.rolePackages.contains('leader');
+    // Mina resor: those who travel for the club. Everyone else finds it under
+    // Inställningar.
+    final hasTrips =
+        hasBoardEconomy &&
+        (isLeader ||
+            contextValue.rolePackage == 'club_functionary' ||
+            contextValue.rolePackages.contains('club_functionary'));
     final hasReferees = refereeSummary != null && onOpenRefereeBoard != null;
     final canTournaments = isLeader && contextValue.can('event.manage');
     final canPublicPages =
         contextValue.can('publication.manage') ||
         contextValue.can('team.roster.manage');
     final hasTools =
+        hasTrips ||
         hasReferees ||
         canTournaments ||
         canPublicPages ||
@@ -655,6 +686,16 @@ class _AppNavigationPanel extends StatelessWidget {
                     ),
                     onTap: () => _go(ProductRouteContract.club),
                   ),
+                if (hasTrips)
+                  _NavPanelRow(
+                    key: const Key('drawer-tool-trips'),
+                    icon: Icons.directions_car_outlined,
+                    label: strings.feature('Mina resor'),
+                    selected: currentLocation.startsWith(
+                      ProductRouteContract.trips,
+                    ),
+                    onTap: () => _go(ProductRouteContract.trips),
+                  ),
                 if (canTournaments)
                   _NavPanelRow(
                     key: const Key('drawer-tool-tournaments'),
@@ -726,6 +767,28 @@ class _AppNavigationPanel extends StatelessWidget {
                       trailing: chevron,
                       selected: currentLocation.startsWith('/economy'),
                       onTap: () => _go('/economy'),
+                    ),
+                  if (canTravelClaims)
+                    _NavPanelRow(
+                      key: const Key('drawer-admin-travel-claims'),
+                      icon: Icons.commute_outlined,
+                      label: strings.feature('Reseersättningar'),
+                      trailing: chevron,
+                      selected: currentLocation.startsWith(
+                        ProductRouteContract.travelClaims,
+                      ),
+                      onTap: () => _go(ProductRouteContract.travelClaims),
+                    ),
+                  if (canContracts)
+                    _NavPanelRow(
+                      key: const Key('drawer-admin-contracts'),
+                      icon: Icons.description_outlined,
+                      label: strings.feature('Kontrakt'),
+                      trailing: chevron,
+                      selected: currentLocation.startsWith(
+                        ProductRouteContract.contracts,
+                      ),
+                      onTap: () => _go(ProductRouteContract.contracts),
                     ),
                   if (_hasBoardCapability(contextValue))
                     _NavPanelRow(

@@ -527,6 +527,26 @@ class _ProductShellState extends State<_ProductShell> {
         ),
       ),
       GoRoute(
+        path: ProductRouteContract.trips,
+        builder: (context, _) => MyTravelPage(
+          clubId: widget.contextValue.clubId,
+          onOpenClaims: () =>
+              GoRouter.of(context).push(ProductRouteContract.travelClaims),
+        ),
+      ),
+      GoRoute(
+        path: ProductRouteContract.travelClaims,
+        builder: (_, _) => TravelClaimsPage(clubId: widget.contextValue.clubId),
+      ),
+      GoRoute(
+        path: ProductRouteContract.contracts,
+        builder: (_, _) => ContractsPage(clubId: widget.contextValue.clubId),
+      ),
+      GoRoute(
+        path: ProductRouteContract.myContracts,
+        builder: (_, _) => MyContractsPage(clubId: widget.contextValue.clubId),
+      ),
+      GoRoute(
         path: ProductRouteContract.club,
         builder: (_, _) => _ClubAdminSurface(
           contextValue: widget.contextValue,
@@ -562,6 +582,7 @@ class _ProductShellState extends State<_ProductShell> {
           onOwnProfileChanged: _refreshOwnProfile,
           messaging: widget.messaging,
           membership: widget.membership,
+          activeClubId: widget.contextValue.clubId,
         ),
       ),
       GoRoute(

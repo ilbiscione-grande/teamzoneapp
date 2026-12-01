@@ -1,0 +1,248 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teamzone_app/src/features/economy/my_travel_page.dart';
+import 'package:teamzone_app/src/features/economy/travel_claims_page.dart';
+import 'package:teamzone_app/src/features/economy/travel_services.dart';
+
+/// Keeps the journal as the server does.
+class _FakeTravel implements TravelServices {
+  TravelSettings settings = const TravelSettings(
+    enabled: true,
+    perMil: 25,
+    perHour: 120,
+  );
+  TravelDefaults? defaults = const TravelDefaults(minutes: 30, km: 12);
+  final trips = <TravelTrip>[];
+  final sent = <List<String>>[];
+  final decided = <String>[];
+  var suggestions = [
+    TravelSuggestion(
+      eventId: 'e1',
+      title: 'Träning',
+      eventType: 'training',
+      startsAt: DateTime(2026, 11, 28, 18),
+      teamName: 'Herr A',
+    ),
+  ];
+  List<TravelClaim> clubClaims = const [];
+
+  @override
+  Future<MyTravel> mine(String clubId) async => MyTravel(
+    personId: 'me',
+    name: 'Coach',
+    settings: settings,
+    defaults: defaults,
+    trips: [...trips],
+    suggestions: [
+      for (final s in suggestions)
+        if (!trips.any((t) => t.eventId == s.eventId)) s,
+    ],
+  );
+
+  @override
+  Future<int> saveTrip(String c, TravelTripDraft d, int? r) async {
+    trips.add(
+      TravelTrip(
+        id: d.id,
+        tripOn: d.tripOn,
+        purpose: d.purpose,
+        revision: 1,
+        eventId: d.eventId,
+        minutes: d.minutes,
+        km: d.km,
+        roundTrip: d.roundTrip,
+      ),
+    );
+    return 1;
+  }
+
+  @override
+  Future<void> deleteTrip(String t, int r) async =>
+      trips.removeWhere((trip) => trip.id == t);
+  @override
+  Future<void> saveDefaults(
+    String c, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  }) async =>
+      defaults = TravelDefaults(minutes: minutes, km: km, roundTrip: roundTrip);
+  @override
+  Future<TravelClaim> submit(
+    String c,
+    String id,
+    List<String> tripIds,
+    String note,
+  ) async {
+    sent.add(tripIds);
+    trips.removeWhere((t) => tripIds.contains(t.id));
+    return TravelClaim(
+      id: id,
+      name: 'Coach',
+      firstDay: DateTime(2026, 11, 28),
+      lastDay: DateTime(2026, 11, 28),
+      tripCount: tripIds.length,
+      totalMinutes: 60,
+      totalKm: 24,
+      amount: 180,
+      state: 'submitted',
+      submittedAt: DateTime(2026, 11, 30),
+    );
+  }
+
+  @override
+  Future<void> withdraw(String claimId) async {}
+  @override
+  Future<TravelClaims> claims(String clubId, {String? state}) async =>
+      TravelClaims(
+        settings: settings,
+        canManageSettings: true,
+        ownPersonIds: const {'me'},
+        claims: clubClaims,
+      );
+  @override
+  Future<int> decide(
+    String c,
+    List<String> ids, {
+    required bool approve,
+    String? reason,
+  }) async {
+    decided.addAll(ids);
+    return ids.length;
+  }
+
+  @override
+  Future<int> markPaid(String c, List<String> ids) async => ids.length;
+  @override
+  Future<void> saveSettings(String c, TravelSettings s) async => settings = s;
+}
+
+TravelClaim _claim(String id, String person, String name) => TravelClaim(
+  id: id,
+  personId: person,
+  name: name,
+  firstDay: DateTime(2026, 11, 1),
+  lastDay: DateTime(2026, 11, 28),
+  tripCount: 8,
+  totalMinutes: 480,
+  totalKm: 192,
+  amount: 1440,
+  state: 'submitted',
+  submittedAt: DateTime(2026, 11, 30),
+);
+
+void main() {
+  late _FakeTravel travel;
+  setUp(() => TravelFeature.services = travel = _FakeTravel());
+  tearDown(() => TravelFeature.services = const UnconfiguredTravelServices());
+
+  Widget app(Widget home) => MaterialApp(
+    locale: const Locale('sv'),
+    supportedLocales: const [Locale('sv')],
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    home: home,
+  );
+
+  Future<void> pump(WidgetTester tester, Widget home) async {
+    tester.view.physicalSize = const Size(500, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(home));
+    await tester.pumpAndSettle();
+  }
+
+  test('a return trip counts twice and the club rates give the amount', () {
+    final trip = TravelTrip(
+      id: 't',
+      tripOn: DateTime(2026, 11, 28),
+      purpose: 'Träning',
+      revision: 1,
+      minutes: 30,
+      km: 12.3,
+    );
+    expect(trip.totalMinutes, 60);
+    expect(trip.totalKm, closeTo(24.6, 0.001));
+    // 25 kr/mil * 2.46 mil = 61.5; 120 kr/h * 1 h = 120.
+    expect(
+      const TravelSettings(perMil: 25, perHour: 120).amount(60, 24.6),
+      182,
+    );
+    expect(describeTrip(trip, true), '30 min · 12,3 km · tur och retur');
+    expect(formatTravelMinutes(90), '1 h 30 min');
+  });
+
+  testWidgets('an activity is added with one tap and sent to the club', (
+    tester,
+  ) async {
+    await pump(tester, const MyTravelPage(clubId: 'c1'));
+    expect(find.text('Träning'), findsOneWidget);
+    expect(find.text('30 min · 12 km · tur och retur'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('travel-quick-add-e1')));
+    await tester.pumpAndSettle();
+    expect(travel.trips.single.eventId, 'e1');
+    expect(travel.trips.single.minutes, 30);
+    expect(find.byKey(const Key('travel-quick-add-e1')), findsNothing);
+    expect(find.text('1 resa · 1 h · 24 km'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('travel-submit')));
+    await tester.pumpAndSettle();
+    // 2.4 mil * 25 = 60 kr; 1 h * 120 = 120 kr.
+    expect(
+      tester.widget<Text>(find.byKey(const Key('travel-submit-total'))).data,
+      '1 resa · 1 h · 24 km · 180 kr',
+    );
+    await tester.tap(find.byKey(const Key('travel-submit-send')));
+    await tester.pumpAndSettle();
+    expect(travel.sent.single, hasLength(1));
+    expect(find.text('Skickat till klubben.'), findsOneWidget);
+  });
+
+  testWidgets('without the club turned on, trips are kept but not sent', (
+    tester,
+  ) async {
+    travel.settings = const TravelSettings();
+    travel.trips.add(
+      TravelTrip(
+        id: 't1',
+        tripOn: DateTime(2026, 11, 20),
+        purpose: 'Möte',
+        revision: 1,
+        km: 8,
+      ),
+    );
+    await pump(tester, const MyTravelPage(clubId: 'c1'));
+    expect(
+      find.textContaining('har inte slagit på reseersättning'),
+      findsOneWidget,
+    );
+    final send = tester.widget<FilledButton>(
+      find.byKey(const Key('travel-submit')),
+    );
+    expect(send.onPressed, isNull);
+  });
+
+  testWidgets('the treasurer approves others\' claims, never their own', (
+    tester,
+  ) async {
+    travel.clubClaims = [
+      _claim('k1', 'p1', 'Anna'),
+      _claim('k2', 'me', 'Kassör'),
+    ];
+    await pump(tester, const TravelClaimsPage(clubId: 'c1'));
+    expect(find.textContaining('Anna'), findsOneWidget);
+    expect(find.byKey(const Key('travel-club-pick-k2')), findsNothing);
+    expect(find.textContaining('ditt eget'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('travel-club-pick-k1')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('travel-approve')));
+    await tester.pumpAndSettle();
+    expect(travel.decided, ['k1']);
+  });
+}
