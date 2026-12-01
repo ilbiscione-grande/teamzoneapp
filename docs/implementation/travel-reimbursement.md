@@ -1,6 +1,6 @@
 # Reseersättning
 
-**Status: byggd 2026-11-30, migrationen körd på test och på live (2026-12-01).** Appen är inte driftsatt och inget är committat. Beslutad av produktägaren samma dag: journalen skickas till klubben, mäts i tid och/eller km, och aktiviteter föreslås från kalendern med en sparad standardresa.
+**Status: byggd 2026-11-30, i produktion 2026-12-01** (migrationen på test och live, commit e32e990, webben driftsatt på app.teamzoneapp.se). IF Eksjö Fotboll har paketet på live. Beslutad av produktägaren samma dag: journalen skickas till klubben, mäts i tid och/eller km, och aktiviteter föreslås från kalendern med en sparad standardresa.
 
 **Paket:** ingår i Styrelse & ekonomi (`module.economy`), se [contracts.md](contracts.md). Utan paketet syns inget och inget kan läsas eller skrivas. När paketet gått ut kan resorna läsas men inte ändras.
 
@@ -25,7 +25,6 @@
 
 ## Kvar
 
-- Driftsätta appen.
 - Aviseringar: till kassören när något skickas in, till personen vid avslag och utbetalning.
 - Export som fil (CSV/PDF) och koppling till Ekonomis bokföring.
 - Om vårdnadshavare ska kunna föra resor åt barn (nu: nej).

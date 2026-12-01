@@ -1,6 +1,6 @@
 # Kontrakt
 
-**Status: byggd 2026-11-30, migrationen körd på test och på live (2026-12-01).** Appen är inte driftsatt och inget är committat. Beslutad av produktägaren samma dag: kontrakt skapas från klubbens mallar och det signerade avtalet laddas upp, styrelse/kassör hanterar alla och personen ser sina egna, och allt ingår i paketet Styrelse & ekonomi.
+**Status: byggd 2026-11-30, i produktion 2026-12-01** (migrationen på test och live, commit e32e990, webben driftsatt på app.teamzoneapp.se). IF Eksjö Fotboll har paketet på live. Beslutad av produktägaren samma dag: kontrakt skapas från klubbens mallar och det signerade avtalet laddas upp, styrelse/kassör hanterar alla och personen ser sina egna, och allt ingår i paketet Styrelse & ekonomi.
 
 ## Paketet Styrelse & ekonomi
 
@@ -32,7 +32,6 @@
 
 ## Kvar
 
-- Driftsätta appen. Ingen klubb på live har `module.economy` än (2026-12-01).
 - Påminnelse till styrelsen när ett kontrakt löper ut, och export av översikten.
 - Om vårdnadshavare ska se ett minderårigt barns kontrakt (nu: nej).
 - E-signering i appen (nu: utskrift och uppladdning).
