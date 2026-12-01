@@ -36,7 +36,12 @@ class _FakeTravel implements TravelServices {
     trips: [...trips],
     suggestions: [
       for (final s in suggestions)
-        if (!trips.any((t) => t.eventId == s.eventId)) s,
+        if (!trips.any(
+          (t) =>
+              t.eventId == s.eventId ||
+              travelDateOf(t.tripOn) == travelDateOf(s.startsAt),
+        ))
+          s,
     ],
   );
 
@@ -201,6 +206,87 @@ void main() {
     await tester.pumpAndSettle();
     expect(travel.sent.single, hasLength(1));
     expect(find.text('Skickat till klubben.'), findsOneWidget);
+  });
+
+  testWidgets('every attended activity is added at once', (tester) async {
+    travel.suggestions = [
+      TravelSuggestion(
+        eventId: 'e1',
+        title: 'Träning',
+        eventType: 'training',
+        startsAt: DateTime(2026, 11, 28, 18),
+        attended: true,
+      ),
+      TravelSuggestion(
+        eventId: 'e2',
+        title: 'Match',
+        eventType: 'match',
+        startsAt: DateTime(2026, 11, 26, 13),
+        attended: true,
+      ),
+      TravelSuggestion(
+        eventId: 'e3',
+        title: 'Möte',
+        eventType: 'meeting',
+        startsAt: DateTime(2026, 11, 25, 19),
+      ),
+    ];
+    await pump(tester, const MyTravelPage(clubId: 'c1'));
+    expect(find.textContaining('Närvarande'), findsNWidgets(2));
+    await tester.tap(find.byKey(const Key('travel-add-attended')));
+    await tester.pumpAndSettle();
+    expect(travel.trips.map((t) => t.eventId), ['e1', 'e2']);
+    expect(find.byKey(const Key('travel-add-attended')), findsNothing);
+    expect(find.byKey(const Key('travel-suggestion-e3')), findsOneWidget);
+  });
+
+  testWidgets('several activities on one day are one trip', (tester) async {
+    TravelSuggestion at(String id, String title, int hour, {bool att = true}) =>
+        TravelSuggestion(
+          eventId: id,
+          title: title,
+          eventType: 'meeting',
+          startsAt: DateTime(2026, 11, 27, hour),
+          attended: att,
+        );
+    travel.suggestions = [
+      at('m2', 'Styrelsemöte', 20),
+      at('t1', 'Träning', 18),
+      at('m1', 'Ledarmöte', 10, att: false),
+    ];
+    await pump(tester, const MyTravelPage(clubId: 'c1'));
+
+    // One tap on the day: one trip that names the whole day.
+    await tester.tap(find.byKey(const Key('travel-quick-add-t1')));
+    await tester.pumpAndSettle();
+    expect(travel.trips.single.eventId, 'm1');
+    expect(travel.trips.single.purpose, 'Ledarmöte, Träning, Styrelsemöte');
+    expect(find.byKey(const Key('travel-suggestion-m2')), findsNothing);
+  });
+
+  testWidgets('the attended ones are added as one trip per day', (
+    tester,
+  ) async {
+    TravelSuggestion at(String id, String title, int day, int hour) =>
+        TravelSuggestion(
+          eventId: id,
+          title: title,
+          eventType: 'training',
+          startsAt: DateTime(2026, 11, day, hour),
+          attended: true,
+        );
+    travel.suggestions = [
+      at('b', 'Match', 29, 13),
+      at('a2', 'Möte', 27, 20),
+      at('a1', 'Träning', 27, 18),
+    ];
+    await pump(tester, const MyTravelPage(clubId: 'c1'));
+    await tester.tap(find.byKey(const Key('travel-add-attended')));
+    await tester.pumpAndSettle();
+    expect(travel.trips.map((t) => (t.eventId, t.purpose)), [
+      ('b', 'Match'),
+      ('a1', 'Träning, Möte'),
+    ]);
   });
 
   testWidgets('without the club turned on, trips are kept but not sent', (

@@ -8,11 +8,16 @@
 
 - **Mina resor** (`/trips`): i menyn under *Verktyg* för ledare och klubbfunktionärer, och för alla under *Inställningar*, när klubben har paketet. Gäller den aktiva klubben.
 - **Standardresa:** till exempel 30 min och 12 km enkel väg, tur och retur. Ett tryck på en aktivitet lägger till resan med standardresan; ett tryck på raden öppnar resan för ändring först.
-- **Dina aktiviteter:** lagets träningar, matcher och möten de senaste 60 dagarna (de lag personen har en aktiv roll i, bara aktiviteter personen kan se) som inte har en resa ännu.
+- **Dina aktiviteter:** lagets träningar, matcher och möten de senaste 60 dagarna (de lag personen har en aktiv roll i, bara aktiviteter personen kan se) som inte har en resa ännu. Aktiviteter där personen är markerad frånvarande, eller har tackat nej till kallelsen, föreslås inte. Där personen är markerad närvarande står *Närvarande*, och knappen *Lägg till där du var närvarande* lägger till alla med standardresan. En aktivitet i ett annat lag föreslås när personen var närvarande eller tackade ja. **Flera aktiviteter samma dag (t.ex. möte, träning, möte) blir en resa:** ett tryck på en av dem sparar en resa för dagen med alla aktiviteterna i syftet (kopplad till dagens första), knappen för närvaro lägger till en resa per dag, och när dagen har en resa föreslås inte dagens övriga aktiviteter. Behövs en resa till samma dag lägger personen till den själv med *Ny resa*.
 - **Ny resa** för resor utan aktivitet (styrelsemöte, utbildning). Datum högst cirka ett år tillbaka.
 - **Skicka till klubben:** välj resor (alla förvalda), se summan med klubbens ersättning, skriv ett valfritt meddelande. Skickade resor är låsta. *Ta tillbaka* fungerar tills klubben har beslutat.
 - **Reseersättningar** (`/travel-claims`, menyn under *Administration*): kassören (`economy.approve` eller `economy.manage`) och klubbadministratörer godkänner, avslår (med skäl som personen ser) och markerar utbetalt, flera åt gången. *Kopiera lista* ger godkända inskick som tabbseparerad text för utbetalningen. Ingen beslutar om sitt eget inskick.
 - **Klubbens inställningar:** på/av, kr/mil, kr/timme och en instruktion till medlemmarna (`economy.manage` eller klubbadministratör). Beloppet räknas vid inskick och sparas på inskicket; ändrade belopp gäller nya inskick.
+- **Aviseringar** (steg 2, 2026-12-01), i notislistan och som push:
+  - Kassören och klubbadministratörerna får *Reseersättning att godkänna* när någon skickar in. Pushen visar antal resor och belopp, aldrig vem. Ingen får avisering om sitt eget inskick.
+  - Personen får en avisering när inskicket godkänns, avslås eller betalas ut.
+  - Den 26:e varje månad kl. 16 UTC får den som har resor som inte är inskickade en påminnelse, högst en gång per månad. Det gäller bara när klubben har paketet och har slagit på reseersättning.
+  - En push skickas inte om inskicket redan har gått vidare, eller om inga resor är kvar.
 
 ## Behörighet och data
 
@@ -21,10 +26,11 @@
 - Konflikter ger `PT409` (aldrig 40001). Id:n väljs i appen, så en sparning eller ett inskick som skickas igen blir inte dubbelt.
 - Spårning (`audit.command_events`): inskick, tillbakatagande, godkännande, avslag och utbetalning.
 - När en person raderas (anonymiseras) försvinner öppna resor, standardresan och inskick som är skickade eller avslagna. Godkända och utbetalda inskick med sina resor är bokföring och finns kvar, med mottagarens namn sparat på inskicket.
-- Migration `20270501090000_travel_reimbursement.sql`. Tester: `supabase/tests/travel_reimbursement.local.mjs`, `test/travel_reimbursement_test.dart`.
+- Migration `20270501090000_travel_reimbursement.sql`. Steg 2: `20270503090000_travel_notifications.sql`. Tester: `supabase/tests/travel_reimbursement.local.mjs`, `supabase/tests/travel_notifications.local.mjs`, `test/travel_reimbursement_test.dart`.
 
 ## Kvar
 
-- Aviseringar: till kassören när något skickas in, till personen vid avslag och utbetalning.
+- **Nästa steg (beslutat 2026-12-01):** utlägg med kvitto (parkering, tåg, material, med foto av kvittot, samma inskick och utbetalning) och avstånd per plats (sparad tid och km per arena som ersätter standardresan för bortamatcher).
+- Steg 2 (aviseringar, närvaro och en resa per dag) är kört på test och live och driftsatt på webben 2026-12-01. Android-bygget är inte gjort.
 - Export som fil (CSV/PDF) och koppling till Ekonomis bokföring.
 - Om vårdnadshavare ska kunna föra resor åt barn (nu: nej).

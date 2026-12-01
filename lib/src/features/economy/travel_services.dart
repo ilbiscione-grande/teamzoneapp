@@ -159,6 +159,7 @@ class TravelSuggestion {
     required this.eventType,
     required this.startsAt,
     this.teamName = '',
+    this.attended = false,
   });
   factory TravelSuggestion.fromJson(Map<String, dynamic> json) =>
       TravelSuggestion(
@@ -167,9 +168,13 @@ class TravelSuggestion {
         eventType: json['event_type'] as String? ?? 'activity',
         startsAt: DateTime.parse(json['starts_at'] as String).toLocal(),
         teamName: json['team_name'] as String? ?? '',
+        attended: json['attended'] == true,
       );
   final String eventId, title, eventType, teamName;
   final DateTime startsAt;
+
+  /// Marked present (or late, partly) in the activity's attendance.
+  final bool attended;
 }
 
 class MyTravel {
@@ -596,6 +601,29 @@ String newTravelId() {
   ].join();
   return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
       '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// The calendar day of [at], which a trip is kept by.
+DateTime travelDateOf(DateTime at) => DateTime(at.year, at.month, at.day);
+
+/// [items] by day, each day in time order: several activities on one day are
+/// one trip.
+List<List<TravelSuggestion>> groupTravelDays(List<TravelSuggestion> items) {
+  final days = <DateTime, List<TravelSuggestion>>{};
+  for (final item in items) {
+    days.putIfAbsent(travelDateOf(item.startsAt), () => []).add(item);
+  }
+  return [
+    for (final day in days.values)
+      day..sort((a, b) => a.startsAt.compareTo(b.startsAt)),
+  ];
+}
+
+/// The purpose of a day's trip: its activities, within the 160 characters a
+/// trip's purpose holds.
+String travelDayPurpose(List<TravelSuggestion> day) {
+  final text = day.map((item) => item.title).join(', ');
+  return text.length <= 160 ? text : '${text.substring(0, 159)}…';
 }
 
 /// "1 h 30 min", "45 min".

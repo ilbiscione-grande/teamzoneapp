@@ -96,34 +96,57 @@ class _MyTravelPageState extends State<MyTravelPage> {
     if (saved && mounted) await _refresh();
   }
 
-  /// One tap: the activity with the standard trip.
+  /// One tap: the standard trip for the activity's day. The day's other
+  /// activities ride along, since one day is one trip unless the person adds
+  /// another one themselves.
   Future<void> _quickAdd(MyTravel data, TravelSuggestion item) async {
+    if (data.defaults == null) return _edit(data, suggestion: item);
+    final day = travelDateOf(item.startsAt);
+    await _addWithDefaults(data, [
+      item,
+      for (final other in data.suggestions)
+        if (other != item && travelDateOf(other.startsAt) == day) other,
+    ]);
+  }
+
+  /// The standard trip once for each day of [items]: the first activity of
+  /// the day carries the trip and the purpose names them all. Days saved stay
+  /// saved if one fails.
+  Future<void> _addWithDefaults(
+    MyTravel data,
+    List<TravelSuggestion> items,
+  ) async {
     final defaults = data.defaults;
-    if (defaults == null) return _edit(data, suggestion: item);
+    if (defaults == null || items.isEmpty) return;
     final sv = AppStrings.of(context).isSwedish;
-    setState(() => _adding.add(item.eventId));
+    setState(() => _adding.addAll(items.map((item) => item.eventId)));
     try {
-      await TravelFeature.services.saveTrip(
-        widget.clubId,
-        TravelTripDraft(
-          id: newTravelId(),
-          tripOn: item.startsAt,
-          purpose: item.title,
-          eventId: item.eventId,
-          minutes: defaults.minutes,
-          km: defaults.km,
-          roundTrip: defaults.roundTrip,
-        ),
-        null,
-      );
-      await _refresh();
+      for (final day in groupTravelDays(items)) {
+        final first = day.first;
+        await TravelFeature.services.saveTrip(
+          widget.clubId,
+          TravelTripDraft(
+            id: newTravelId(),
+            tripOn: first.startsAt,
+            purpose: travelDayPurpose(day),
+            eventId: first.eventId,
+            minutes: defaults.minutes,
+            km: defaults.km,
+            roundTrip: defaults.roundTrip,
+          ),
+          null,
+        );
+      }
     } on TravelException catch (error) {
       _say(error.message(sv));
     } catch (error) {
       AppErrors.caught('travel.quick_add', error);
       _say(sv ? 'Resan kunde inte sparas.' : 'The trip could not be saved.');
     } finally {
-      if (mounted) setState(() => _adding.remove(item.eventId));
+      if (mounted) {
+        setState(() => _adding.removeAll(items.map((item) => item.eventId)));
+        await _refresh();
+      }
     }
   }
 
@@ -235,6 +258,7 @@ class _MyTravelPageState extends State<MyTravelPage> {
     );
     final settings = data.settings;
     final defaults = data.defaults;
+    final attended = data.suggestions.where((item) => item.attended).toList();
     final openMinutes = data.trips.fold(0, (sum, t) => sum + t.totalMinutes);
     final openKm = data.trips.fold(0.0, (sum, t) => sum + t.totalKm);
     return ListView(
@@ -322,10 +346,29 @@ class _MyTravelPageState extends State<MyTravelPage> {
           ),
           Text(
             sv
-                ? 'De senaste 60 dagarna, utan resa ännu.'
-                : 'The last 60 days, without a trip yet.',
+                ? 'De senaste 60 dagarna, utan resa ännu. Flera aktiviteter samma dag blir en resa.'
+                : 'The last 60 days, without a trip yet. Several activities on one day are one trip.',
             style: muted,
           ),
+          if (data.canEdit && defaults != null && attended.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  key: const Key('travel-add-attended'),
+                  icon: const Icon(Icons.playlist_add_check),
+                  label: Text(
+                    sv
+                        ? 'Lägg till där du var närvarande (${attended.length})'
+                        : 'Add those you attended (${attended.length})',
+                  ),
+                  onPressed: _adding.isEmpty
+                      ? () => _addWithDefaults(data, attended)
+                      : null,
+                ),
+              ),
+            ),
           for (final item in data.suggestions)
             ListTile(
               key: Key('travel-suggestion-${item.eventId}'),
@@ -336,6 +379,7 @@ class _MyTravelPageState extends State<MyTravelPage> {
                 [
                   material.formatMediumDate(item.startsAt),
                   if (item.teamName.isNotEmpty) item.teamName,
+                  if (item.attended) sv ? 'Närvarande' : 'Attended',
                 ].join(' · '),
               ),
               onTap: data.canEdit ? () => _edit(data, suggestion: item) : null,
