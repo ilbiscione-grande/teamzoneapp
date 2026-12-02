@@ -91,28 +91,33 @@ class _MyTravelPageState extends State<MyTravelPage> {
   /// activities ride along, since one day is one trip unless the person adds
   /// another one themselves.
   Future<void> _quickAdd(MyTravel data, TravelSuggestion item) async {
-    if (data.defaults == null) return _edit(data, suggestion: item);
-    final day = travelDateOf(item.startsAt);
-    await _addWithDefaults(data, [
+    final date = travelDateOf(item.startsAt);
+    final day = [
       item,
       for (final other in data.suggestions)
-        if (other != item && travelDateOf(other.startsAt) == day) other,
-    ]);
+        if (other != item && travelDateOf(other.startsAt) == date) other,
+    ];
+    if (travelDayTrip(day, data.defaults) == null) {
+      return _edit(data, suggestion: item);
+    }
+    await _addWithDefaults(data, day);
   }
 
-  /// The standard trip once for each day of [items]: the first activity of
-  /// the day carries the trip and the purpose names them all. Days saved stay
-  /// saved if one fails.
+  /// One trip for each day of [items]: the saved trip to the day's place
+  /// (the longest, if several) or else the standard trip. The first activity
+  /// of the day carries the trip and the purpose names them all. Days saved
+  /// stay saved if one fails; a day with neither is left out.
   Future<void> _addWithDefaults(
     MyTravel data,
     List<TravelSuggestion> items,
   ) async {
-    final defaults = data.defaults;
-    if (defaults == null || items.isEmpty) return;
+    if (items.isEmpty) return;
     final sv = AppStrings.of(context).isSwedish;
     setState(() => _adding.addAll(items.map((item) => item.eventId)));
     try {
       for (final day in groupTravelDays(items)) {
+        final trip = travelDayTrip(day, data.defaults);
+        if (trip == null) continue;
         final first = day.first;
         await TravelFeature.services.saveTrip(
           widget.clubId,
@@ -121,9 +126,9 @@ class _MyTravelPageState extends State<MyTravelPage> {
             tripOn: first.startsAt,
             purpose: travelDayPurpose(day),
             eventId: first.eventId,
-            minutes: defaults.minutes,
-            km: defaults.km,
-            roundTrip: defaults.roundTrip,
+            minutes: trip.minutes,
+            km: trip.km,
+            roundTrip: trip.roundTrip,
           ),
           null,
         );
@@ -141,12 +146,26 @@ class _MyTravelPageState extends State<MyTravelPage> {
     }
   }
 
-  Future<void> _defaults(MyTravel data) async {
+  String _describe(TravelDefaults trip, bool sv) => describeTrip(
+    TravelTrip(
+      id: '',
+      tripOn: DateTime.now(),
+      purpose: '',
+      revision: 0,
+      minutes: trip.minutes,
+      km: trip.km,
+      roundTrip: trip.roundTrip,
+    ),
+    sv,
+  );
+
+  Future<void> _defaults(MyTravel data, {TravelPlace? place}) async {
     final saved = await TravelDefaultsDialog.open(
       context,
       clubId: widget.clubId,
       swedish: AppStrings.of(context).isSwedish,
-      defaults: data.defaults,
+      defaults: place?.trip ?? data.defaults,
+      place: place?.name,
     );
     if (saved && mounted) await _refresh();
   }
@@ -324,22 +343,21 @@ class _MyTravelPageState extends State<MyTravelPage> {
                 ? (sv
                       ? 'Spara din vanliga resa, t.ex. 30 min enkel väg, så lägger du till aktiviteter med ett tryck.'
                       : 'Save your usual trip, e.g. 30 min one way, to add activities with one tap.')
-                : describeTrip(
-                    TravelTrip(
-                      id: '',
-                      tripOn: DateTime.now(),
-                      purpose: '',
-                      revision: 0,
-                      minutes: defaults.minutes,
-                      km: defaults.km,
-                      roundTrip: defaults.roundTrip,
-                    ),
-                    sv,
-                  ),
+                : _describe(defaults, sv),
           ),
           trailing: const Icon(Icons.edit_outlined),
           onTap: data.canEdit ? () => _defaults(data) : null,
         ),
+        for (final place in data.places)
+          ListTile(
+            key: Key('travel-place-${place.name}'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.place_outlined),
+            title: Text(place.name),
+            subtitle: Text(_describe(place.trip, sv)),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: data.canEdit ? () => _defaults(data, place: place) : null,
+          ),
         if (data.suggestions.isNotEmpty) ...[
           const Divider(),
           Text(
@@ -381,6 +399,7 @@ class _MyTravelPageState extends State<MyTravelPage> {
                 [
                   material.formatMediumDate(item.startsAt),
                   if (item.teamName.isNotEmpty) item.teamName,
+                  if (item.place.isNotEmpty) item.place,
                   if (item.attended) sv ? 'Närvarande' : 'Attended',
                 ].join(' · '),
               ),
@@ -392,7 +411,11 @@ class _MyTravelPageState extends State<MyTravelPage> {
                     )
                   : IconButton(
                       key: Key('travel-quick-add-${item.eventId}'),
-                      tooltip: defaults == null
+                      tooltip: item.placeTrip != null
+                          ? (sv
+                                ? 'Lägg till med resan till ${item.place}'
+                                : 'Add with the trip to ${item.place}')
+                          : defaults == null
                           ? (sv ? 'Lägg till resa' : 'Add trip')
                           : (sv
                                 ? 'Lägg till med standardresan'

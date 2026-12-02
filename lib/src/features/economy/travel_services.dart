@@ -60,6 +60,17 @@ class TravelDefaults {
   final bool roundTrip;
 }
 
+/// A place (an away ground, a hall) with the person's own trip to it.
+class TravelPlace {
+  const TravelPlace({required this.name, required this.trip});
+  factory TravelPlace.fromJson(Map<String, dynamic> json) => TravelPlace(
+    name: json['name'] as String? ?? '',
+    trip: TravelDefaults.fromJson(json),
+  );
+  final String name;
+  final TravelDefaults trip;
+}
+
 class TravelTrip {
   const TravelTrip({
     required this.id,
@@ -181,6 +192,8 @@ class TravelSuggestion {
     required this.startsAt,
     this.teamName = '',
     this.attended = false,
+    this.place = '',
+    this.placeTrip,
   });
   factory TravelSuggestion.fromJson(Map<String, dynamic> json) =>
       TravelSuggestion(
@@ -190,8 +203,20 @@ class TravelSuggestion {
         startsAt: DateTime.parse(json['starts_at'] as String).toLocal(),
         teamName: json['team_name'] as String? ?? '',
         attended: json['attended'] == true,
+        place: json['place'] as String? ?? '',
+        placeTrip: json['place_trip'] is Map<String, dynamic>
+            ? TravelDefaults.fromJson(
+                json['place_trip'] as Map<String, dynamic>,
+              )
+            : null,
       );
   final String eventId, title, eventType, teamName;
+
+  /// The activity's place in the calendar, empty when it has none.
+  final String place;
+
+  /// The person's saved trip to [place], used instead of the standard trip.
+  final TravelDefaults? placeTrip;
   final DateTime startsAt;
 
   /// Marked present (or late, partly) in the activity's attendance.
@@ -210,6 +235,7 @@ class MyTravel {
     this.claims = const [],
     this.suggestions = const [],
     this.expenses = const [],
+    this.places = const [],
   });
   factory MyTravel.fromJson(Map<String, dynamic> json) => MyTravel(
     personId: json['person_id'] as String,
@@ -238,6 +264,10 @@ class MyTravel {
       for (final item in json['expenses'] as List? ?? const [])
         TravelExpense.fromJson(item as Map<String, dynamic>),
     ],
+    places: [
+      for (final item in json['places'] as List? ?? const [])
+        TravelPlace.fromJson(item as Map<String, dynamic>),
+    ],
   );
   final String personId, name;
   final TravelSettings settings;
@@ -254,6 +284,9 @@ class MyTravel {
 
   /// Not yet sent, newest first.
   final List<TravelExpense> expenses;
+
+  /// Saved trips per place, by name.
+  final List<TravelPlace> places;
 }
 
 /// The club's claims for the treasurer.
@@ -328,6 +361,8 @@ class TravelException implements Exception {
     'invalid_text',
     'invalid_trips',
     'invalid_amount',
+    'invalid_place',
+    'too_many_places',
     'receipt_missing',
     'upload_missing',
     'invalid_file',
@@ -370,6 +405,14 @@ class TravelException implements Exception {
       swedish
           ? 'Någon av resorna är redan skickad eller borttagen. Ladda om.'
           : 'One of the trips is already sent or deleted. Reload.',
+    'invalid_place' =>
+      swedish
+          ? 'Platsens namn ska vara 1–160 tecken.'
+          : 'The place name must be 1–160 characters.',
+    'too_many_places' =>
+      swedish
+          ? 'Du kan spara högst 200 platser. Ta bort någon först.'
+          : 'You can save at most 200 places. Delete one first.',
     'invalid_amount' =>
       swedish
           ? 'Ange beloppet i kronor, högst 50 000 och högst två decimaler.'
@@ -445,6 +488,15 @@ abstract interface class TravelServices {
   );
   Future<void> deleteExpense(String expenseId, int expectedRevision);
 
+  /// Saves the person's trip to [place]; null for both forgets it.
+  Future<void> savePlace(
+    String clubId,
+    String place, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  });
+
   /// Replaces the expense's receipt. [receiptId] is chosen by the caller, so
   /// an upload sent again does not make a second one.
   Future<void> uploadReceipt(
@@ -481,6 +533,14 @@ class UnconfiguredTravelServices implements TravelServices {
   @override
   Future<void> saveDefaults(
     String c, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  }) => _error();
+  @override
+  Future<void> savePlace(
+    String c,
+    String p, {
     int? minutes,
     double? km,
     bool roundTrip = true,
@@ -591,6 +651,21 @@ class SupabaseTravelServices implements TravelServices {
     bool roundTrip = true,
   }) async => _rpc('save_my_travel_defaults', {
     'target_club_id': clubId,
+    'new_minutes': minutes,
+    'new_km': km,
+    'new_round_trip': roundTrip,
+  });
+
+  @override
+  Future<void> savePlace(
+    String clubId,
+    String place, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  }) async => _rpc('save_my_travel_place', {
+    'target_club_id': clubId,
+    'new_place_name': place,
     'new_minutes': minutes,
     'new_km': km,
     'new_round_trip': roundTrip,
@@ -792,6 +867,26 @@ List<List<TravelSuggestion>> groupTravelDays(List<TravelSuggestion> items) {
 
 /// The purpose of a day's trip: its activities, within the 160 characters a
 /// trip's purpose holds.
+/// The trip for one day's activities: the longest saved trip to one of
+/// their places, otherwise the standard trip.
+TravelDefaults? travelDayTrip(
+  List<TravelSuggestion> day,
+  TravelDefaults? standard,
+) {
+  TravelDefaults? best;
+  for (final item in day) {
+    final trip = item.placeTrip;
+    if (trip == null) continue;
+    if (best == null ||
+        (trip.km ?? 0) > (best.km ?? 0) ||
+        ((trip.km ?? 0) == (best.km ?? 0) &&
+            (trip.minutes ?? 0) > (best.minutes ?? 0))) {
+      best = trip;
+    }
+  }
+  return best ?? standard;
+}
+
 String travelDayPurpose(List<TravelSuggestion> day) {
   final text = day.map((item) => item.title).join(', ');
   return text.length <= 160 ? text : '${text.substring(0, 159)}…';

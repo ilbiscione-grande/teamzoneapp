@@ -126,15 +126,26 @@ class _TravelTripDialogState extends State<TravelTripDialog> {
   late final _purpose = TextEditingController(
     text: widget.trip?.purpose ?? widget.suggestion?.title ?? '',
   );
+
+  /// The saved trip to the activity's place, else the standard trip.
+  late final TravelDefaults? _start =
+      widget.suggestion?.placeTrip ?? widget.defaults;
   late final _minutes = TextEditingController(
-    text: '${widget.trip?.minutes ?? widget.defaults?.minutes ?? ''}',
+    text: '${widget.trip?.minutes ?? _start?.minutes ?? ''}',
   );
   late final _km = TextEditingController(
-    text: _kmText(widget.trip?.km ?? widget.defaults?.km),
+    text: _kmText(widget.trip?.km ?? _start?.km),
   );
   late final _note = TextEditingController(text: widget.trip?.note ?? '');
-  late bool _roundTrip =
-      widget.trip?.roundTrip ?? widget.defaults?.roundTrip ?? true;
+  late bool _roundTrip = widget.trip?.roundTrip ?? _start?.roundTrip ?? true;
+
+  /// The activity's place, when a new trip is made for one that has it.
+  late final String _place = widget.trip == null
+      ? widget.suggestion?.place ?? ''
+      : '';
+
+  /// Saves the trip for the place too; on when none is saved for it yet.
+  late bool _rememberPlace = widget.suggestion?.placeTrip == null;
   bool _busy = false;
   String? _error;
 
@@ -211,6 +222,15 @@ class _TravelTripDialogState extends State<TravelTripDialog> {
         ),
         _savedRevision ?? widget.trip?.revision,
       );
+      if (_place.isNotEmpty && _rememberPlace) {
+        await TravelFeature.services.savePlace(
+          widget.clubId,
+          _place,
+          minutes: minutes,
+          km: km,
+          roundTrip: _roundTrip,
+        );
+      }
     });
   }
 
@@ -264,6 +284,23 @@ class _TravelTripDialogState extends State<TravelTripDialog> {
                 swedish: sv,
                 onRoundTrip: (value) => setState(() => _roundTrip = value),
               ),
+              if (_place.isNotEmpty)
+                CheckboxListTile(
+                  key: const Key('travel-remember-place'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  value: _rememberPlace,
+                  onChanged: (on) =>
+                      setState(() => _rememberPlace = on ?? false),
+                  title: Text(
+                    sv ? 'Kom ihåg för $_place' : 'Remember for $_place',
+                  ),
+                  subtitle: Text(
+                    sv
+                        ? 'Nästa aktivitet där får den här resan i stället för standardresan.'
+                        : 'The next activity there gets this trip instead of the standard trip.',
+                  ),
+                ),
               TextField(
                 key: const Key('travel-note'),
                 controller: _note,
@@ -307,23 +344,27 @@ class _TravelTripDialogState extends State<TravelTripDialog> {
   }
 }
 
-/// The saved standard trip. Returns true when saved.
+/// The saved standard trip, or the saved trip to [place]. Returns true when
+/// saved.
 class TravelDefaultsDialog extends StatefulWidget {
   const TravelDefaultsDialog({
     super.key,
     required this.clubId,
     required this.swedish,
     this.defaults,
+    this.place,
   });
   final String clubId;
   final bool swedish;
   final TravelDefaults? defaults;
+  final String? place;
 
   static Future<bool> open(
     BuildContext context, {
     required String clubId,
     required bool swedish,
     TravelDefaults? defaults,
+    String? place,
   }) async =>
       await showDialog<bool>(
         context: context,
@@ -331,6 +372,7 @@ class TravelDefaultsDialog extends StatefulWidget {
           clubId: clubId,
           swedish: swedish,
           defaults: defaults,
+          place: place,
         ),
       ) ??
       false;
@@ -355,18 +397,31 @@ class _TravelDefaultsDialogState extends State<TravelDefaultsDialog> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool forget = false}) async {
     setState(() {
       _busy = true;
       _error = null;
     });
+    final minutes = forget ? null : _parseMinutes(_minutes.text);
+    final km = forget ? null : _parseKm(_km.text);
     try {
-      await TravelFeature.services.saveDefaults(
-        widget.clubId,
-        minutes: _parseMinutes(_minutes.text),
-        km: _parseKm(_km.text),
-        roundTrip: _roundTrip,
-      );
+      final place = widget.place;
+      if (place == null) {
+        await TravelFeature.services.saveDefaults(
+          widget.clubId,
+          minutes: minutes,
+          km: km,
+          roundTrip: _roundTrip,
+        );
+      } else {
+        await TravelFeature.services.savePlace(
+          widget.clubId,
+          place,
+          minutes: minutes,
+          km: km,
+          roundTrip: _roundTrip,
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } on TravelException catch (error) {
       if (mounted) setState(() => _error = error.message(widget.swedish));
@@ -386,8 +441,9 @@ class _TravelDefaultsDialogState extends State<TravelDefaultsDialog> {
   @override
   Widget build(BuildContext context) {
     final sv = widget.swedish;
+    final place = widget.place;
     return AlertDialog(
-      title: Text(sv ? 'Standardresa' : 'Standard trip'),
+      title: Text(place ?? (sv ? 'Standardresa' : 'Standard trip')),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -395,9 +451,13 @@ class _TravelDefaultsDialogState extends State<TravelDefaultsDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              sv
-                  ? 'Används när du lägger till en aktivitet med ett tryck. Lämna tomt för att ta bort.'
-                  : 'Used when you add an activity with one tap. Leave empty to remove.',
+              place != null
+                  ? (sv
+                        ? 'Din resa hit. Används i stället för standardresan för aktiviteter på platsen.'
+                        : 'Your trip here. Used instead of the standard trip for activities at this place.')
+                  : (sv
+                        ? 'Används när du lägger till en aktivitet med ett tryck. Lämna tomt för att ta bort.'
+                        : 'Used when you add an activity with one tap. Leave empty to remove.'),
             ),
             const SizedBox(height: 8),
             _DistanceFields(
@@ -416,6 +476,12 @@ class _TravelDefaultsDialogState extends State<TravelDefaultsDialog> {
         ),
       ),
       actions: [
+        if (place != null)
+          TextButton(
+            key: const Key('travel-place-forget'),
+            onPressed: _busy ? null : () => _save(forget: true),
+            child: Text(sv ? 'Glöm platsen' : 'Forget the place'),
+          ),
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context, false),
           child: Text(sv ? 'Avbryt' : 'Cancel'),

@@ -23,20 +23,24 @@
   - Utlägg skickas i samma inskick som resorna, eller ensamma. Ett utlägg utan kvitto kan inte skickas (klubbens bokföring behöver underlaget); det står *Kvitto saknas* på raden.
   - Inskicket sparar resornas belopp (hela kronor, som förut) och utläggens summa bredvid; kassören ser totalen och öppnar kvittot. *Kopiera lista* har kolumner för utlägg och total.
   - Månadspåminnelsen och pushen räknar med utläggen ("1 resa · 1 utlägg · 105,50 kr").
+- **Avstånd per plats** (steg 4, 2026-12-02): var och en sparar sin egen restid och sträcka till en plats (bortaplan, hall). Platsen är aktivitetens plats i kalendern; namnet jämförs utan skillnad på stora och små bokstäver eller extra mellanslag.
+  - Förslagen visar platsen. Ett tryck lägger till resan till platsen i stället för standardresan, även när ingen standardresa finns. Har dagen aktiviteter på flera sparade platser används den längsta resan.
+  - När en ny resa görs från en aktivitet på en plats som inte är sparad är *Kom ihåg för <plats>* förvald; resans tid och km sparas då för platsen. En sparad plats fyller i resan.
+  - Sparade platser listas under standardresan och kan ändras eller glömmas. Högst 200 per person.
 
 ## Behörighet och data
 
 - Bara den egna inloggningen (aktiv `person_account_links`) läser och skriver sin journal. Ingen annan, inte vårdnadshavare eller administratörer, skriver åt någon.
-- Tabeller: `core.travel_trips`, `core.travel_expenses`, `core.travel_receipts`, `core.travel_claims`, `core.travel_defaults`, `core.travel_settings`. Allt nås via `api.*`-funktioner; tabellerna är stängda för `authenticated`.
+- Tabeller: `core.travel_trips`, `core.travel_expenses`, `core.travel_receipts`, `core.travel_claims`, `core.travel_defaults`, `core.travel_places`, `core.travel_settings`. Allt nås via `api.*`-funktioner; tabellerna är stängda för `authenticated`.
 - Konflikter ger `PT409` (aldrig 40001). Id:n väljs i appen, så en sparning eller ett inskick som skickas igen blir inte dubbelt.
 - Kvitton ligger i den privata lagringsplatsen `travel-receipts` under `klubb/person/utlägg/kvitto`. Personen läser och laddar upp sina egna; klubbens godkännare (samma som beslutar om inskick) läser kvitton för inskickade utlägg. Ingen annan. Raderas ett utlägg eller ersätts kvittot tar appen bort filen.
 - Spårning (`audit.command_events`): inskick, tillbakatagande, godkännande, avslag och utbetalning.
-- När en person raderas (anonymiseras) försvinner öppna resor, standardresan och inskick som är skickade eller avslagna. Öppna utlägg försvinner också. Godkända och utbetalda inskick med sina resor och utlägg är bokföring och finns kvar, med mottagarens namn sparat på inskicket.
-- Migration `20270501090000_travel_reimbursement.sql`. Steg 2: `20270503090000_travel_notifications.sql`. Steg 3: `20270504090000_travel_expenses.sql`. Tester: `supabase/tests/travel_reimbursement.local.mjs`, `supabase/tests/travel_notifications.local.mjs`, `supabase/tests/travel_expenses.local.mjs`, `test/travel_reimbursement_test.dart`, `test/travel_expenses_test.dart`.
+- När en person raderas (anonymiseras) försvinner öppna resor, standardresan, sparade platser och inskick som är skickade eller avslagna. Öppna utlägg försvinner också. Godkända och utbetalda inskick med sina resor och utlägg är bokföring och finns kvar, med mottagarens namn sparat på inskicket.
+- Migration `20270501090000_travel_reimbursement.sql`. Steg 2: `20270503090000_travel_notifications.sql`. Steg 3: `20270504090000_travel_expenses.sql`. Steg 4: `20270506090000_travel_places.sql`. Tester: `supabase/tests/travel_reimbursement.local.mjs`, `supabase/tests/travel_notifications.local.mjs`, `supabase/tests/travel_expenses.local.mjs`, `supabase/tests/travel_places.local.mjs`, `test/travel_reimbursement_test.dart`, `test/travel_expenses_test.dart`, `test/travel_places_test.dart`.
 
 ## Kvar
 
-- **Nästa steg (beslutat 2026-12-01):** avstånd per plats (sparad tid och km per arena som ersätter standardresan för bortamatcher).
+- Steg 4 (avstånd per plats) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt). Ingen Android-version är byggd.
 - Steg 3 (utlägg med kvitto) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt). Ingen Android-version är byggd.
 - Kvittofiler för en person som raderas ligger kvar i lagringen tills de städas (raderna försvinner, filerna kan inte tas bort från databasen).
 - Steg 2 (aviseringar, närvaro och en resa per dag) är kört på test och live och driftsatt på webben 2026-12-01. Android-bygget är inte gjort.

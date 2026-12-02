@@ -67,6 +67,14 @@ class _FakeTravel implements TravelServices {
   Future<void> deleteTrip(String t, int r) async =>
       trips.removeWhere((trip) => trip.id == t);
   @override
+  Future<void> savePlace(
+    String c,
+    String p, {
+    int? minutes,
+    double? km,
+    bool roundTrip = true,
+  }) async {}
+  @override
   Future<void> saveDefaults(
     String c, {
     int? minutes,
