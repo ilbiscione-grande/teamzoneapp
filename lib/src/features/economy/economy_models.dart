@@ -32,7 +32,15 @@ class EconomyEntry {
     required this.approvers,
     this.reversalOf,
     this.reversalState,
+    this.reason = '',
+    this.sourceKind = 'manual',
   });
+
+  /// What the entry is for; "Reseersättning: Anna, 2026-11-27".
+  final String reason;
+
+  /// manual, travel, fee, …
+  final String sourceKind;
   final String id;
   final String accountId;
   final int amountMinor;
@@ -65,6 +73,8 @@ class EconomyEntry {
         .toList(growable: false),
     reversalOf: value['reversal_of'] as String?,
     reversalState: value['reversal_state'] as String?,
+    reason: value['reason'] as String? ?? '',
+    sourceKind: value['source_kind'] as String? ?? 'manual',
   );
 }
 

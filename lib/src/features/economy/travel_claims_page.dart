@@ -304,9 +304,16 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
               : (sv ? 'Reseersättning är av' : 'Travel reimbursement is off'),
         ),
         subtitle: Text(
-          sv
-              ? '${s.perMil} kr/mil · ${s.perHour} kr/timme'
-              : '${s.perMil} kr/mil · ${s.perHour} kr/hour',
+          [
+            sv
+                ? '${s.perMil} kr/mil · ${s.perHour} kr/timme'
+                : '${s.perMil} kr/mil · ${s.perHour} kr/hour',
+            s.ledgerAccountName == null
+                ? (sv ? 'bokförs inte i Ekonomi' : 'not booked in Ekonomi')
+                : (sv
+                      ? 'bokförs på ${s.ledgerAccountName}'
+                      : 'booked on ${s.ledgerAccountName}'),
+          ].join(' · '),
         ),
         trailing: data.canManageSettings
             ? const Icon(Icons.edit_outlined)
@@ -375,6 +382,15 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
     );
   }
 
+  /// How far a paid claim's entry in Ekonomi has come.
+  String? _ledgerLabel(String? state, bool sv) => switch (state) {
+    'pending' => sv ? 'väntar på bokföring i Ekonomi' : 'waiting in Ekonomi',
+    'posted' => sv ? 'bokförd i Ekonomi' : 'booked in Ekonomi',
+    'reversed' => sv ? 'återförd i Ekonomi' : 'reversed in Ekonomi',
+    'rejected' => sv ? 'avvisad i Ekonomi' : 'rejected in Ekonomi',
+    _ => null,
+  };
+
   Widget _claim(
     BuildContext context,
     TravelClaims data,
@@ -409,6 +425,7 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
             period,
             travelClaimContents(claim, sv),
             if (own) sv ? 'ditt eget' : 'your own',
+            ?_ledgerLabel(claim.ledgerState, sv),
           ].join(' · '),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -496,6 +513,12 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   late final _instructions = TextEditingController(
     text: widget.settings.instructions,
   );
+  late String? _account =
+      widget.settings.ledgerAccounts.any(
+        (a) => a.id == widget.settings.ledgerAccountId,
+      )
+      ? widget.settings.ledgerAccountId
+      : null;
   bool _busy = false;
   String? _error;
 
@@ -531,6 +554,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           perMil: perMil,
           perHour: perHour,
           instructions: _instructions.text.trim(),
+          ledgerAccountId: _account,
         ),
       );
       if (mounted) Navigator.pop(context, true);
@@ -616,6 +640,37 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     : 'For example: send by the 5th of each month',
               ),
             ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String?>(
+              key: const Key('travel-settings-account'),
+              initialValue: _account,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: sv
+                    ? 'Bokför utbetalningar i Ekonomi på'
+                    : 'Book payouts in Ekonomi on',
+                helperText: sv
+                    ? 'Varje utbetalt inskick blir en post som väntar på att bokföras i Ekonomi.'
+                    : 'Each paid claim becomes an entry waiting to be booked in Ekonomi.',
+                helperMaxLines: 3,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: null,
+                  child: Text(sv ? 'Bokför inte' : 'Do not book'),
+                ),
+                for (final a in widget.settings.ledgerAccounts)
+                  DropdownMenuItem(value: a.id, child: Text(a.name)),
+              ],
+              onChanged: (value) => setState(() => _account = value),
+            ),
+            if (widget.settings.ledgerAccounts.isEmpty)
+              Text(
+                sv
+                    ? 'Klubben har inga konton i Ekonomi än.'
+                    : 'The club has no accounts in Ekonomi yet.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             if (_error != null)
               Text(
                 _error!,

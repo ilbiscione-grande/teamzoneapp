@@ -28,6 +28,9 @@ class TravelSettings {
     this.perMil = 0,
     this.perHour = 0,
     this.instructions = '',
+    this.ledgerAccountId,
+    this.ledgerAccountName,
+    this.ledgerAccounts = const [],
   });
   factory TravelSettings.fromJson(Map<String, dynamic>? json) => json == null
       ? const TravelSettings()
@@ -36,8 +39,24 @@ class TravelSettings {
           perMil: (json['per_mil'] as num?)?.toInt() ?? 0,
           perHour: (json['per_hour'] as num?)?.toInt() ?? 0,
           instructions: json['instructions'] as String? ?? '',
+          ledgerAccountId: json['ledger_account_id'] as String?,
+          ledgerAccountName: json['ledger_account_name'] as String?,
+          ledgerAccounts: [
+            for (final item in json['ledger_accounts'] as List? ?? const [])
+              (
+                id: (item as Map<String, dynamic>)['id'] as String,
+                name: item['name'] as String? ?? '',
+              ),
+          ],
         );
   final bool enabled;
+
+  /// The Ekonomi account paid claims are booked on; null books nothing.
+  final String? ledgerAccountId, ledgerAccountName;
+
+  /// The club's active Ekonomi accounts; only for those who change the
+  /// settings.
+  final List<({String id, String name})> ledgerAccounts;
 
   /// Kronor per mil (10 km) and per hour of travel.
   final int perMil, perHour;
@@ -136,6 +155,7 @@ class TravelClaim {
     this.expenseCount = 0,
     this.expenseAmount = 0,
     this.expenses = const [],
+    this.ledgerState,
   });
   factory TravelClaim.fromJson(Map<String, dynamic> json) => TravelClaim(
     id: json['id'] as String,
@@ -155,6 +175,7 @@ class TravelClaim {
     decidedAt: DateTime.tryParse(json['decided_at'] as String? ?? ''),
     paidAt: DateTime.tryParse(json['paid_at'] as String? ?? ''),
     rejectReason: json['reject_reason'] as String?,
+    ledgerState: json['ledger_state'] as String?,
     trips: [
       for (final item in json['trips'] as List? ?? const [])
         TravelTrip.fromJson(item as Map<String, dynamic>),
@@ -181,6 +202,9 @@ class TravelClaim {
 
   /// Trips and expenses together.
   double get total => amount + expenseAmount;
+
+  /// The claim's entry in Ekonomi: pending, posted, …; null when not booked.
+  final String? ledgerState;
 }
 
 /// An activity a trip can be logged for.
@@ -370,6 +394,7 @@ class TravelException implements Exception {
     'travel_off',
     'claim_decided',
     'own_claim',
+    'invalid_account',
     'no_person',
     'package_missing',
     'package_read_only',
@@ -437,6 +462,10 @@ class TravelException implements Exception {
       swedish
           ? 'Klubben har redan behandlat inskicket.'
           : 'The club has already handled the claim.',
+    'invalid_account' =>
+      swedish
+          ? 'Kontot finns inte längre i Ekonomi. Välj ett annat.'
+          : 'The account is no longer in Ekonomi. Pick another.',
     'own_claim' =>
       swedish
           ? 'Ditt eget inskick godkänns av någon annan i klubben.'
@@ -825,6 +854,7 @@ class SupabaseTravelServices implements TravelServices {
         'new_per_mil': settings.perMil,
         'new_per_hour': settings.perHour,
         'new_instructions': settings.instructions,
+        'new_ledger_account_id': settings.ledgerAccountId,
       });
 }
 

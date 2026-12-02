@@ -307,6 +307,7 @@ class _EconomySurfaceState extends State<_EconomySurface> {
       ),
       subtitle: Text(
         [
+          if (entry.reason.isNotEmpty) entry.reason,
           '${copy.category(entry.category)} · ${copy.state(entry.state)}',
           if (entry.riskLevel == 'high')
             copy.approvals(entry.approvalCount, entry.requiredApprovals),

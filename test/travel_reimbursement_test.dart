@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teamzone_app/src/features/economy/economy_models.dart';
 import 'package:teamzone_app/src/features/economy/my_travel_page.dart';
 import 'package:teamzone_app/src/features/economy/travel_claims_page.dart';
 import 'package:teamzone_app/src/features/economy/travel_services.dart';
@@ -334,6 +335,77 @@ void main() {
       find.byKey(const Key('travel-submit')),
     );
     expect(send.onPressed, isNull);
+  });
+
+  testWidgets('paid claims are booked on the account the club picks', (
+    tester,
+  ) async {
+    travel.settings = const TravelSettings(
+      enabled: true,
+      perMil: 25,
+      ledgerAccounts: [(id: 'a1', name: 'Kassa'), (id: 'a2', name: 'Lag A')],
+    );
+    travel.clubClaims = [
+      TravelClaim(
+        id: 'k1',
+        personId: 'p1',
+        name: 'Anna',
+        firstDay: DateTime(2026, 11, 1),
+        lastDay: DateTime(2026, 11, 28),
+        tripCount: 1,
+        totalMinutes: 60,
+        totalKm: 24,
+        amount: 180,
+        state: 'paid',
+        submittedAt: DateTime(2026, 11, 30),
+        ledgerState: 'pending',
+      ),
+    ];
+    await pump(tester, const TravelClaimsPage(clubId: 'c1'));
+    expect(find.textContaining('bokförs inte i Ekonomi'), findsOneWidget);
+    expect(
+      find.textContaining('väntar på bokföring i Ekonomi'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('travel-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('travel-settings-account')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kassa').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('travel-settings-save')));
+    await tester.pumpAndSettle();
+    expect(travel.settings.ledgerAccountId, 'a1');
+    expect(travel.settings.perMil, 25);
+  });
+
+  test('an Ekonomi entry carries what it is for', () {
+    final entry = EconomyEntry.fromJson({
+      'id': 'e1',
+      'account_id': 'a1',
+      'amount_minor': 22550,
+      'direction': 'outflow',
+      'category': 'travel_reimbursement',
+      'state': 'pending',
+      'risk_level': 'regular',
+      'reason': 'Reseersättning: Anna, 2026-11-27',
+      'source_kind': 'travel',
+    });
+    expect(
+      [entry.reason, entry.sourceKind],
+      ['Reseersättning: Anna, 2026-11-27', 'travel'],
+    );
+    final old = EconomyEntry.fromJson({
+      'id': 'e2',
+      'account_id': 'a1',
+      'amount_minor': 100,
+      'direction': 'inflow',
+      'category': 'manual_entry',
+      'state': 'posted',
+      'risk_level': 'regular',
+    });
+    expect([old.reason, old.sourceKind], ['', 'manual']);
   });
 
   testWidgets('the treasurer approves others\' claims, never their own', (

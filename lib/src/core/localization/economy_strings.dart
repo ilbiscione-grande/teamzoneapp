@@ -64,6 +64,8 @@ class EconomyStrings {
   String category(String value) => switch (value) {
     'manual_entry' => isSwedish ? 'Manuell post' : 'Manual entry',
     'reversal' => isSwedish ? 'Reversering' : 'Reversal',
+    'travel_reimbursement' =>
+      isSwedish ? 'Reseersättning' : 'Travel reimbursement',
     _ => value,
   };
 
