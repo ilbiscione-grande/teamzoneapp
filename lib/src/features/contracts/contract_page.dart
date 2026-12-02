@@ -3,12 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
+import 'package:teamzone_app/src/features/contracts/contract_benefits.dart';
 import 'package:teamzone_app/src/features/contracts/contract_files.dart';
+import 'package:teamzone_app/src/features/contracts/contract_history.dart';
+import 'package:teamzone_app/src/features/contracts/contract_overview.dart';
 import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/contracts/contract_text.dart';
 
-/// One contract: its facts, the text from a template, status and files.
-/// Read only for the board's readers and when the package has ended.
+/// One contract. An existing one opens as an overview with its status,
+/// files and history; Redigera opens the fields, and for a signed contract
+/// asks first and keeps why in the history (product owner, 2026-12-02). A
+/// new contract opens in the fields. Read only for the board's readers and
+/// when the package has ended.
 class ContractPage extends StatefulWidget {
   const ContractPage({
     super.key,
@@ -44,7 +50,12 @@ class _ContractPageState extends State<ContractPage> {
   late final String _id = widget.contractId ?? newContractId();
   Contract? _contract;
   bool _loading = true, _busy = false;
+  late bool _editing = widget.contractId == null;
+
+  /// Why a signed contract is changed, asked when editing starts.
+  String? _reason;
   String? _error;
+  List<String> _benefits = const [];
 
   String? _personId, _teamId, _templateId, _period;
   String _kind = 'player';
@@ -111,6 +122,7 @@ class _ContractPageState extends State<ContractPage> {
     _terms.text = c.terms;
     _body.text = c.body;
     _notes.text = c.notes ?? '';
+    _benefits = c.benefits;
   }
 
   bool get _sv => AppStrings.of(context).isSwedish;
@@ -181,6 +193,7 @@ class _ContractPageState extends State<ContractPage> {
       compensationKr: int.tryParse(_amount.text.trim()),
       compensationPeriod: _period,
       terms: _terms.text,
+      benefits: _benefits,
     );
     setState(() {});
   }
@@ -215,11 +228,95 @@ class _ContractPageState extends State<ContractPage> {
           body: _body.text,
           templateId: _templateId,
           notes: _notes.text.trim(),
+          benefits: _benefits,
         ),
         _contract?.revision,
+        reason: _reason,
       );
     });
-    if (saved && mounted) _say(_sv ? 'Sparat.' : 'Saved.');
+    if (saved && mounted) {
+      setState(() {
+        _editing = false;
+        _reason = null;
+      });
+      _say(_sv ? 'Sparat.' : 'Saved.');
+    }
+  }
+
+  /// A draft opens at once; a signed contract asks first, and why.
+  Future<void> _startEditing() async {
+    final contract = _contract!;
+    if (contract.state == 'draft') {
+      setState(() => _editing = true);
+      return;
+    }
+    final sv = _sv;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditSignedDialog(swedish: sv),
+    );
+    if (reason == null || !mounted) return;
+    setState(() {
+      _editing = true;
+      _reason = reason.isEmpty ? null : reason;
+    });
+  }
+
+  void _cancelEditing() => setState(() {
+    _apply(_contract!);
+    _editing = false;
+    _reason = null;
+    _error = null;
+  });
+
+  /// Förläng: a new draft from this contract, opened in its place.
+  Future<void> _extend() async {
+    final contract = _contract!;
+    final sv = _sv;
+    final from = contract.endsOn!.add(const Duration(days: 1));
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(sv ? 'Förläng avtalet?' : 'Extend the contract?'),
+        content: Text(
+          sv
+              ? 'Ett nytt utkast skapas för ${contract.name} från ${contractDate(from, sv)}, lika långt som det här avtalet och med samma ersättning, förmåner och villkor. Du ser över det och markerar det som signerat när det är påskrivet.'
+              : 'A new draft is made for ${contract.name} from ${contractDate(from, sv)}, as long as this contract and with the same pay, benefits and terms. Review it and mark it signed once it is signed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(sv ? 'Avbryt' : 'Cancel'),
+          ),
+          FilledButton(
+            key: const Key('contract-extend-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(sv ? 'Skapa utkast' : 'Make draft'),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    final newId = newContractId();
+    String? made;
+    final ok = await _run(
+      'contract.extend',
+      () async =>
+          made = await ContractsFeature.services.extend(contract.id, newId),
+    );
+    if (ok && made != null && mounted) _openOther(made!, replace: true);
+  }
+
+  void _openOther(String contractId, {bool replace = false}) {
+    final route = MaterialPageRoute<void>(
+      builder: (_) => ContractPage(
+        clubId: widget.clubId,
+        club: widget.club,
+        contractId: contractId,
+      ),
+    );
+    final navigator = Navigator.of(context);
+    replace ? navigator.pushReplacement(route) : navigator.push(route);
   }
 
   Future<DateTime?> _pickDay(DateTime initial) => showDatePicker(
@@ -350,13 +447,29 @@ class _ContractPageState extends State<ContractPage> {
               : '${contract.name} · ${contract.title}',
         ),
         actions: [
-          if (_canEdit)
+          if (_canEdit && _editing) ...[
+            if (contract != null)
+              TextButton(
+                key: const Key('contract-cancel'),
+                onPressed: _busy ? null : _cancelEditing,
+                child: Text(sv ? 'Avbryt' : 'Cancel'),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilledButton(
                 key: const Key('contract-save'),
                 onPressed: _busy || _loading ? null : _save,
                 child: Text(sv ? 'Spara' : 'Save'),
+              ),
+            ),
+          ] else if (_canEdit && contract != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton.tonalIcon(
+                key: const Key('contract-edit'),
+                onPressed: _busy ? null : _startEditing,
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(sv ? 'Redigera' : 'Edit'),
               ),
             ),
         ],
@@ -377,9 +490,16 @@ class _ContractPageState extends State<ContractPage> {
                       ),
                     ),
                   ),
-                if (contract != null) _statusCard(contract, sv),
-                ..._fields(sv),
-                if (contract != null) ...[
+                if (_editing) ...[
+                  if (contract != null && contract.state != 'draft')
+                    _editingNotice(sv),
+                  ..._fields(sv),
+                ] else if (contract != null) ...[
+                  _statusCard(contract, sv),
+                  ContractOverview(contract: contract, swedish: sv),
+                  ..._links(contract, sv),
+                ],
+                if (contract != null && !_editing) ...[
                   const Divider(height: 32),
                   ContractFilesSection(
                     files: contract.files,
@@ -417,14 +537,67 @@ class _ContractPageState extends State<ContractPage> {
                       ),
                     ],
                   ),
+                  const Divider(height: 32),
+                  ContractHistorySection(
+                    versions: contract.versions,
+                    swedish: sv,
+                  ),
                 ],
               ],
             ),
     );
   }
 
+  Widget _editingNotice(bool sv) => Card(
+    key: const Key('contract-editing-signed'),
+    margin: const EdgeInsets.only(bottom: 12),
+    color: Theme.of(context).colorScheme.tertiaryContainer,
+    child: ListTile(
+      leading: const Icon(Icons.history_edu_outlined),
+      title: Text(
+        sv
+            ? 'Du redigerar ett signerat avtal. Ändringen sparas i versionshistoriken.'
+            : 'You are editing a signed contract. The change is kept in the version history.',
+      ),
+      subtitle: _reason == null
+          ? null
+          : Text('${sv ? 'Anledning' : 'Reason'}: $_reason'),
+    ),
+  );
+
+  /// The contract this one extends and the drafts or contracts extending it.
+  List<Widget> _links(Contract c, bool sv) {
+    String span(DateTime from, DateTime? to) =>
+        '${contractDate(from, sv)} – ${to == null ? (sv ? 'tills vidare' : 'open-ended') : contractDate(to, sv)}';
+    return [
+      if (c.extendedFrom != null)
+        ListTile(
+          key: const Key('contract-extended-from'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.history),
+          title: Text(
+            sv ? 'Förlänger ett tidigare avtal' : 'Extends an earlier contract',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _openOther(c.extendedFrom!),
+        ),
+      for (final e in c.extensions)
+        ListTile(
+          key: Key('contract-extension-${e.id}'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.update),
+          title: Text(
+            '${sv ? 'Förlängning' : 'Extension'} · '
+            '${contractStatusLabel(e.state == 'draft' ? 'draft' : 'upcoming', sv)}',
+          ),
+          subtitle: Text(span(e.startsOn, e.endsOn)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _openOther(e.id),
+        ),
+    ];
+  }
+
   Widget _statusCard(Contract c, bool sv) {
-    final material = MaterialLocalizations.of(context);
     final editable = widget.club.canEdit && !_busy;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -437,9 +610,9 @@ class _ContractPageState extends State<ContractPage> {
               [
                 contractStatusLabel(c.status, sv),
                 if (c.signedOn != null)
-                  '${sv ? 'signerat' : 'signed'} ${material.formatMediumDate(c.signedOn!)}',
+                  '${sv ? 'signerat' : 'signed'} ${contractDate(c.signedOn!, sv)}',
                 if (c.terminatedOn != null)
-                  '${sv ? 'avslutat' : 'terminated'} ${material.formatMediumDate(c.terminatedOn!)}',
+                  '${sv ? 'avslutat' : 'terminated'} ${contractDate(c.terminatedOn!, sv)}',
               ].join(' · '),
               key: const Key('contract-status'),
               style: Theme.of(context).textTheme.titleSmall,
@@ -466,6 +639,12 @@ class _ContractPageState extends State<ContractPage> {
                   ),
                 ],
                 if (c.state == 'signed') ...[
+                  if (c.canExtend)
+                    FilledButton.tonal(
+                      key: const Key('contract-extend'),
+                      onPressed: editable ? _extend : null,
+                      child: Text(sv ? 'Förläng' : 'Extend'),
+                    ),
                   TextButton(
                     key: const Key('contract-terminate'),
                     onPressed: editable ? () => _setState('terminated') : null,
@@ -490,7 +669,6 @@ class _ContractPageState extends State<ContractPage> {
   }
 
   List<Widget> _fields(bool sv) {
-    final material = MaterialLocalizations.of(context);
     final edit = _canEdit && !_busy;
     final personLocked = _contract != null && _contract!.state != 'draft';
     final templates = widget.club.templates.where((t) => !t.archived).toList();
@@ -580,7 +758,7 @@ class _ContractPageState extends State<ContractPage> {
               key: const Key('contract-starts'),
               contentPadding: EdgeInsets.zero,
               title: Text(sv ? 'Från' : 'From'),
-              subtitle: Text(material.formatMediumDate(_startsOn)),
+              subtitle: Text(contractDate(_startsOn, sv)),
               onTap: edit
                   ? () async {
                       final day = await _pickDay(_startsOn);
@@ -597,7 +775,7 @@ class _ContractPageState extends State<ContractPage> {
               subtitle: Text(
                 _endsOn == null
                     ? (sv ? 'Tills vidare' : 'Until further notice')
-                    : material.formatMediumDate(_endsOn!),
+                    : contractDate(_endsOn!, sv),
               ),
               trailing: _endsOn != null && edit
                   ? IconButton(
@@ -652,6 +830,13 @@ class _ContractPageState extends State<ContractPage> {
         ],
       ),
       gap,
+      ContractBenefitsEditor(
+        benefits: _benefits,
+        kind: _kind,
+        enabled: edit,
+        onChanged: (value) => setState(() => _benefits = value),
+      ),
+      gap,
       TextField(
         key: const Key('contract-terms'),
         controller: _terms,
@@ -660,10 +845,10 @@ class _ContractPageState extends State<ContractPage> {
         minLines: 2,
         maxLines: 6,
         decoration: InputDecoration(
-          labelText: sv ? 'Villkor' : 'Terms',
+          labelText: sv ? 'Övriga villkor' : 'Other terms',
           hintText: sv
-              ? 'T.ex. fri utrustning, träningstider, bonus'
-              : 'E.g. free kit, training times, bonus',
+              ? 'T.ex. träningstider, bonus, uppsägning'
+              : 'E.g. training times, bonus, notice',
         ),
       ),
       Row(
@@ -725,6 +910,70 @@ class _ContractPageState extends State<ContractPage> {
         ),
       ),
     ];
+  }
+}
+
+/// Asks before a signed contract is edited, and why. Pops the reason ('' for
+/// none) or null when cancelled.
+class _EditSignedDialog extends StatefulWidget {
+  const _EditSignedDialog({required this.swedish});
+  final bool swedish;
+
+  @override
+  State<_EditSignedDialog> createState() => _EditSignedDialogState();
+}
+
+class _EditSignedDialogState extends State<_EditSignedDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sv = widget.swedish;
+    return AlertDialog(
+      title: Text(
+        sv ? 'Redigera ett signerat avtal?' : 'Edit a signed contract?',
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            sv
+                ? 'Avtalet är redan påskrivet. Ändra bara det ni har kommit överens om. Ändringen sparas i versionshistoriken med ditt namn.'
+                : 'The contract is already signed. Only change what you have agreed on. The change is kept in the version history with your name.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('contract-edit-reason'),
+            controller: _reason,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: sv ? 'Anledning (valfri)' : 'Reason (optional)',
+              hintText: sv
+                  ? 'T.ex. förlängt efter samtal i maj'
+                  : 'E.g. extended after a talk in May',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(sv ? 'Avbryt' : 'Cancel'),
+        ),
+        FilledButton(
+          key: const Key('contract-edit-confirm'),
+          onPressed: () => Navigator.pop(context, _reason.text.trim()),
+          child: Text(sv ? 'Redigera' : 'Edit'),
+        ),
+      ],
+    );
   }
 }
 

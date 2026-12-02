@@ -296,11 +296,10 @@ class _ContractsPageState extends State<ContractsPage> {
   }
 
   Widget _tile(BuildContext context, ClubContracts data, Contract c, bool sv) {
-    final material = MaterialLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final period = c.endsOn == null
-        ? '${material.formatMediumDate(c.startsOn)} – ${sv ? 'tills vidare' : 'open-ended'}'
-        : '${material.formatMediumDate(c.startsOn)} – ${material.formatMediumDate(c.endsOn!)}';
+        ? '${contractDate(c.startsOn, sv)} – ${sv ? 'tills vidare' : 'open-ended'}'
+        : '${contractDate(c.startsOn, sv)} – ${contractDate(c.endsOn!, sv)}';
     final pay = contractCompensation(
       c.compensationKr,
       c.compensationPeriod,

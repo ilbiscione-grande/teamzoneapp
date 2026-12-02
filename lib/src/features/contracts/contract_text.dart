@@ -52,7 +52,8 @@ const contractPlaceholders = {
   '{startdatum}': 'Avtalets första dag',
   '{slutdatum}': 'Avtalets sista dag (eller "tills vidare")',
   '{ersättning}': 'Ersättning, eller "Ingen ersättning utgår."',
-  '{villkor}': 'Kontraktets villkor',
+  '{villkor}': 'Förmånerna som en punktlista, sedan övriga villkor',
+  '{förmåner}': 'Bara förmånerna, som en punktlista',
   '{datum}': 'Dagens datum',
 };
 
@@ -68,8 +69,14 @@ String fillContractTemplate(
   int? compensationKr,
   String? compensationPeriod,
   String terms = '',
+  List<String> benefits = const [],
   DateTime? today,
 }) {
+  final list = [for (final b in benefits) '• $b'].join('\n');
+  final conditions = [
+    if (list.isNotEmpty) list,
+    if (terms.trim().isNotEmpty) terms.trim(),
+  ].join('\n\n');
   final values = {
     '{klubb}': club,
     '{namn}': name,
@@ -80,7 +87,8 @@ String fillContractTemplate(
     '{ersättning}':
         contractCompensation(compensationKr, compensationPeriod, true) ??
         'Ingen ersättning utgår.',
-    '{villkor}': terms.trim().isEmpty ? '-' : terms.trim(),
+    '{villkor}': conditions.isEmpty ? '-' : conditions,
+    '{förmåner}': list.isEmpty ? '-' : list,
     '{datum}': contractDay(today ?? DateTime.now()),
   };
   var text = template;
@@ -247,3 +255,36 @@ pw.Widget _paragraph(String text) {
   }
   return pw.Text(text);
 }
+
+const _monthNamesSv = [
+  'jan',
+  'feb',
+  'mars',
+  'apr',
+  'maj',
+  'juni',
+  'juli',
+  'aug',
+  'sep',
+  'okt',
+  'nov',
+  'dec',
+];
+const _monthNamesEn = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// "30 juni 2027": a contract's dates always with the year.
+String contractDate(DateTime day, bool sv) =>
+    '${day.day} ${(sv ? _monthNamesSv : _monthNamesEn)[day.month - 1]} ${day.year}';

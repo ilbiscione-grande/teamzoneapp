@@ -10,8 +10,10 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:teamzone_app/src/features/contracts/contract_commitments.dart';
+import 'package:teamzone_app/src/features/contracts/contract_version.dart';
 
 export 'package:teamzone_app/src/features/contracts/contract_commitments.dart';
+export 'package:teamzone_app/src/features/contracts/contract_version.dart';
 
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
@@ -130,6 +132,10 @@ class Contract {
     this.body = '',
     this.notes,
     this.files = const [],
+    this.benefits = const [],
+    this.extendedFrom,
+    this.extensions = const [],
+    this.versions = const [],
   });
   factory Contract.fromJson(Map<String, dynamic> json) => Contract(
     id: json['id'] as String,
@@ -158,6 +164,18 @@ class Contract {
       for (final item in json['files'] as List? ?? const [])
         ContractFile.fromJson(item as Map<String, dynamic>),
     ],
+    benefits: [
+      for (final item in json['benefits'] as List? ?? const []) item as String,
+    ],
+    extendedFrom: json['extended_from'] as String?,
+    extensions: [
+      for (final item in json['extensions'] as List? ?? const [])
+        ContractExtension.fromJson(item as Map<String, dynamic>),
+    ],
+    versions: [
+      for (final item in json['versions'] as List? ?? const [])
+        ContractVersion.fromJson(item as Map<String, dynamic>),
+    ],
   );
   final String id, personId, name, kind, title, roleTitle, state;
 
@@ -176,6 +194,19 @@ class Contract {
   /// The club's internal notes; never for the person.
   final String? notes;
   final List<ContractFile> files;
+
+  /// What the contract includes, as a list ("Fri utrustning").
+  final List<String> benefits;
+
+  /// The contract this one extends (Förläng), and the ones extending it.
+  final String? extendedFrom;
+  final List<ContractExtension> extensions;
+
+  /// Newest first; only for the board, in a contract read on its own.
+  final List<ContractVersion> versions;
+
+  /// Förläng: a signed contract with an end date.
+  bool get canExtend => state == 'signed' && endsOn != null;
 }
 
 class ClubContracts {
@@ -234,8 +265,10 @@ class ContractDraft {
     this.body = '',
     this.templateId,
     this.notes = '',
+    this.benefits = const [],
   });
   final String id, personId, kind, title, roleTitle, terms, body, notes;
+  final List<String> benefits;
   final String? teamId, compensationPeriod, templateId;
   final DateTime startsOn;
   final DateTime? endsOn;
@@ -261,6 +294,8 @@ class ContractException implements Exception {
     'contract_terminated',
     'person_locked',
     'not_draft',
+    'not_extendable',
+    'invalid_benefits',
     'too_many_files',
     'upload_missing',
     'invalid_input',
@@ -310,6 +345,14 @@ class ContractException implements Exception {
       swedish
           ? 'Bara utkast kan tas bort. Avsluta kontraktet i stället.'
           : 'Only drafts can be deleted. Terminate the contract instead.',
+    'not_extendable' =>
+      swedish
+          ? 'Bara ett signerat kontrakt med slutdatum kan förlängas.'
+          : 'Only a signed contract with an end date can be extended.',
+    'invalid_benefits' =>
+      swedish
+          ? 'Högst 40 förmåner, var och en högst 200 tecken.'
+          : 'At most 40 benefits of at most 200 characters each.',
     'too_many_files' =>
       swedish
           ? 'Högst 20 filer per kontrakt.'
@@ -332,7 +375,17 @@ abstract interface class ContractServices {
   /// What the signed contracts commit the club to in [year].
   Future<ContractCommitments> commitments(String clubId, int year);
   Future<Contract> get(String contractId);
-  Future<int> save(String clubId, ContractDraft draft, int? expectedRevision);
+
+  /// [reason]: why a signed contract changes, kept in its history.
+  Future<int> save(
+    String clubId,
+    ContractDraft draft,
+    int? expectedRevision, {
+    String? reason,
+  });
+
+  /// Förläng: a new draft [newId] from the signed contract; its id.
+  Future<String> extend(String contractId, String newId);
   Future<int> setState(
     String contractId,
     int expectedRevision,
@@ -375,7 +428,10 @@ class UnconfiguredContractServices implements ContractServices {
   @override
   Future<Contract> get(String contractId) => _error();
   @override
-  Future<int> save(String c, ContractDraft d, int? r) => _error();
+  Future<int> save(String c, ContractDraft d, int? r, {String? reason}) =>
+      _error();
+  @override
+  Future<String> extend(String c, String n) => _error();
   @override
   Future<int> setState(String c, int r, String s, DateTime? o) => _error();
   @override
@@ -470,8 +526,9 @@ class SupabaseContractServices implements ContractServices {
   Future<int> save(
     String clubId,
     ContractDraft draft,
-    int? expectedRevision,
-  ) async => _revision(
+    int? expectedRevision, {
+    String? reason,
+  }) async => _revision(
     await _rpc('save_contract', {
       'target_club_id': clubId,
       'target_contract_id': draft.id,
@@ -489,8 +546,20 @@ class SupabaseContractServices implements ContractServices {
       'new_body': draft.body,
       'new_template_id': draft.templateId,
       'new_notes': draft.notes,
+      'new_benefits': draft.benefits,
+      'change_reason': reason,
     }),
   );
+
+  @override
+  Future<String> extend(String contractId, String newId) async =>
+      _map(
+            await _rpc('extend_contract', {
+              'target_contract_id': contractId,
+              'new_contract_id': newId,
+            }),
+          )['id']
+          as String;
 
   @override
   Future<int> setState(

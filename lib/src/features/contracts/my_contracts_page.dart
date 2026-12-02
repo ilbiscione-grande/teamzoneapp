@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
+import 'package:teamzone_app/src/features/contracts/contract_benefits.dart';
 import 'package:teamzone_app/src/features/contracts/contract_files.dart';
 import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/contracts/contract_text.dart';
@@ -32,7 +33,6 @@ class _MyContractsPageState extends State<MyContractsPage> {
   @override
   Widget build(BuildContext context) {
     final sv = AppStrings.of(context).isSwedish;
-    final material = MaterialLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(sv ? 'Mina kontrakt' : 'My contracts')),
       body: FutureBuilder<List<Contract>>(
@@ -90,8 +90,8 @@ class _MyContractsPageState extends State<MyContractsPage> {
                       [
                         contractStatusLabel(c.status, sv),
                         c.endsOn == null
-                            ? '${material.formatMediumDate(c.startsOn)} – ${sv ? 'tills vidare' : 'open-ended'}'
-                            : '${material.formatMediumDate(c.startsOn)} – ${material.formatMediumDate(c.endsOn!)}',
+                            ? '${contractDate(c.startsOn, sv)} – ${sv ? 'tills vidare' : 'open-ended'}'
+                            : '${contractDate(c.startsOn, sv)} – ${contractDate(c.endsOn!, sv)}',
                         ?contractCompensation(
                           c.compensationKr,
                           c.compensationPeriod,
@@ -102,9 +102,17 @@ class _MyContractsPageState extends State<MyContractsPage> {
                     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                     expandedCrossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (c.benefits.isNotEmpty) ...[
+                        Text(
+                          sv ? 'Förmåner' : 'Benefits',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        ContractBenefitsList(benefits: c.benefits),
+                        const SizedBox(height: 8),
+                      ],
                       if (c.terms.isNotEmpty) ...[
                         Text(
-                          sv ? 'Villkor' : 'Terms',
+                          sv ? 'Övriga villkor' : 'Other terms',
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                         Text(c.terms),

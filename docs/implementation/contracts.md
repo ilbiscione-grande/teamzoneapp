@@ -13,9 +13,13 @@
 
 - **Kontrakt** (`/contracts`, menyn under *Administration*) har två flikar:
   - **Kontrakt:** överst siffror för gällande, avtal som löper ut inom 60 dagar, kommande, utkast och signerade avtal som saknar uppladdat dokument. Under dem filter (gällande, löper ut snart, utkast, avslutade, alla), roll (spelare, ledare, övrigt) och sökning.
-  - **Mallar:** klubbens mallar med fält som `{klubb}`, `{namn}`, `{roll}`, `{lag}`, `{startdatum}`, `{slutdatum}`, `{ersättning}`, `{villkor}` och `{datum}`. En klubb utan mallar kan lägga till TeamZones förslag (Spelaravtal, Ledaravtal). Klubben ansvarar för innehållet, och det står på sidan. Mallar kan arkiveras.
-- **Ett kontrakt** innehåller person (aktiva spelare och ledare), typ, rubrik, lag, roll, period (eller tills vidare), ersättning med period, villkor, avtalstext och interna anteckningar.
+  - **Mallar:** klubbens mallar med fält som `{klubb}`, `{namn}`, `{roll}`, `{lag}`, `{startdatum}`, `{slutdatum}`, `{ersättning}`, `{villkor}` (förmånerna som punktlista, sedan övriga villkor), `{förmåner}` och `{datum}`. En klubb utan mallar kan lägga till TeamZones förslag (Spelaravtal, Ledaravtal). Klubben ansvarar för innehållet, och det står på sidan. Mallar kan arkiveras.
+- **Ett kontrakt** innehåller person (aktiva spelare och ledare), typ, rubrik, lag, roll, period (eller tills vidare), ersättning med period, förmåner, övriga villkor, avtalstext och interna anteckningar.
   - *Fyll i från mall* sätter in uppgifterna i mallens text.
+- **Översikt först** (2026-12-02): ett befintligt kontrakt öppnas som en översikt med status, uppgifter, förmånerna som punktlista, övriga villkor, avtalstexten (fälls ut), filer och versionshistorik. Fälten öppnas med *Redigera*. För ett utkast öppnas de direkt. För ett signerat avtal frågar appen först och ber om en anledning (valfri), och en ruta visar att ändringen sparas i historiken. *Avbryt* lämnar allt som det var. Ett nytt kontrakt öppnas i fälten.
+- **Förmåner** (2026-12-02): väljs bland förslag för spelare, ledare eller övrigt (fri utrustning, gymkort, reseersättning, tränarutbildning …) eller skrivs in för hand. De visas som en punktlista i översikten och i *Mina kontrakt*. Högst 40, var och en högst 200 tecken. Dubbletter och tomma rader tas bort. Den gamla villkorsrutan finns kvar som *Övriga villkor*.
+- **Versionshistorik** (2026-12-02): varje ändring sparas med vem, när, vad (från och till) och anledning. Det gäller skapat, ändrat, signerat, avslutat och tillbaka till utkast. Avtalstexten och de interna anteckningarna visas bara som ändrade, utan innehåll. En trigger på `core.contracts` skriver historiken, så att alla vägar kommer med, även äldre appversioner. Historiken visas för styrelsen, aldrig för personen. Kontrakt från före historiken får en rad för när de skapades.
+- **Förläng** (2026-12-02): på ett signerat kontrakt med slutdatum. Det skapar ett utkast för samma person med samma ersättning, förmåner och villkor, från dagen efter slutdatum och lika långt (ett kalenderår blir nästa kalenderår). En avtalstext från en mall töms så att den fylls i igen med de nya datumen, medan en egen text behålls. Utkastet öppnas direkt. Kontrakten länkar till varandra. När förlängningen är signerad påminns man inte längre om att det gamla löper ut.
   - *Skapa PDF* gör en A4-PDF med underskriftsrader (vårdnadshavare för spelare) och sparar den på kontraktet.
   - *Ladda upp signerat avtal* tar en PDF eller bild. Bilagor går också att ladda upp.
 - **Status:** utkast → signerat (datum) → avslutat i förtid (datum). Ett signerat kontrakt kan gå tillbaka till utkast, och ett avslutat kan återaktiveras. Bara utkast kan tas bort. Översikten räknar fram kommande, aktivt, löper ut snart och utgånget från datumen.
@@ -33,14 +37,15 @@
 - Konflikter ger `PT409`. Id:n väljs i appen.
 - Spårning (`audit.command_events`): skapat, ändrat efter signering, signerat, avslutat, tillbaka till utkast och borttaget. Innehållet spåras aldrig.
 - När en person raderas (anonymiseras) försvinner personens utkast. Signerade och avslutade kontrakt finns kvar som underlag. Avtalstexten innehåller fortfarande namnet.
-- Migrationer `20270502090000_contracts.sql` `20270505090000_contract_files_storage_delete.sql` `20270507090000_contract_reminders.sql` och `20270508090000_contract_commitments.sql` (paketfunktionerna ligger i `20270501090000_travel_reimbursement.sql`). Tester: `supabase/tests/contracts.local.mjs`, `supabase/tests/contract_reminders.local.mjs`, `supabase/tests/contract_commitments.local.mjs`, `test/contracts_test.dart`. PDF:en görs med paketet `pdf` (3.12.0, nytt beroende).
+- Migrationer `20270502090000_contracts.sql` `20270505090000_contract_files_storage_delete.sql` `20270507090000_contract_reminders.sql`, `20270508090000_contract_commitments.sql` och `20270509090000_contract_versions_benefits.sql` (paketfunktionerna ligger i `20270501090000_travel_reimbursement.sql`). Tester: `supabase/tests/contracts.local.mjs`, `supabase/tests/contract_reminders.local.mjs`, `supabase/tests/contract_commitments.local.mjs`, `supabase/tests/contract_versions.local.mjs`, `test/contracts_test.dart`. PDF:en görs med paketet `pdf` (3.12.0, nytt beroende).
 
 ## Kvar
 
 - Filer för en person som raderas ligger kvar i lagringen (utkasten försvinner, databasen kan inte ta bort filer).
 
 - Påminnelserna (`20270507090000`) och kostnaderna i Ekonomi (`20270508090000`) är körda på test och live 2026-12-02.
-- Export av översikten och *Förläng* (nytt utkast med samma villkor).
+- Översikt, förmåner, versionshistorik och Förläng (`20270509090000`) är körda på test och live 2026-12-02.
+- Export av översikten.
 - Om vårdnadshavare ska se ett minderårigt barns kontrakt (nu: nej).
-- E-signering i appen (nu: utskrift och uppladdning).
+- **Planerad förbättring: e-signering i appen** (produktägaren 2026-12-02: ska komma, men inte nu). Idag skrivs avtalet ut och det signerade avtalet laddas upp. Tanken är att personen (och vårdnadshavare för minderåriga) signerar i appen, till exempel med BankID, och att det signerade dokumentet sparas på kontraktet.
 - Hur paketet köps: idag sätts `module.economy` för hand eller via abonnemangsrad. Det finns ingen köpknapp i appen.

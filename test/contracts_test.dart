@@ -8,6 +8,7 @@ import 'package:teamzone_app/src/features/calendar/referee_services.dart'
     show formatKronor;
 import 'package:teamzone_app/src/app/product_route_contract.dart';
 import 'package:teamzone_app/src/features/contracts/contract_commitments_card.dart';
+import 'package:teamzone_app/src/features/contracts/contract_history.dart';
 import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/contracts/contract_text.dart';
 import 'package:teamzone_app/src/features/contracts/contracts_page.dart';
@@ -84,30 +85,107 @@ class _FakeContracts implements ContractServices {
 
   @override
   Future<ClubContracts> list(String clubId) async => _club;
+  final reasons = <String?>[];
+  final extended = <String>[];
+
+  /// A signed contract as read on its own: benefits, text and history.
+  static final _history = [
+    ContractVersion(
+      at: DateTime(2026, 6, 1, 14, 5),
+      action: 'changed',
+      by: 'Kim Kassör',
+      reason: 'Ny överenskommelse',
+      changes: const [
+        ContractChange(
+          field: 'compensation',
+          from: {'kr': 2000, 'period': 'month'},
+          to: {'kr': 2500, 'period': 'month'},
+        ),
+        ContractChange(
+          field: 'benefits',
+          from: ['Fri utrustning'],
+          to: ['Fri utrustning', 'Gymkort'],
+        ),
+      ],
+    ),
+    ContractVersion(
+      at: DateTime(2026, 1, 2, 9),
+      action: 'created',
+      by: 'Ordföranden',
+    ),
+  ];
+
   @override
   Future<Contract> get(String contractId) async {
-    final draft = saved.lastWhere((d) => d.id == contractId);
+    final existing = contracts.where((c) => c.id == contractId).firstOrNull;
+    final drafts = saved.where((d) => d.id == contractId).toList();
+    if (drafts.isEmpty) {
+      final c = existing!;
+      return Contract(
+        id: c.id,
+        personId: c.personId,
+        name: c.name,
+        kind: c.kind,
+        title: c.title,
+        startsOn: c.startsOn,
+        endsOn: c.endsOn,
+        compensationKr: 2500,
+        compensationPeriod: 'month',
+        state: c.state,
+        status: c.status,
+        revision: 3,
+        hasSignedFile: c.hasSignedFile,
+        benefits: const ['Fri utrustning', 'Gymkort'],
+        terms: 'Träna 4 ggr/vecka',
+        body: 'Avtalstext',
+        notes: '',
+        versions: _history,
+      );
+    }
+    final draft = drafts.last;
     return Contract(
       id: draft.id,
       personId: draft.personId,
-      name: 'Eva',
+      name: existing?.name ?? 'Eva',
       kind: draft.kind,
       title: draft.title,
       startsOn: draft.startsOn,
-      state: 'draft',
-      status: 'draft',
-      revision: saved.where((d) => d.id == contractId).length,
+      endsOn: draft.endsOn,
+      state: existing?.state ?? 'draft',
+      status: existing?.status ?? 'draft',
+      revision: drafts.length + 3,
       body: draft.body,
       terms: draft.terms,
       notes: draft.notes,
       teamId: draft.teamId,
+      benefits: draft.benefits,
     );
   }
 
   @override
-  Future<int> save(String c, ContractDraft d, int? r) async {
+  Future<int> save(String c, ContractDraft d, int? r, {String? reason}) async {
     saved.add(d);
+    reasons.add(reason);
     return saved.length;
+  }
+
+  @override
+  Future<String> extend(String contractId, String newId) async {
+    extended.add(contractId);
+    final c = await get(contractId);
+    saved.add(
+      ContractDraft(
+        id: newId,
+        personId: c.personId,
+        kind: c.kind,
+        title: c.title,
+        startsOn: c.endsOn!.add(const Duration(days: 1)),
+        endsOn: DateTime(2027, 12, 31),
+        terms: c.terms,
+        benefits: c.benefits,
+      ),
+    );
+    return newId;
   }
 
   @override
@@ -162,6 +240,7 @@ class _FakeContracts implements ContractServices {
       status: 'active',
       revision: 1,
       terms: 'Fri utrustning',
+      benefits: const ['Gymkort'],
       files: const [
         ContractFile(
           id: 'f1',
@@ -386,6 +465,175 @@ void main() {
     expect(find.text('Utkast'), findsOneWidget);
   });
 
+  test('the benefits are filled in as a list before the other terms', () {
+    final text = fillContractTemplate(
+      'Villkor:\n{villkor}\nFörmåner:\n{förmåner}',
+      club: 'IF Test',
+      name: 'Eva',
+      role: '',
+      team: '',
+      startsOn: DateTime(2027, 1, 1),
+      terms: 'Träna 4 ggr/vecka',
+      benefits: const ['Fri utrustning', 'Gymkort'],
+    );
+    expect(
+      text,
+      'Villkor:\n• Fri utrustning\n• Gymkort\n\nTräna 4 ggr/vecka\n'
+      'Förmåner:\n• Fri utrustning\n• Gymkort',
+    );
+    expect(
+      fillContractTemplate(
+        '{villkor} {förmåner}',
+        club: '',
+        name: '',
+        role: '',
+        team: '',
+        startsOn: DateTime(2027, 1, 1),
+      ),
+      '- -',
+    );
+  });
+
+  testWidgets('a history line says what changed', (tester) async {
+    await pump(tester, const SizedBox());
+    final material = MaterialLocalizations.of(
+      tester.element(find.byType(SizedBox)),
+    );
+    String line(String field, Object? from, Object? to) =>
+        ContractHistorySection.describe(
+          ContractChange(field: field, from: from, to: to),
+          true,
+          material,
+        );
+    expect(
+      line('ends_on', null, '2027-06-30'),
+      'Till: tills vidare → 30 juni 2027',
+    );
+    expect(
+      line('benefits', ['Bostad', 'Gymkort'], ['Gymkort', 'Hyrbil']),
+      'Förmåner: + Hyrbil, − Bostad',
+    );
+    expect(line('kind', 'player', 'leader'), 'Typ: Spelare → Ledare');
+    expect(line('body', null, null), 'Avtalstext ändrades');
+    expect(
+      line('compensation', null, {'kr': 500, 'period': 'match'}),
+      'Ersättning: ingen → ${formatKronor(500)} per match',
+    );
+  });
+
+  testWidgets('a signed contract opens as an overview and asks before editing', (
+    tester,
+  ) async {
+    await pump(tester, const ContractsPage(clubId: 'club'));
+    await tester.tap(find.byKey(const Key('contract-c1')));
+    await tester.pumpAndSettle();
+
+    // An overview: no fields, the benefits as a list, the history.
+    expect(find.byKey(const Key('contract-overview')), findsOneWidget);
+    expect(find.byKey(const Key('contract-save')), findsNothing);
+    expect(find.byKey(const Key('contract-title')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('contract-overview-benefits')),
+        matching: find.text('Gymkort'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Träna 4 ggr/vecka'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('contract-history')));
+    await tester.tap(find.byKey(const Key('contract-history')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ändrat · Kim Kassör'), findsOneWidget);
+    expect(find.text('Anledning: Ny överenskommelse'), findsOneWidget);
+    expect(
+      find.text(
+        'Ersättning: ${formatKronor(2000)} per månad → ${formatKronor(2500)} per månad',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Förmåner: + Gymkort'), findsOneWidget);
+    expect(find.text('Skapat · Ordföranden'), findsOneWidget);
+
+    // Cancelling the question leaves it read only.
+    await tester.tap(find.byKey(const Key('contract-edit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('contract-title')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('contract-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Redigera ett signerat avtal?'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('contract-edit-reason')),
+      'Efter samtal i maj',
+    );
+    await tester.tap(find.byKey(const Key('contract-edit-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('contract-editing-signed')), findsOneWidget);
+    expect(find.text('Anledning: Efter samtal i maj'), findsOneWidget);
+
+    // Benefits: a suggestion, one of the club's own, one removed.
+    final suggestion = find.byKey(const Key('benefit-suggestion-Bostad'));
+    await tester.ensureVisible(suggestion);
+    await tester.tap(suggestion);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('benefit-suggestion-Fri utrustning')),
+      findsNothing,
+      reason: 'a chosen one is not suggested',
+    );
+    await tester.enterText(
+      find.byKey(const Key('benefit-custom')),
+      ' Hyrbil  vid bortamatch ',
+    );
+    await tester.tap(find.byKey(const Key('benefit-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('benefit-Gymkort')),
+        matching: find.byIcon(Icons.clear),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contract-save')));
+    await tester.pumpAndSettle();
+
+    expect(services.saved.single.benefits, [
+      'Fri utrustning',
+      'Bostad',
+      'Hyrbil vid bortamatch',
+    ]);
+    expect(services.reasons.single, 'Efter samtal i maj');
+    expect(find.byKey(const Key('contract-overview')), findsOneWidget);
+    expect(find.byKey(const Key('contract-save')), findsNothing);
+  });
+
+  testWidgets('Förläng makes a draft from the contract and opens it', (
+    tester,
+  ) async {
+    await pump(tester, const ContractsPage(clubId: 'club'));
+    await tester.tap(find.byKey(const Key('contract-c1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contract-extend')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('från 1 jan 2027'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('contract-extend-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(services.extended, ['c1']);
+    final draft = services.saved.single;
+    expect(draft.startsOn, DateTime(2027, 1, 1));
+    expect(draft.benefits, ['Fri utrustning', 'Gymkort']);
+    expect(find.text('Utkast'), findsOneWidget);
+    expect(find.byKey(const Key('contract-extend')), findsNothing);
+    // A draft opens in the fields without asking.
+    await tester.tap(find.byKey(const Key('contract-edit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('contract-title')), findsOneWidget);
+    expect(find.byKey(const Key('contract-editing-signed')), findsNothing);
+  });
+
   testWidgets('the person sees their own contract and its signed file', (
     tester,
   ) async {
@@ -394,6 +642,7 @@ void main() {
     await tester.tap(find.text('Spelaravtal 2026'));
     await tester.pumpAndSettle();
     expect(find.text('Fri utrustning'), findsOneWidget);
+    expect(find.text('Gymkort'), findsOneWidget);
     expect(find.text('avtal.pdf'), findsOneWidget);
     expect(find.text('Signerat avtal'), findsOneWidget);
   });
