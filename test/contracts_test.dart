@@ -4,6 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:teamzone_app/src/features/calendar/referee_services.dart'
+    show formatKronor;
+import 'package:teamzone_app/src/app/product_route_contract.dart';
+import 'package:teamzone_app/src/features/contracts/contract_commitments_card.dart';
 import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/contracts/contract_text.dart';
 import 'package:teamzone_app/src/features/contracts/contracts_page.dart';
@@ -35,6 +39,25 @@ Contract _contract(
 
 /// Keeps contracts as the server does.
 class _FakeContracts implements ContractServices {
+  ContractCommitments? sums;
+  final years = <int>[];
+  @override
+  Future<ContractCommitments> commitments(String c, int year) async {
+    years.add(year);
+    final value = sums;
+    if (value == null) throw const ContractException('not_found');
+    return ContractCommitments(
+      year: year,
+      months: value.months,
+      total: value.total,
+      player: value.player,
+      leader: value.leader,
+      other: value.other,
+      contracts: value.contracts,
+      perMatch: value.perMatch,
+    );
+  }
+
   final saved = <ContractDraft>[];
   final templates = <ContractTemplate>[];
   var contracts = [
@@ -248,6 +271,80 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('contract-c4')), findsOneWidget);
     expect(find.byKey(const Key('contract-c1')), findsNothing);
+  });
+
+  testWidgets('Ekonomi shows what the contracts commit the club to', (
+    tester,
+  ) async {
+    services.sums = ContractCommitments(
+      year: 2027,
+      months: [
+        for (var m = 1; m <= 12; m++)
+          ContractMonth(month: m, total: m == 2 ? 8000 : 2000),
+      ],
+      total: 30000,
+      player: 17000,
+      leader: 13000,
+      contracts: 6,
+      perMatch: const [(kr: 500, count: 1)],
+    );
+    await pump(
+      tester,
+      const SingleChildScrollView(
+        child: ContractCommitmentsCard(clubId: 'club', year: 2027),
+      ),
+    );
+    expect(find.text('Åtaganden enligt kontrakt'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('commitments-total'))).data,
+      formatKronor(30000),
+    );
+    expect(
+      find.text(
+        '6 avtal · Spelare ${formatKronor(17000)} · Ledare ${formatKronor(13000)}',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('1 avtal med ${formatKronor(500)} per match räknas inte in.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('commitments-months')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('commitments-month-2'))).data,
+      formatKronor(8000),
+    );
+
+    await tester.tap(find.byKey(const Key('commitments-next')));
+    await tester.pumpAndSettle();
+    expect(services.years, [2027, 2028]);
+    expect(find.text('2028'), findsOneWidget);
+  });
+
+  testWidgets('Ekonomi hides the contracts from those who may not read them', (
+    tester,
+  ) async {
+    await pump(tester, const ContractCommitmentsCard(clubId: 'club'));
+    expect(find.byKey(const Key('contract-commitments')), findsNothing);
+    expect(find.text('Åtaganden enligt kontrakt'), findsNothing);
+  });
+
+  testWidgets('the reminder opens the expiring ones', (tester) async {
+    expect(
+      ProductRouteContract.canonicalInitialLocation(
+        '/contracts?filter=expiring',
+      ),
+      '/contracts?filter=expiring',
+    );
+    await pump(tester, const ContractsPage(clubId: 'club', filter: 'expiring'));
+    expect(find.byKey(const Key('contract-c1')), findsOneWidget);
+    expect(find.byKey(const Key('contract-c2')), findsNothing);
+  });
+
+  testWidgets('an unknown filter opens the current ones', (tester) async {
+    await pump(tester, const ContractsPage(clubId: 'club', filter: 'x'));
+    expect(find.byKey(const Key('contract-c2')), findsOneWidget);
   });
 
   testWidgets('a contract is made from a template', (tester) async {

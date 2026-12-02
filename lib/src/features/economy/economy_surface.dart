@@ -279,6 +279,9 @@ class _EconomySurfaceState extends State<_EconomySurface> {
                     ),
                   ),
                 ),
+              // What the signed contracts commit the club to (only for
+              // those who may read the contracts).
+              ContractCommitmentsCard(clubId: widget.contextValue.clubId),
               const SizedBox(height: 16),
               Text(copy.entries, style: Theme.of(context).textTheme.titleLarge),
               if (data.entries.isEmpty)

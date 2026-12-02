@@ -164,7 +164,10 @@ class ProductRouteContract {
     if (path.startsWith('$trainingPass/')) return path;
     if (path.startsWith('$survey/')) return path;
     if (!canonicalPaths.contains(path)) return home;
-    if (path == team || path == calendar || path == inbox) {
+    if (path == team ||
+        path == calendar ||
+        path == inbox ||
+        path == contracts) {
       return uri?.toString() ?? path;
     }
     return path;

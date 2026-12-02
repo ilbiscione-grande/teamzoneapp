@@ -9,6 +9,9 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/features/contracts/contract_commitments.dart';
+
+export 'package:teamzone_app/src/features/contracts/contract_commitments.dart';
 
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
@@ -325,6 +328,9 @@ class ContractException implements Exception {
 
 abstract interface class ContractServices {
   Future<ClubContracts> list(String clubId);
+
+  /// What the signed contracts commit the club to in [year].
+  Future<ContractCommitments> commitments(String clubId, int year);
   Future<Contract> get(String contractId);
   Future<int> save(String clubId, ContractDraft draft, int? expectedRevision);
   Future<int> setState(
@@ -364,6 +370,8 @@ class UnconfiguredContractServices implements ContractServices {
       Future.error(StateError('Supabase is not configured.'));
   @override
   Future<ClubContracts> list(String clubId) => _error();
+  @override
+  Future<ContractCommitments> commitments(String c, int y) => _error();
   @override
   Future<Contract> get(String contractId) => _error();
   @override
@@ -441,6 +449,17 @@ class SupabaseContractServices implements ContractServices {
   Future<ClubContracts> list(String clubId) async => ClubContracts.fromJson(
     _map(await _rpc('list_contracts', {'target_club_id': clubId})),
   );
+
+  @override
+  Future<ContractCommitments> commitments(String clubId, int year) async =>
+      ContractCommitments.fromJson(
+        _map(
+          await _rpc('contract_commitments', {
+            'target_club_id': clubId,
+            'target_year': year,
+          }),
+        ),
+      );
 
   @override
   Future<Contract> get(String contractId) async => Contract.fromJson(

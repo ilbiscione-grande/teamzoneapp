@@ -540,7 +540,10 @@ class _ProductShellState extends State<_ProductShell> {
       ),
       GoRoute(
         path: ProductRouteContract.contracts,
-        builder: (_, _) => ContractsPage(clubId: widget.contextValue.clubId),
+        builder: (_, state) => ContractsPage(
+          clubId: widget.contextValue.clubId,
+          filter: state.uri.queryParameters['filter'],
+        ),
       ),
       GoRoute(
         path: ProductRouteContract.myContracts,

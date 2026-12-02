@@ -9,8 +9,11 @@ import 'package:teamzone_app/src/features/contracts/contract_text.dart';
 /// Kontrakt: the club's contracts with players and leaders at a glance,
 /// what is expiring first, and the club's templates.
 class ContractsPage extends StatefulWidget {
-  const ContractsPage({super.key, required this.clubId});
+  const ContractsPage({super.key, required this.clubId, this.filter});
   final String clubId;
+
+  /// The filter to open with, such as 'expiring' from the reminder.
+  final String? filter;
 
   @override
   State<ContractsPage> createState() => _ContractsPageState();
@@ -27,7 +30,19 @@ const _filters = <(String, Set<String>?)>[
 
 class _ContractsPageState extends State<ContractsPage> {
   late Future<ClubContracts> _load = _read();
-  String _filter = 'current';
+  late String _filter = _known(widget.filter) ?? 'current';
+
+  static String? _known(String? filter) =>
+      _filters.any((f) => f.$1 == filter) ? filter : null;
+
+  /// A reminder opened while the page is shown switches the filter.
+  @override
+  void didUpdateWidget(covariant ContractsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final next = _known(widget.filter);
+    if (next != null && widget.filter != oldWidget.filter) _filter = next;
+  }
+
   String? _kind;
   String _query = '';
 
