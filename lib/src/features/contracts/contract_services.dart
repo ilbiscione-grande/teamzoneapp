@@ -136,6 +136,10 @@ class Contract {
     this.extendedFrom,
     this.extensions = const [],
     this.versions = const [],
+    this.minor,
+    this.guardianSigned = false,
+    this.guardians = const [],
+    this.forChild = false,
   });
   factory Contract.fromJson(Map<String, dynamic> json) => Contract(
     id: json['id'] as String,
@@ -176,6 +180,12 @@ class Contract {
       for (final item in json['versions'] as List? ?? const [])
         ContractVersion.fromJson(item as Map<String, dynamic>),
     ],
+    minor: json['minor'] as bool?,
+    guardianSigned: json['guardian_signed'] == true,
+    guardians: [
+      for (final item in json['guardians'] as List? ?? const []) item as String,
+    ],
+    forChild: json['for_child'] == true,
   );
   final String id, personId, name, kind, title, roleTitle, state;
 
@@ -204,6 +214,21 @@ class Contract {
 
   /// Newest first; only for the board, in a contract read on its own.
   final List<ContractVersion> versions;
+
+  /// Under 18 the day it starts; null when the birth date is unknown.
+  final bool? minor;
+
+  /// For a minor: the board has said a guardian signed it too.
+  final bool guardianSigned;
+
+  /// The person's guardians in the club; only for the board.
+  final List<String> guardians;
+
+  /// In Mina kontrakt: a child's contract, read as their guardian.
+  final bool forChild;
+
+  /// Signing needs a guardian's signature first.
+  bool get needsGuardian => minor == true && !guardianSigned;
 
   /// Förläng: a signed contract with an end date.
   bool get canExtend => state == 'signed' && endsOn != null;
@@ -295,6 +320,7 @@ class ContractException implements Exception {
     'person_locked',
     'not_draft',
     'not_extendable',
+    'guardian_signature_missing',
     'invalid_benefits',
     'too_many_files',
     'upload_missing',
@@ -345,6 +371,10 @@ class ContractException implements Exception {
       swedish
           ? 'Bara utkast kan tas bort. Avsluta kontraktet i stället.'
           : 'Only drafts can be deleted. Terminate the contract instead.',
+    'guardian_signature_missing' =>
+      swedish
+          ? 'Personen är under 18 år. En vårdnadshavare måste skriva under avtalet först.'
+          : 'The person is under 18. A guardian has to sign the contract first.',
     'not_extendable' =>
       swedish
           ? 'Bara ett signerat kontrakt med slutdatum kan förlängas.'
@@ -390,8 +420,9 @@ abstract interface class ContractServices {
     String contractId,
     int expectedRevision,
     String state,
-    DateTime? onDate,
-  );
+    DateTime? onDate, {
+    bool guardianSigned = false,
+  });
   Future<void> delete(String contractId, int expectedRevision);
   Future<int> saveTemplate(
     String clubId, {
@@ -433,7 +464,13 @@ class UnconfiguredContractServices implements ContractServices {
   @override
   Future<String> extend(String c, String n) => _error();
   @override
-  Future<int> setState(String c, int r, String s, DateTime? o) => _error();
+  Future<int> setState(
+    String c,
+    int r,
+    String s,
+    DateTime? o, {
+    bool guardianSigned = false,
+  }) => _error();
   @override
   Future<void> delete(String c, int r) => _error();
   @override
@@ -566,13 +603,15 @@ class SupabaseContractServices implements ContractServices {
     String contractId,
     int expectedRevision,
     String state,
-    DateTime? onDate,
-  ) async => _revision(
+    DateTime? onDate, {
+    bool guardianSigned = false,
+  }) async => _revision(
     await _rpc('set_contract_state', {
       'target_contract_id': contractId,
       'expected_revision': expectedRevision,
       'new_state': state,
       'on_date': onDate == null ? null : contractDay(onDate),
+      'guardian_signed': guardianSigned,
     }),
   );
 

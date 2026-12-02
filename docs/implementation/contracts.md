@@ -28,6 +28,11 @@
   - Ett avtal räknas varje månad det gäller, även en del av månaden. Månadsbelopp räknas fullt, årsbelopp delas på 12, säsongsbelopp delas på avtalets månader det året, och engångsbelopp räknas i startmånaden.
   - Ersättning per match går inte att summera och visas för sig ("1 avtal med 500 kr per match räknas inte in").
   - Utkast räknas inte. Ett avslutat avtal räknas till och med avslutsdagen, och ett avtal utan slutdatum löper vidare.
+- **Minderåriga** (produktägaren 2026-12-02: minderåriga får ha kontrakt, men en vårdnadshavare skriver under och ser avtalet):
+  - Ett kontrakt gäller en minderårig om personen är under 18 år den dag avtalet börjar. Om bara födelseåret är känt räknas den som fyller 18 samma år också, så att appen hellre frågar en gång för mycket. Utan födelsedatum och födelseår är det okänt, och då frågar appen inte.
+  - Översikten visar *Minderårig när avtalet börjar*. Där står om en vårdnadshavare har skrivit under, och vilka kopplade vårdnadshavare som ser avtalet. Om ingen vårdnadshavare är kopplad står det också.
+  - Innan ett sådant avtal markeras som signerat frågar appen om en vårdnadshavare har skrivit under. Databasen stoppar signeringen annars (`guardian_signature_missing`), även från äldre appversioner. Svaret sparas på kontraktet (`guardian_signed`) och i historiken. Tillbaka till utkast nollställer det.
+  - Barnets aktiva vårdnadshavare (`core.guardian_relations`) ser barnets signerade och avslutade kontrakt i *Mina kontrakt* med barnets namn, på samma sätt som barnet ser dem. De ser den skapade PDF:en och det signerade avtalet, men aldrig utkast, interna anteckningar, bilagor eller historik. Det gäller bara så länge barnet säkert är under 18 år. Med bara födelseår slutar det året barnet fyller 18.
 - **Mina kontrakt** (`/my-contracts`, under Inställningar): personens egna signerade och avslutade kontrakt med villkor, avtalstext och de skapade och signerade dokumenten. Personen ser aldrig utkast, interna anteckningar eller bilagor.
 
 ## Behörighet och data
@@ -37,7 +42,7 @@
 - Konflikter ger `PT409`. Id:n väljs i appen.
 - Spårning (`audit.command_events`): skapat, ändrat efter signering, signerat, avslutat, tillbaka till utkast och borttaget. Innehållet spåras aldrig.
 - När en person raderas (anonymiseras) försvinner personens utkast. Signerade och avslutade kontrakt finns kvar som underlag. Avtalstexten innehåller fortfarande namnet.
-- Migrationer `20270502090000_contracts.sql` `20270505090000_contract_files_storage_delete.sql` `20270507090000_contract_reminders.sql`, `20270508090000_contract_commitments.sql` och `20270509090000_contract_versions_benefits.sql` (paketfunktionerna ligger i `20270501090000_travel_reimbursement.sql`). Tester: `supabase/tests/contracts.local.mjs`, `supabase/tests/contract_reminders.local.mjs`, `supabase/tests/contract_commitments.local.mjs`, `supabase/tests/contract_versions.local.mjs`, `test/contracts_test.dart`. PDF:en görs med paketet `pdf` (3.12.0, nytt beroende).
+- Migrationer `20270502090000_contracts.sql` `20270505090000_contract_files_storage_delete.sql` `20270507090000_contract_reminders.sql`, `20270508090000_contract_commitments.sql` , `20270509090000_contract_versions_benefits.sql` och `20270510090000_contract_minors.sql` (paketfunktionerna ligger i `20270501090000_travel_reimbursement.sql`). Tester: `supabase/tests/contracts.local.mjs`, `supabase/tests/contract_reminders.local.mjs`, `supabase/tests/contract_commitments.local.mjs`, `supabase/tests/contract_versions.local.mjs`, `supabase/tests/contract_minors.local.mjs`, `test/contracts_test.dart`. PDF:en görs med paketet `pdf` (3.12.0, nytt beroende).
 
 ## Kvar
 
@@ -46,6 +51,6 @@
 - Påminnelserna (`20270507090000`) och kostnaderna i Ekonomi (`20270508090000`) är körda på test och live 2026-12-02.
 - Översikt, förmåner, versionshistorik och Förläng (`20270509090000`) är körda på test och live 2026-12-02.
 - Export av översikten.
-- Om vårdnadshavare ska se ett minderårigt barns kontrakt (nu: nej).
+- Minderåriga (`20270510090000`) är körda på test och live 2026-12-02.
 - **Planerad förbättring: e-signering i appen** (produktägaren 2026-12-02: ska komma, men inte nu). Idag skrivs avtalet ut och det signerade avtalet laddas upp. Tanken är att personen (och vårdnadshavare för minderåriga) signerar i appen, till exempel med BankID, och att det signerade dokumentet sparas på kontraktet.
 - Hur paketet köps: idag sätts `module.economy` för hand eller via abonnemangsrad. Det finns ingen köpknapp i appen.

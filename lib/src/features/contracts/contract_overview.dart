@@ -78,6 +78,42 @@ class ContractOverview extends StatelessWidget {
             ),
           ),
         ),
+        if (c.minor == true) ...[
+          const SizedBox(height: 12),
+          Card(
+            key: const Key('contract-minor'),
+            margin: EdgeInsets.zero,
+            color: c.guardianSigned
+                ? null
+                : theme.colorScheme.tertiaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.family_restroom_outlined),
+              title: Text(
+                sv
+                    ? 'Minderårig när avtalet börjar'
+                    : 'A minor when the contract starts',
+              ),
+              subtitle: Text(
+                [
+                  c.guardianSigned
+                      ? (sv
+                            ? 'En vårdnadshavare har skrivit under.'
+                            : 'A guardian has signed.')
+                      : (sv
+                            ? 'En vårdnadshavare ska skriva under avtalet.'
+                            : 'A guardian has to sign the contract.'),
+                  c.guardians.isEmpty
+                      ? (sv
+                            ? 'Ingen vårdnadshavare är kopplad i TeamZone, så ingen vårdnadshavare ser avtalet i appen.'
+                            : 'No guardian is linked in TeamZone, so no guardian sees the contract in the app.')
+                      : (sv
+                            ? 'Ser avtalet i Mina kontrakt: ${c.guardians.join(', ')}.'
+                            : 'Sees it in My contracts: ${c.guardians.join(', ')}.'),
+                ].join(' '),
+              ),
+            ),
+          ),
+        ],
         heading(sv ? 'Förmåner' : 'Benefits'),
         if (c.benefits.isEmpty)
           Text(sv ? 'Inga förmåner angivna.' : 'No benefits listed.')

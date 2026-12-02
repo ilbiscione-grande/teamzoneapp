@@ -37,6 +37,8 @@ class ContractHistorySection extends StatelessWidget {
     'notes' => sv ? 'Interna anteckningar' : 'Internal notes',
     'signed_on' => sv ? 'Signeringsdatum' : 'Signing date',
     'terminated_on' => sv ? 'Avslutsdatum' : 'End date',
+    'guardian_signed' =>
+      sv ? 'Vårdnadshavare har skrivit under' : 'Guardian signed',
     _ => field,
   };
 
@@ -67,6 +69,7 @@ class ContractHistorySection extends StatelessWidget {
             ) ??
             '–';
       }
+      if (v is bool) return v ? (sv ? 'ja' : 'yes') : (sv ? 'nej' : 'no');
       if (change.field == 'kind' && v is String) {
         return contractKindLabel(v, sv);
       }

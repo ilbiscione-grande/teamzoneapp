@@ -328,6 +328,9 @@ class _ContractPageState extends State<ContractPage> {
 
   Future<void> _setState(String state) async {
     final contract = _contract!;
+    final guardian = state == 'signed' && contract.needsGuardian;
+    if (guardian && await _askGuardianSigned(contract) != true) return;
+    if (!mounted) return;
     DateTime? day;
     if (state != 'draft') {
       day = await _pickDay(DateTime.now());
@@ -340,6 +343,42 @@ class _ContractPageState extends State<ContractPage> {
         contract.revision,
         state,
         day,
+        guardianSigned: guardian,
+      ),
+    );
+  }
+
+  /// A minor's contract: has a guardian signed it too?
+  Future<bool?> _askGuardianSigned(Contract contract) {
+    final sv = _sv;
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          sv
+              ? 'Har en vårdnadshavare skrivit under?'
+              : 'Has a guardian signed?',
+        ),
+        content: Text(
+          sv
+              ? '${contract.name} är under 18 år när avtalet börjar. Avtalet gäller bara om en vårdnadshavare också har skrivit under.'
+              : '${contract.name} is under 18 when the contract starts. It only holds if a guardian has signed it too.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(sv ? 'Inte än' : 'Not yet'),
+          ),
+          FilledButton(
+            key: const Key('contract-guardian-signed'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              sv
+                  ? 'Ja, vårdnadshavare har skrivit under'
+                  : 'Yes, a guardian signed',
+            ),
+          ),
+        ],
       ),
     );
   }

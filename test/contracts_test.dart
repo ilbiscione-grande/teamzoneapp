@@ -22,6 +22,7 @@ Contract _contract(
   String state = 'signed',
   String kind = 'player',
   bool signedFile = true,
+  bool? minor,
 }) => Contract(
   id: id,
   personId: 'p-$id',
@@ -36,6 +37,7 @@ Contract _contract(
   status: status,
   revision: 1,
   hasSignedFile: signedFile,
+  minor: minor,
 );
 
 /// Keeps contracts as the server does.
@@ -64,7 +66,7 @@ class _FakeContracts implements ContractServices {
   var contracts = [
     _contract('c1', 'Ada', 'expiring'),
     _contract('c2', 'Bo', 'active', kind: 'leader', signedFile: false),
-    _contract('c3', 'Cia', 'draft', state: 'draft'),
+    _contract('c3', 'Cia', 'draft', state: 'draft', minor: true),
     _contract('c4', 'Dan', 'ended'),
   ];
 
@@ -135,6 +137,8 @@ class _FakeContracts implements ContractServices {
         status: c.status,
         revision: 3,
         hasSignedFile: c.hasSignedFile,
+        minor: c.minor,
+        guardians: c.minor == true ? const ['Gun'] : const [],
         benefits: const ['Fri utrustning', 'Gymkort'],
         terms: 'Träna 4 ggr/vecka',
         body: 'Avtalstext',
@@ -188,8 +192,19 @@ class _FakeContracts implements ContractServices {
     return newId;
   }
 
+  final states = <(String, String, bool)>[];
   @override
-  Future<int> setState(String c, int r, String s, DateTime? o) async => r + 1;
+  Future<int> setState(
+    String c,
+    int r,
+    String s,
+    DateTime? o, {
+    bool guardianSigned = false,
+  }) async {
+    states.add((c, s, guardianSigned));
+    return r + 1;
+  }
+
   @override
   Future<void> delete(String c, int r) async {}
   @override
@@ -250,6 +265,20 @@ class _FakeContracts implements ContractServices {
           objectKey: 'k',
         ),
       ],
+    ),
+    Contract(
+      id: 'm2',
+      personId: 'child',
+      name: 'Lo',
+      kind: 'player',
+      title: 'Spelaravtal',
+      startsOn: DateTime(2026, 1, 1),
+      state: 'signed',
+      status: 'active',
+      revision: 1,
+      minor: true,
+      guardianSigned: true,
+      forChild: true,
     ),
   ];
 }
@@ -516,6 +545,10 @@ void main() {
     expect(line('kind', 'player', 'leader'), 'Typ: Spelare → Ledare');
     expect(line('body', null, null), 'Avtalstext ändrades');
     expect(
+      line('guardian_signed', false, true),
+      'Vårdnadshavare har skrivit under: nej → ja',
+    );
+    expect(
       line('compensation', null, {'kr': 500, 'period': 'match'}),
       'Ersättning: ingen → ${formatKronor(500)} per match',
     );
@@ -632,6 +665,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('contract-title')), findsOneWidget);
     expect(find.byKey(const Key('contract-editing-signed')), findsNothing);
+  });
+
+  testWidgets('a minor contract is signed only with a guardian', (
+    tester,
+  ) async {
+    await pump(tester, const ContractsPage(clubId: 'club', filter: 'draft'));
+    await tester.tap(find.byKey(const Key('contract-c3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('contract-minor')), findsOneWidget);
+    expect(
+      find.textContaining('En vårdnadshavare ska skriva under'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Ser avtalet i Mina kontrakt: Gun.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('contract-sign')));
+    await tester.pumpAndSettle();
+    expect(find.text('Har en vårdnadshavare skrivit under?'), findsOneWidget);
+    await tester.tap(find.text('Inte än'));
+    await tester.pumpAndSettle();
+    expect(services.states, isEmpty);
+
+    await tester.tap(find.byKey(const Key('contract-sign')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contract-guardian-signed')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(services.states, [('c3', 'signed', true)]);
+  });
+
+  testWidgets('an adult contract is signed without the question', (
+    tester,
+  ) async {
+    services.contracts = [
+      _contract('c9', 'Vuxen', 'draft', state: 'draft', minor: false),
+    ];
+    await pump(tester, const ContractsPage(clubId: 'club', filter: 'draft'));
+    await tester.tap(find.byKey(const Key('contract-c9')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('contract-minor')), findsNothing);
+    await tester.tap(find.byKey(const Key('contract-sign')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(services.states, [('c9', 'signed', false)]);
+  });
+
+  testWidgets('a guardian sees the child contract by the child name', (
+    tester,
+  ) async {
+    await pump(tester, const MyContractsPage(clubId: 'club'));
+    expect(find.text('Lo · Spelaravtal'), findsOneWidget);
   });
 
   testWidgets('the person sees their own contract and its signed file', (

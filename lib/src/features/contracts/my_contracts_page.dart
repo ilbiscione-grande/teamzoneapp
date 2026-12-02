@@ -7,7 +7,8 @@ import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/contracts/contract_text.dart';
 
 /// Mina kontrakt: the signed-in person's own signed and ended contracts in
-/// the active club, read only.
+/// the active club, and those of children under 18 they are a guardian of,
+/// read only.
 class MyContractsPage extends StatefulWidget {
   const MyContractsPage({super.key, required this.clubId});
   final String clubId;
@@ -72,8 +73,8 @@ class _MyContractsPageState extends State<MyContractsPage> {
               padding: const EdgeInsets.all(16),
               child: Text(
                 sv
-                    ? 'Du har inga signerade kontrakt med klubben.'
-                    : 'You have no signed contracts with the club.',
+                    ? 'Du har inga signerade kontrakt med klubben, och inga barn under 18 år med kontrakt.'
+                    : 'You have no signed contracts with the club, and no children under 18 with contracts.',
               ),
             );
           }
@@ -85,7 +86,9 @@ class _MyContractsPageState extends State<MyContractsPage> {
                   key: Key('my-contract-${c.id}'),
                   margin: const EdgeInsets.only(top: 8),
                   child: ExpansionTile(
-                    title: Text(c.title),
+                    title: Text(
+                      c.forChild ? '${c.name} · ${c.title}' : c.title,
+                    ),
                     subtitle: Text(
                       [
                         contractStatusLabel(c.status, sv),
