@@ -12,6 +12,7 @@
 - **Ny resa** för resor utan aktivitet (styrelsemöte, utbildning). Datum högst cirka ett år tillbaka.
 - **Skicka till klubben:** välj resor (alla förvalda), se summan med klubbens ersättning, skriv ett valfritt meddelande. Skickade resor är låsta. *Ta tillbaka* fungerar tills klubben har beslutat.
 - **Reseersättningar** (`/travel-claims`, menyn under *Administration*): kassören (`economy.approve` eller `economy.manage`) och klubbadministratörer godkänner, avslår (med skäl som personen ser) och markerar utbetalt, flera åt gången. *Kopiera lista* ger godkända inskick som tabbseparerad text för utbetalningen. Ingen beslutar om sitt eget inskick.
+  - *Exportera* (2026-12-02) sparar inskicken som listan visar som en fil. Det gäller den valda statusen, och man väljer ett år eller alla år när inskicken spänner över flera år. Filen kan vara ett kalkylark (CSV med semikolon för svenskt Excel) med en rad per inskick, en summarad och sedan en rad per resa och utlägg (med kvitto ja/nej), eller en PDF med inskicken och summan. Listan har högst de 300 senaste inskicken per status. Exporten görs i appen (`travel_export.dart`, `core/share/export_file.dart`), och databasen ändras inte.
 - **Klubbens inställningar:** på/av, kr/mil, kr/timme och en instruktion till medlemmarna (`economy.manage` eller klubbadministratör). Beloppet räknas vid inskick och sparas på inskicket; ändrade belopp gäller nya inskick.
 - **Aviseringar** (steg 2, 2026-12-01), i notislistan och som push:
   - Kassören och klubbadministratörerna får *Reseersättning att godkänna* när någon skickar in. Pushen visar antal resor och belopp, aldrig vem. Ingen får avisering om sitt eget inskick.
@@ -40,9 +41,10 @@
 
 ## Kvar
 
-- Steg 4 (avstånd per plats) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt). Ingen Android-version är byggd.
-- Steg 3 (utlägg med kvitto) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt). Ingen Android-version är byggd.
+- Steg 4 (avstånd per plats) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt).
+- Steg 3 (utlägg med kvitto) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt).
 - Kvittofiler för en person som raderas ligger kvar i lagringen tills de städas (raderna försvinner, filerna kan inte tas bort från databasen).
-- Steg 2 (aviseringar, närvaro och en resa per dag) är kört på test och live och driftsatt på webben 2026-12-01. Android-bygget är inte gjort.
-- Export som fil (CSV/PDF) och koppling till Ekonomis bokföring.
+- Steg 2 (aviseringar, närvaro och en resa per dag) är kört på test och live och driftsatt på webben 2026-12-01.
+- Android: en live-APK med steg 2–4 är installerad på produktägarens telefon 2026-12-02 (491434a). Ingen version är publicerad för andra.
+- Exporten som fil är i produktion sedan 2026-12-02. Kvar är koppling till Ekonomis bokföring.
 - Om vårdnadshavare ska kunna föra resor åt barn (nu: nej).

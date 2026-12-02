@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:teamzone_app/src/core/share/export_file.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teamzone_app/src/features/calendar/referee_services.dart'
@@ -521,6 +522,68 @@ void main() {
       ),
       '- -',
     );
+  });
+
+  testWidgets('the overview is exported as the list shows it', (tester) async {
+    final original = saveExportFile;
+    final saved = <String, Uint8List>{};
+    saveExportFile = (name, bytes) async {
+      saved[name] = bytes;
+      return true;
+    };
+    addTearDown(() => saveExportFile = original);
+    services.contracts = [
+      ...services.contracts,
+      Contract(
+        id: 'c5',
+        personId: 'p-c5',
+        name: 'Lo; "junior"',
+        kind: 'player',
+        title: 'Spelaravtal',
+        startsOn: DateTime(2026, 3, 1),
+        state: 'signed',
+        status: 'active',
+        revision: 1,
+        benefits: const ['Fri utrustning', 'Gymkort'],
+        minor: true,
+        guardianSigned: true,
+      ),
+    ];
+    await pump(tester, const ContractsPage(clubId: 'club'));
+    await tester.tap(find.byKey(const Key('contracts-export')));
+    await tester.pumpAndSettle();
+    expect(find.text('3 rader, som listan visar nu.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('export-csv')));
+    await tester.pumpAndSettle();
+
+    final name = saved.keys.single;
+    expect(name, matches(RegExp(r'^kontrakt-\d{4}-\d{2}-\d{2}\.csv$')));
+    final lines = utf8.decode(saved[name]!).split('\r\n');
+    expect(saved[name]!.sublist(0, 3), [0xEF, 0xBB, 0xBF], reason: 'a BOM');
+    expect(lines.first, startsWith('Namn;Typ;Lag;Roll;Rubrik;Status;'));
+    expect(lines.length, 5, reason: 'a header, three rows and the end');
+    expect(
+      lines,
+      contains(
+        'Ada;Spelare;;;Spelaravtal;Löper ut snart;2026-01-01;2026-12-31;2000;per månad;;;ja;;',
+      ),
+    );
+    expect(
+      lines,
+      contains(
+        '"Lo; ""junior""";Spelare;;;Spelaravtal;Aktivt;2026-03-01;tills vidare;;;"Fri utrustning; Gymkort";;nej;ja;ja',
+      ),
+    );
+
+    saved.clear();
+    await tester.tap(find.byKey(const Key('contracts-filter-draft')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('contracts-export')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 rad, som listan visar nu.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('export-pdf')));
+    await tester.pumpAndSettle();
+    expect(latin1.decode(saved.values.single.sublist(0, 5)), '%PDF-');
   });
 
   testWidgets('a history line says what changed', (tester) async {

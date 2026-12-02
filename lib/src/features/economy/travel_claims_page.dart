@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:teamzone_app/src/core/share/export_file.dart';
+import 'package:teamzone_app/src/features/economy/travel_export.dart';
 import 'package:flutter/services.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
@@ -151,6 +153,75 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
     _say(sv ? 'Listan är kopierad.' : 'The list is copied.');
   }
 
+  /// The claims the list shows as a CSV or a PDF; one year or all.
+  Future<void> _export(TravelClaims data) async {
+    final sv = AppStrings.of(context).isSwedish;
+    final years = travelClaimYears(data.claims);
+    int? year;
+    if (years.length > 1) {
+      final picked = await showDialog<int>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(sv ? 'Vilket år?' : 'Which year?'),
+          children: [
+            SimpleDialogOption(
+              key: const Key('travel-export-all'),
+              onPressed: () => Navigator.pop(context, 0),
+              child: Text(sv ? 'Alla år' : 'All years'),
+            ),
+            for (final y in years)
+              SimpleDialogOption(
+                key: Key('travel-export-$y'),
+                onPressed: () => Navigator.pop(context, y),
+                child: Text('$y'),
+              ),
+          ],
+        ),
+      );
+      if (picked == null || !mounted) return;
+      year = picked == 0 ? null : picked;
+    }
+    final claims = [
+      for (final c in data.claims)
+        if (year == null || c.lastDay.year == year) c,
+    ];
+    final format = await askExportFormat(
+      context,
+      swedish: sv,
+      what: sv ? 'reseersättningar' : 'travel claims',
+      count: claims.length,
+    );
+    if (format == null || !mounted) return;
+    final shown = [
+      _stateLabel(_state, sv),
+      if (year != null) '$year',
+    ].join(' · ');
+    try {
+      final bytes = format == 'csv'
+          ? csvBytes(travelClaimsCsv(claims, sv))
+          : await travelClaimsPdf(claims, shown: shown, sv: sv);
+      final stem = [
+        sv ? 'reseersattning' : 'travel-claims',
+        _state,
+        if (year != null) '$year',
+      ].join('-');
+      if (await saveExportFile(exportFileName(stem, format), bytes)) {
+        _say(sv ? 'Filen är sparad.' : 'File saved.');
+      }
+    } catch (error) {
+      AppErrors.caught('travel.export', error);
+      _say(sv ? 'Filen kunde inte sparas.' : 'The file could not be saved.');
+    }
+  }
+
+  String _stateLabel(String state, bool sv) => switch (state) {
+    'submitted' => sv ? 'Att godkänna' : 'To approve',
+    'approved' => sv ? 'Godkända' : 'Approved',
+    'paid' => sv ? 'Utbetalda' : 'Paid',
+    'rejected' => sv ? 'Avslagna' : 'Rejected',
+    _ => state,
+  };
+
   @override
   Widget build(BuildContext context) {
     final sv = AppStrings.of(context).isSwedish;
@@ -292,6 +363,13 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
             onPressed: () => _copy(data),
             icon: const Icon(Icons.copy_outlined),
             label: Text(sv ? 'Kopiera lista' : 'Copy list'),
+          ),
+        if (data.claims.isNotEmpty)
+          TextButton.icon(
+            key: const Key('travel-export'),
+            onPressed: () => _export(data),
+            icon: const Icon(Icons.download_outlined),
+            label: Text(sv ? 'Exportera' : 'Export'),
           ),
       ],
     );

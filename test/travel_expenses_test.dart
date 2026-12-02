@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:teamzone_app/src/core/share/export_file.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teamzone_app/src/features/economy/my_travel_page.dart';
@@ -274,6 +277,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(travel.sentExpenses, ['e1']);
     expect(travel.expenses.single.id, 'e2');
+  });
+
+  testWidgets('the claims are exported for a year as a spreadsheet or PDF', (
+    tester,
+  ) async {
+    final original = saveExportFile;
+    final saved = <String, Uint8List>{};
+    saveExportFile = (name, bytes) async {
+      saved[name] = bytes;
+      return true;
+    };
+    addTearDown(() => saveExportFile = original);
+    travel.clubClaims = [
+      _claim('k1', 'p1', 'Anna'),
+      TravelClaim(
+        id: 'k2',
+        name: 'Bo',
+        firstDay: DateTime(2025, 3, 1),
+        lastDay: DateTime(2025, 3, 1),
+        tripCount: 1,
+        totalMinutes: 30,
+        totalKm: 10,
+        amount: 50,
+        state: 'submitted',
+        submittedAt: DateTime(2025, 3, 2),
+      ),
+    ];
+    await pump(tester, const TravelClaimsPage(clubId: 'c1'));
+    await tester.tap(find.byKey(const Key('travel-export')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('travel-export-2026')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 rad, som listan visar nu.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('export-csv')));
+    await tester.pumpAndSettle();
+
+    final name = saved.keys.single;
+    expect(name, startsWith('reseersattning-submitted-2026-'));
+    expect(name, endsWith('.csv'));
+    final csv = utf8.decode(saved[name]!);
+    expect(saved[name]!.sublist(0, 3), [0xEF, 0xBB, 0xBF], reason: 'a BOM');
+    expect(csv, startsWith('Namn;Status;Från;Till;'));
+    expect(
+      csv,
+      contains(
+        'Anna;Skickad;2026-11-27;2026-11-28;2026-11-30;;1;60;24,0;0;0;180;1;45,50;225,50\r\n',
+      ),
+    );
+    expect(csv, contains('Summa;;;;;;;;;;;;;;225,50'));
+    expect(csv, contains('Anna;2026-11-27;Parkering;Parkering x1;;;;45,50;ja'));
+    expect(csv, isNot(contains('Bo;')));
+    expect(find.text('Filen är sparad.'), findsOneWidget);
+
+    saved.clear();
+    await tester.tap(find.byKey(const Key('travel-export')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('travel-export-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 rader, som listan visar nu.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('export-pdf')));
+    await tester.pumpAndSettle();
+    final pdf = saved.values.single;
+    expect(latin1.decode(pdf.sublist(0, 5)), '%PDF-');
   });
 
   testWidgets('the treasurer sees the total and opens the receipt', (

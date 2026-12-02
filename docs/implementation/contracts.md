@@ -33,6 +33,7 @@
   - Översikten visar *Minderårig när avtalet börjar*. Där står om en vårdnadshavare har skrivit under, och vilka kopplade vårdnadshavare som ser avtalet. Om ingen vårdnadshavare är kopplad står det också.
   - Innan ett sådant avtal markeras som signerat frågar appen om en vårdnadshavare har skrivit under. Databasen stoppar signeringen annars (`guardian_signature_missing`), även från äldre appversioner. Svaret sparas på kontraktet (`guardian_signed`) och i historiken. Tillbaka till utkast nollställer det.
   - Barnets aktiva vårdnadshavare (`core.guardian_relations`) ser barnets signerade och avslutade kontrakt i *Mina kontrakt* med barnets namn, på samma sätt som barnet ser dem. De ser den skapade PDF:en och det signerade avtalet, men aldrig utkast, interna anteckningar, bilagor eller historik. Det gäller bara så länge barnet säkert är under 18 år. Med bara födelseår slutar det året barnet fyller 18.
+- **Exportera** (2026-12-02): i översikten sparas kontrakten som listan visar (filter, roll och sökning) som en fil. Filen kan vara ett kalkylark (CSV med semikolon för svenskt Excel) med person, typ, lag, roll, rubrik, status, datum, ersättning, förmåner, signeringsdatum, om det signerade avtalet är uppladdat, minderårig och vårdnadshavarens underskrift. Det kan också vara en liggande PDF med de viktigaste kolumnerna för möten. Avtalstexten och de interna anteckningarna kommer aldrig med. Exporten görs i appen (`contract_export.dart`), och databasen ändras inte.
 - **Mina kontrakt** (`/my-contracts`, under Inställningar): personens egna signerade och avslutade kontrakt med villkor, avtalstext och de skapade och signerade dokumenten. Personen ser aldrig utkast, interna anteckningar eller bilagor.
 
 ## Behörighet och data
@@ -50,7 +51,7 @@
 
 - Påminnelserna (`20270507090000`) och kostnaderna i Ekonomi (`20270508090000`) är körda på test och live 2026-12-02.
 - Översikt, förmåner, versionshistorik och Förläng (`20270509090000`) är körda på test och live 2026-12-02.
-- Export av översikten.
+- Exporten av översikten är i produktion sedan 2026-12-02.
 - Minderåriga (`20270510090000`) är körda på test och live 2026-12-02.
 - **Planerad förbättring: e-signering i appen** (produktägaren 2026-12-02: ska komma, men inte nu). Idag skrivs avtalet ut och det signerade avtalet laddas upp. Tanken är att personen (och vårdnadshavare för minderåriga) signerar i appen, till exempel med BankID, och att det signerade dokumentet sparas på kontraktet.
 - Hur paketet köps: idag sätts `module.economy` för hand eller via abonnemangsrad. Det finns ingen köpknapp i appen.

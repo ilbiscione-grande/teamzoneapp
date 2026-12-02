@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
+import 'package:teamzone_app/src/core/share/export_file.dart';
+import 'package:teamzone_app/src/features/contracts/contract_export.dart';
 import 'package:teamzone_app/src/features/contracts/contract_page.dart';
 import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/contracts/contract_templates_view.dart';
@@ -77,6 +79,52 @@ class _ContractsPageState extends State<ContractsPage> {
       contractId: contract?.id,
     );
     if (mounted) await _refresh();
+  }
+
+  /// The rows the list shows, as a CSV or a PDF.
+  Future<void> _export(ClubContracts data, List<Contract> shown) async {
+    final sv = AppStrings.of(context).isSwedish;
+    final format = await askExportFormat(
+      context,
+      swedish: sv,
+      what: sv ? 'kontrakt' : 'contracts',
+      count: shown.length,
+    );
+    if (format == null || !mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final label = [
+      _filterLabel(_filter, sv),
+      if (_kind != null) contractKindLabel(_kind!, sv),
+      if (_query.trim().isNotEmpty) '"${_query.trim()}"',
+    ].join(' · ');
+    try {
+      final bytes = format == 'csv'
+          ? csvBytes(contractsCsv(shown, sv))
+          : await contractsPdf(
+              shown,
+              club: data.clubName,
+              shown: label,
+              sv: sv,
+            );
+      final saved = await saveExportFile(
+        exportFileName(sv ? 'kontrakt' : 'contracts', format),
+        bytes,
+      );
+      if (saved) {
+        messenger?.showSnackBar(
+          SnackBar(content: Text(sv ? 'Filen är sparad.' : 'File saved.')),
+        );
+      }
+    } catch (error) {
+      AppErrors.caught('contracts.export', error);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            sv ? 'Filen kunde inte sparas.' : 'The file could not be saved.',
+          ),
+        ),
+      );
+    }
   }
 
   String _filterLabel(String key, bool sv) => switch (key) {
@@ -252,6 +300,16 @@ class _ContractsPageState extends State<ContractsPage> {
               ),
           ],
         ),
+        if (shown.isNotEmpty)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const Key('contracts-export'),
+              onPressed: () => _export(data, shown),
+              icon: const Icon(Icons.download_outlined),
+              label: Text(sv ? 'Exportera' : 'Export'),
+            ),
+          ),
         const SizedBox(height: 8),
         if (shown.isEmpty)
           Padding(
