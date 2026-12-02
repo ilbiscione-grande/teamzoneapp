@@ -18,19 +18,27 @@
   - Personen får en avisering när inskicket godkänns, avslås eller betalas ut.
   - Den 26:e varje månad kl. 16 UTC får den som har resor som inte är inskickade en påminnelse, högst en gång per månad. Det gäller bara när klubben har paketet och har slagit på reseersättning.
   - En push skickas inte om inskicket redan har gått vidare, eller om inga resor är kvar.
+- **Utlägg med kvitto** (steg 3, 2026-12-01): parkering, tåg/buss/taxi, bro/trängselskatt, material, mat och annat, under *Utlägg* på Mina resor.
+  - Datum, typ, vad det gällde och belopp i kronor med öre (högst 50 000 kr). Kvittot fotas (mobil) eller väljs som bild eller PDF, högst 10 MB. Ett nytt kvitto ersätter det gamla.
+  - Utlägg skickas i samma inskick som resorna, eller ensamma. Ett utlägg utan kvitto kan inte skickas (klubbens bokföring behöver underlaget); det står *Kvitto saknas* på raden.
+  - Inskicket sparar resornas belopp (hela kronor, som förut) och utläggens summa bredvid; kassören ser totalen och öppnar kvittot. *Kopiera lista* har kolumner för utlägg och total.
+  - Månadspåminnelsen och pushen räknar med utläggen ("1 resa · 1 utlägg · 105,50 kr").
 
 ## Behörighet och data
 
 - Bara den egna inloggningen (aktiv `person_account_links`) läser och skriver sin journal. Ingen annan, inte vårdnadshavare eller administratörer, skriver åt någon.
-- Tabeller: `core.travel_trips`, `core.travel_claims`, `core.travel_defaults`, `core.travel_settings`. Allt nås via `api.*`-funktioner; tabellerna är stängda för `authenticated`.
+- Tabeller: `core.travel_trips`, `core.travel_expenses`, `core.travel_receipts`, `core.travel_claims`, `core.travel_defaults`, `core.travel_settings`. Allt nås via `api.*`-funktioner; tabellerna är stängda för `authenticated`.
 - Konflikter ger `PT409` (aldrig 40001). Id:n väljs i appen, så en sparning eller ett inskick som skickas igen blir inte dubbelt.
+- Kvitton ligger i den privata lagringsplatsen `travel-receipts` under `klubb/person/utlägg/kvitto`. Personen läser och laddar upp sina egna; klubbens godkännare (samma som beslutar om inskick) läser kvitton för inskickade utlägg. Ingen annan. Raderas ett utlägg eller ersätts kvittot tar appen bort filen.
 - Spårning (`audit.command_events`): inskick, tillbakatagande, godkännande, avslag och utbetalning.
-- När en person raderas (anonymiseras) försvinner öppna resor, standardresan och inskick som är skickade eller avslagna. Godkända och utbetalda inskick med sina resor är bokföring och finns kvar, med mottagarens namn sparat på inskicket.
-- Migration `20270501090000_travel_reimbursement.sql`. Steg 2: `20270503090000_travel_notifications.sql`. Tester: `supabase/tests/travel_reimbursement.local.mjs`, `supabase/tests/travel_notifications.local.mjs`, `test/travel_reimbursement_test.dart`.
+- När en person raderas (anonymiseras) försvinner öppna resor, standardresan och inskick som är skickade eller avslagna. Öppna utlägg försvinner också. Godkända och utbetalda inskick med sina resor och utlägg är bokföring och finns kvar, med mottagarens namn sparat på inskicket.
+- Migration `20270501090000_travel_reimbursement.sql`. Steg 2: `20270503090000_travel_notifications.sql`. Steg 3: `20270504090000_travel_expenses.sql`. Tester: `supabase/tests/travel_reimbursement.local.mjs`, `supabase/tests/travel_notifications.local.mjs`, `supabase/tests/travel_expenses.local.mjs`, `test/travel_reimbursement_test.dart`, `test/travel_expenses_test.dart`.
 
 ## Kvar
 
-- **Nästa steg (beslutat 2026-12-01):** utlägg med kvitto (parkering, tåg, material, med foto av kvittot, samma inskick och utbetalning) och avstånd per plats (sparad tid och km per arena som ersätter standardresan för bortamatcher).
+- **Nästa steg (beslutat 2026-12-01):** avstånd per plats (sparad tid och km per arena som ersätter standardresan för bortamatcher).
+- Steg 3 (utlägg med kvitto) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt). Ingen Android-version är byggd.
+- Kvittofiler för en person som raderas ligger kvar i lagringen tills de städas (raderna försvinner, filerna kan inte tas bort från databasen).
 - Steg 2 (aviseringar, närvaro och en resa per dag) är kört på test och live och driftsatt på webben 2026-12-01. Android-bygget är inte gjort.
 - Export som fil (CSV/PDF) och koppling till Ekonomis bokföring.
 - Om vårdnadshavare ska kunna föra resor åt barn (nu: nej).

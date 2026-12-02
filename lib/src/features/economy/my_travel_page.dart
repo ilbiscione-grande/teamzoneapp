@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
-import 'package:teamzone_app/src/features/calendar/referee_services.dart'
-    show formatKronor;
+import 'package:teamzone_app/src/features/economy/travel_expense_dialog.dart';
 import 'package:teamzone_app/src/features/economy/travel_services.dart';
+import 'package:teamzone_app/src/features/economy/travel_submit_dialog.dart';
 import 'package:teamzone_app/src/features/economy/travel_trip_dialog.dart';
 
 IconData travelEventIcon(String? type) => switch (type) {
@@ -22,15 +22,6 @@ String travelClaimState(String state, bool swedish) => switch (state) {
   'paid' => swedish ? 'Utbetald' : 'Paid',
   _ => state,
 };
-
-/// "12 resor · 6 h · 240 km".
-String travelTotals(int count, int minutes, double km, bool swedish) => [
-  swedish
-      ? '$count ${count == 1 ? 'resa' : 'resor'}'
-      : '$count ${count == 1 ? 'trip' : 'trips'}',
-  if (minutes > 0) formatTravelMinutes(minutes),
-  if (km > 0) formatTravelKm(km, swedish),
-].join(' · ');
 
 /// Mina resor: the signed-in user's own trip journal in the active club, the
 /// club's activities to add with one tap, and what was sent to the club.
@@ -164,10 +155,11 @@ class _MyTravelPageState extends State<MyTravelPage> {
     final sv = AppStrings.of(context).isSwedish;
     final sent = await showDialog<bool>(
       context: context,
-      builder: (_) => _SubmitDialog(
+      builder: (_) => TravelSubmitDialog(
         clubId: widget.clubId,
         swedish: sv,
         trips: data.trips,
+        expenses: data.expenses,
         settings: data.settings,
       ),
     );
@@ -175,6 +167,16 @@ class _MyTravelPageState extends State<MyTravelPage> {
       _say(sv ? 'Skickat till klubben.' : 'Sent to the club.');
       await _refresh();
     }
+  }
+
+  Future<void> _editExpense([TravelExpense? expense]) async {
+    final saved = await TravelExpenseDialog.open(
+      context,
+      clubId: widget.clubId,
+      swedish: AppStrings.of(context).isSwedish,
+      expense: expense,
+    );
+    if (saved && mounted) await _refresh();
   }
 
   Future<void> _withdraw(TravelClaim claim) async {
@@ -411,7 +413,7 @@ class _MyTravelPageState extends State<MyTravelPage> {
                 style: theme.textTheme.titleMedium,
               ),
             ),
-            if (data.trips.isNotEmpty)
+            if (data.trips.isNotEmpty || data.expenses.isNotEmpty)
               FilledButton.icon(
                 key: const Key('travel-submit'),
                 onPressed: settings.enabled && data.canEdit
@@ -450,6 +452,52 @@ class _MyTravelPageState extends State<MyTravelPage> {
               onTap: data.canEdit ? () => _edit(data, trip: trip) : null,
             ),
         ],
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                sv ? 'Utlägg' : 'Expenses',
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+            if (data.canEdit)
+              TextButton.icon(
+                key: const Key('travel-add-expense'),
+                onPressed: () => _editExpense(),
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: Text(sv ? 'Nytt utlägg' : 'New expense'),
+              ),
+          ],
+        ),
+        if (data.expenses.isEmpty)
+          Text(
+            sv
+                ? 'Parkering, biljetter, material: lägg till med ett foto av kvittot.'
+                : 'Parking, tickets, material: add them with a photo of the receipt.',
+            style: muted,
+          ),
+        for (final expense in data.expenses)
+          ListTile(
+            key: Key('travel-expense-${expense.id}'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(travelExpenseIcon(expense.kind)),
+            title: Text(expense.description),
+            subtitle: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: describeExpense(expense, material)),
+                  if (expense.receipt == null)
+                    TextSpan(
+                      text: sv ? ' · Kvitto saknas' : ' · Receipt missing',
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                ],
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: data.canEdit ? () => _editExpense(expense) : null,
+          ),
         if (data.claims.isNotEmpty) ...[
           const Divider(),
           Text(sv ? 'Inskickat' : 'Sent', style: theme.textTheme.titleMedium),
@@ -468,16 +516,11 @@ class _MyTravelPageState extends State<MyTravelPage> {
       key: Key('travel-claim-${claim.id}'),
       margin: const EdgeInsets.only(top: 8),
       child: ExpansionTile(
-        title: Text('$period · ${formatKronor(claim.amount)}'),
+        title: Text('$period · ${formatTravelKronor(claim.total)}'),
         subtitle: Text(
           [
             travelClaimState(claim.state, sv),
-            travelTotals(
-              claim.tripCount,
-              claim.totalMinutes,
-              claim.totalKm,
-              sv,
-            ),
+            travelClaimContents(claim, sv),
             if (claim.state == 'rejected' &&
                 (claim.rejectReason ?? '').isNotEmpty)
               claim.rejectReason!,
@@ -488,8 +531,8 @@ class _MyTravelPageState extends State<MyTravelPage> {
           if (claim.state == 'rejected')
             Text(
               sv
-                  ? 'Resorna ligger bland ej inskickade igen och kan ändras och skickas på nytt.'
-                  : 'The trips are back among those not sent and can be changed and sent again.',
+                  ? 'Det ligger bland ej inskickat igen och kan ändras och skickas på nytt.'
+                  : 'It is back among what is not sent and can be changed and sent again.',
             ),
           for (final trip in claim.trips)
             ListTile(
@@ -500,6 +543,22 @@ class _MyTravelPageState extends State<MyTravelPage> {
               subtitle: Text(
                 '${material.formatMediumDate(trip.tripOn)} · ${describeTrip(trip, sv)}',
               ),
+            ),
+          for (final expense in claim.expenses)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(travelExpenseIcon(expense.kind), size: 20),
+              title: Text(expense.description),
+              subtitle: Text(describeExpense(expense, material)),
+              trailing: expense.receipt == null
+                  ? null
+                  : IconButton(
+                      tooltip: sv ? 'Visa kvitto' : 'Show receipt',
+                      icon: const Icon(Icons.receipt_outlined),
+                      onPressed: () =>
+                          openTravelReceipt(context, expense.receipt!, sv),
+                    ),
             ),
           if (claim.note.isNotEmpty)
             Align(alignment: Alignment.centerLeft, child: Text(claim.note)),
@@ -514,140 +573,6 @@ class _MyTravelPageState extends State<MyTravelPage> {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Picks the open trips to send, all by default, and shows the amount.
-class _SubmitDialog extends StatefulWidget {
-  const _SubmitDialog({
-    required this.clubId,
-    required this.swedish,
-    required this.trips,
-    required this.settings,
-  });
-  final String clubId;
-  final bool swedish;
-  final List<TravelTrip> trips;
-  final TravelSettings settings;
-
-  @override
-  State<_SubmitDialog> createState() => _SubmitDialogState();
-}
-
-class _SubmitDialogState extends State<_SubmitDialog> {
-  late final Set<String> _picked = {for (final t in widget.trips) t.id};
-  final _note = TextEditingController();
-  final String _claimId = newTravelId();
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await TravelFeature.services.submit(widget.clubId, _claimId, [
-        for (final t in widget.trips)
-          if (_picked.contains(t.id)) t.id,
-      ], _note.text.trim());
-      if (mounted) Navigator.pop(context, true);
-    } on TravelException catch (error) {
-      if (mounted) setState(() => _error = error.message(widget.swedish));
-    } catch (error) {
-      AppErrors.caught('travel.submit', error);
-      if (mounted) {
-        setState(
-          () => _error = widget.swedish
-              ? 'Det gick inte att skicka. Försök igen.'
-              : 'Could not send. Try again.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final sv = widget.swedish;
-    final material = MaterialLocalizations.of(context);
-    final picked = widget.trips.where((t) => _picked.contains(t.id)).toList();
-    final minutes = picked.fold(0, (sum, t) => sum + t.totalMinutes);
-    final km = picked.fold(0.0, (sum, t) => sum + t.totalKm);
-    final amount = widget.settings.amount(minutes, km);
-    return AlertDialog(
-      title: Text(sv ? 'Skicka till klubben' : 'Send to the club'),
-      content: SizedBox(
-        width: 460,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final trip in widget.trips)
-                    CheckboxListTile(
-                      key: Key('travel-pick-${trip.id}'),
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      value: _picked.contains(trip.id),
-                      onChanged: (on) => setState(
-                        () => on == true
-                            ? _picked.add(trip.id)
-                            : _picked.remove(trip.id),
-                      ),
-                      title: Text(trip.purpose),
-                      subtitle: Text(
-                        '${material.formatMediumDate(trip.tripOn)} · ${describeTrip(trip, sv)}',
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${travelTotals(picked.length, minutes, km, sv)} · ${formatKronor(amount)}',
-              key: const Key('travel-submit-total'),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            TextField(
-              controller: _note,
-              maxLength: 500,
-              decoration: InputDecoration(
-                labelText: sv
-                    ? 'Meddelande till klubben (valfritt)'
-                    : 'Message to the club (optional)',
-              ),
-            ),
-            if (_error != null)
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: Text(sv ? 'Avbryt' : 'Cancel'),
-        ),
-        FilledButton(
-          key: const Key('travel-submit-send'),
-          onPressed: _busy || picked.isEmpty ? null : _send,
-          child: Text(sv ? 'Skicka' : 'Send'),
-        ),
-      ],
     );
   }
 }

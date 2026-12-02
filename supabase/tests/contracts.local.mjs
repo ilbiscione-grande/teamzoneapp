@@ -57,6 +57,7 @@ begin
 end$$;
 grant usage on schema api, internal, core, auth, audit, storage to authenticated, service_role;`);
 await db.exec(read('supabase/migrations/20270502090000_contracts.sql'));
+await db.exec(read('supabase/migrations/20270505090000_contract_files_storage_delete.sql'));
 await db.exec('begin');
 
 const as = who => db.query("select set_config('request.jwt.claim.sub',$1,false)", [who]);
@@ -176,6 +177,11 @@ await state(c1, 3, 'terminated', day(0));
 assert.equal((await list()).contracts.find(c => c.id === c1).status, 'terminated');
 await rejects(() => save({ revision: 4 }), 'contract_terminated');
 assert.equal(await one('select api.delete_contract_file($1) v', [f2]), `${club}/${c1}/${f2}`);
+await as(boardMember);
+assert.equal((await db.query('delete from storage.objects where name=$1 returning name', [`${club}/${c1}/${f2}`])).rows.length, 0, 'a reader does not remove it');
+await as(chair);
+// The row is gone; the editor still removes the object (a delete needs the select policy too).
+assert.equal((await db.query('delete from storage.objects where name=$1 returning name', [`${club}/${c1}/${f2}`])).rows.length, 1, 'the deleted file object is removed');
 const draft = id(104);
 await save({ contract: draft, title: 'Utkast' });
 assert.deepEqual(await one('select api.delete_contract($1,1) v', [draft]), { object_keys: [] });

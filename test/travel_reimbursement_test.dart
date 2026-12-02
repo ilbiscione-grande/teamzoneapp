@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,8 +79,9 @@ class _FakeTravel implements TravelServices {
     String c,
     String id,
     List<String> tripIds,
-    String note,
-  ) async {
+    String note, {
+    List<String> expenseIds = const [],
+  }) async {
     sent.add(tripIds);
     trips.removeWhere((t) => tripIds.contains(t.id));
     return TravelClaim(
@@ -96,6 +98,19 @@ class _FakeTravel implements TravelServices {
     );
   }
 
+  @override
+  Future<int> saveExpense(String c, TravelExpenseDraft d, int? r) async => 1;
+  @override
+  Future<void> deleteExpense(String e, int r) async {}
+  @override
+  Future<void> uploadReceipt(
+    String e, {
+    required String receiptId,
+    required String mimeType,
+    required Uint8List bytes,
+  }) async {}
+  @override
+  Future<String> receiptLink(TravelReceipt receipt) async => '';
   @override
   Future<void> withdraw(String claimId) async {}
   @override

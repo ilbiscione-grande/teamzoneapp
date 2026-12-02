@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
-import 'package:teamzone_app/src/features/calendar/referee_services.dart'
-    show formatKronor;
 import 'package:teamzone_app/src/features/economy/my_travel_page.dart';
+import 'package:teamzone_app/src/features/economy/travel_expense_dialog.dart';
 import 'package:teamzone_app/src/features/economy/travel_services.dart';
+import 'package:teamzone_app/src/features/economy/travel_submit_dialog.dart';
 
 /// Reseersättningar: the club's travel claims for the treasurer (economy
 /// approve/manage) and club administrators. Approve or reject sent claims,
@@ -131,8 +131,8 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
     final sv = AppStrings.of(context).isSwedish;
     final lines = [
       sv
-          ? 'Namn\tFrån\tTill\tResor\tMinuter\tKm\tBelopp'
-          : 'Name\tFrom\tTo\tTrips\tMinutes\tKm\tAmount',
+          ? 'Namn\tFrån\tTill\tResor\tMinuter\tKm\tReseersättning\tUtlägg\tUtläggsbelopp\tBelopp'
+          : 'Name\tFrom\tTo\tTrips\tMinutes\tKm\tTravel\tExpenses\tExpense amount\tAmount',
       for (final claim in data.claims)
         [
           claim.name,
@@ -142,6 +142,9 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
           claim.totalMinutes,
           claim.totalKm.toStringAsFixed(1),
           claim.amount,
+          claim.expenseCount,
+          claim.expenseAmount.toStringAsFixed(2),
+          claim.total.toStringAsFixed(2),
         ].join('\t'),
     ];
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));
@@ -322,16 +325,11 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
                 ),
               )
             : null,
-        title: Text('${claim.name} · ${formatKronor(claim.amount)}'),
+        title: Text('${claim.name} · ${formatTravelKronor(claim.total)}'),
         subtitle: Text(
           [
             period,
-            travelTotals(
-              claim.tripCount,
-              claim.totalMinutes,
-              claim.totalKm,
-              sv,
-            ),
+            travelClaimContents(claim, sv),
             if (own) sv ? 'ditt eget' : 'your own',
           ].join(' · '),
         ),
@@ -367,6 +365,29 @@ class _TravelClaimsPageState extends State<TravelClaimsPage> {
                   if (trip.note.isNotEmpty) trip.note,
                 ].join(' · '),
               ),
+            ),
+          for (final expense in claim.expenses)
+            ListTile(
+              key: Key('travel-club-expense-${expense.id}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(travelExpenseIcon(expense.kind), size: 20),
+              title: Text(expense.description),
+              subtitle: Text(
+                [
+                  describeExpense(expense, material),
+                  travelExpenseKind(expense.kind, sv),
+                ].join(' · '),
+              ),
+              trailing: expense.receipt == null
+                  ? null
+                  : TextButton.icon(
+                      key: Key('travel-club-receipt-${expense.id}'),
+                      onPressed: () =>
+                          openTravelReceipt(context, expense.receipt!, sv),
+                      icon: const Icon(Icons.receipt_outlined),
+                      label: Text(sv ? 'Kvitto' : 'Receipt'),
+                    ),
             ),
         ],
       ),

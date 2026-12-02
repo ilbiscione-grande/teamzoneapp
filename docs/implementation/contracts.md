@@ -24,13 +24,15 @@
 ## Behörighet och data
 
 - Läser: klubbadministratörer (`club.memberships.manage`) och styrelsen (`board.read`, `board.manage`) samt `economy.manage`. Skriver: klubbadministratörer, `board.manage` och `economy.manage`. Ordförande och kassör har detta genom sina mandat.
-- Tabeller: `core.contract_templates`, `core.contracts`, `core.contract_files`. Filerna ligger i den privata bucketen `contract-files`, och RLS på `storage.objects` kontrollerar varje fil. Uppladdningen följer samma mönster som aktivitetsfilerna: reservera, ladda upp och slutför (storleken kontrolleras).
+- Tabeller: `core.contract_templates`, `core.contracts`, `core.contract_files`. Filerna ligger i den privata bucketen `contract-files`, och RLS på `storage.objects` kontrollerar varje fil. Uppladdningen följer samma mönster som aktivitetsfilerna: reservera, ladda upp och slutför (storleken kontrolleras). När en fil eller ett utkast tas bort tar appen bort filerna ur lagringen. Fram till `20270505090000_contract_files_storage_delete.sql` (2026-12-02) blev de kvar: lagringen raderar bara objekt som läsregeln visar, och läsregeln krävde filens rad, som redan var borta. Nu får den som får radera objektet också se det.
 - Konflikter ger `PT409`. Id:n väljs i appen.
 - Spårning (`audit.command_events`): skapat, ändrat efter signering, signerat, avslutat, tillbaka till utkast och borttaget. Innehållet spåras aldrig.
 - När en person raderas (anonymiseras) försvinner personens utkast. Signerade och avslutade kontrakt finns kvar som underlag. Avtalstexten innehåller fortfarande namnet.
-- Migration `20270502090000_contracts.sql` (paketfunktionerna ligger i `20270501090000_travel_reimbursement.sql`). Tester: `supabase/tests/contracts.local.mjs`, `test/contracts_test.dart`. PDF:en görs med paketet `pdf` (3.12.0, nytt beroende).
+- Migrationer `20270502090000_contracts.sql` och `20270505090000_contract_files_storage_delete.sql` (paketfunktionerna ligger i `20270501090000_travel_reimbursement.sql`). Tester: `supabase/tests/contracts.local.mjs`, `test/contracts_test.dart`. PDF:en görs med paketet `pdf` (3.12.0, nytt beroende).
 
 ## Kvar
+
+- Filer för en person som raderas ligger kvar i lagringen (utkasten försvinner, databasen kan inte ta bort filer).
 
 - Påminnelse till styrelsen när ett kontrakt löper ut, och export av översikten.
 - Om vårdnadshavare ska se ett minderårigt barns kontrakt (nu: nej).

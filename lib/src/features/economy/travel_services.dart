@@ -6,8 +6,12 @@
 library;
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/features/economy/travel_expenses.dart';
+
+export 'package:teamzone_app/src/features/economy/travel_expenses.dart';
 
 DateTime _day(String value) => DateTime.parse(value);
 double? _km(Object? value) => value is num ? value.toDouble() : null;
@@ -118,6 +122,9 @@ class TravelClaim {
     this.decidedAt,
     this.paidAt,
     this.trips = const [],
+    this.expenseCount = 0,
+    this.expenseAmount = 0,
+    this.expenses = const [],
   });
   factory TravelClaim.fromJson(Map<String, dynamic> json) => TravelClaim(
     id: json['id'] as String,
@@ -141,14 +148,28 @@ class TravelClaim {
       for (final item in json['trips'] as List? ?? const [])
         TravelTrip.fromJson(item as Map<String, dynamic>),
     ],
+    expenseCount: (json['expense_count'] as num?)?.toInt() ?? 0,
+    expenseAmount: (json['expense_amount'] as num?)?.toDouble() ?? 0,
+    expenses: [
+      for (final item in json['expenses'] as List? ?? const [])
+        TravelExpense.fromJson(item as Map<String, dynamic>),
+    ],
   );
   final String id, name, note, state;
   final String? personId, rejectReason;
   final DateTime firstDay, lastDay, submittedAt;
   final DateTime? decidedAt, paidAt;
+
+  /// [amount] is the trips' part, in whole kronor.
   final int tripCount, totalMinutes, amount, perMil, perHour;
   final double totalKm;
   final List<TravelTrip> trips;
+  final int expenseCount;
+  final double expenseAmount;
+  final List<TravelExpense> expenses;
+
+  /// Trips and expenses together.
+  double get total => amount + expenseAmount;
 }
 
 /// An activity a trip can be logged for.
@@ -188,6 +209,7 @@ class MyTravel {
     this.trips = const [],
     this.claims = const [],
     this.suggestions = const [],
+    this.expenses = const [],
   });
   factory MyTravel.fromJson(Map<String, dynamic> json) => MyTravel(
     personId: json['person_id'] as String,
@@ -212,6 +234,10 @@ class MyTravel {
       for (final item in json['suggestions'] as List? ?? const [])
         TravelSuggestion.fromJson(item as Map<String, dynamic>),
     ],
+    expenses: [
+      for (final item in json['expenses'] as List? ?? const [])
+        TravelExpense.fromJson(item as Map<String, dynamic>),
+    ],
   );
   final String personId, name;
   final TravelSettings settings;
@@ -225,6 +251,9 @@ class MyTravel {
   final List<TravelTrip> trips;
   final List<TravelClaim> claims;
   final List<TravelSuggestion> suggestions;
+
+  /// Not yet sent, newest first.
+  final List<TravelExpense> expenses;
 }
 
 /// The club's claims for the treasurer.
@@ -298,6 +327,10 @@ class TravelException implements Exception {
     'invalid_date',
     'invalid_text',
     'invalid_trips',
+    'invalid_amount',
+    'receipt_missing',
+    'upload_missing',
+    'invalid_file',
     'trip_locked',
     'travel_off',
     'claim_decided',
@@ -337,10 +370,22 @@ class TravelException implements Exception {
       swedish
           ? 'Någon av resorna är redan skickad eller borttagen. Ladda om.'
           : 'One of the trips is already sent or deleted. Reload.',
+    'invalid_amount' =>
+      swedish
+          ? 'Ange beloppet i kronor, högst 50 000 och högst två decimaler.'
+          : 'Enter the amount in kronor, at most 50,000 and two decimals.',
+    'receipt_missing' =>
+      swedish
+          ? 'Ett utlägg skickas med kvitto. Lägg till en bild eller PDF av kvittot.'
+          : 'An expense is sent with its receipt. Add a photo or PDF of it.',
+    'upload_missing' || 'invalid_file' =>
+      swedish
+          ? 'Kvittot kunde inte laddas upp. Bild eller PDF, högst 10 MB.'
+          : 'The receipt could not be uploaded. Image or PDF, at most 10 MB.',
     'trip_locked' =>
       swedish
-          ? 'Resan är skickad till klubben. Ta tillbaka inskicket för att ändra den.'
-          : 'The trip has been sent to the club. Withdraw the claim to change it.',
+          ? 'Det är skickat till klubben. Ta tillbaka inskicket för att ändra.'
+          : 'It has been sent to the club. Withdraw the claim to change it.',
     'travel_off' =>
       swedish
           ? 'Klubben har inte slagit på reseersättning ännu.'
@@ -390,8 +435,27 @@ abstract interface class TravelServices {
     String clubId,
     String claimId,
     List<String> tripIds,
-    String note,
+    String note, {
+    List<String> expenseIds = const [],
+  });
+  Future<int> saveExpense(
+    String clubId,
+    TravelExpenseDraft draft,
+    int? expectedRevision,
   );
+  Future<void> deleteExpense(String expenseId, int expectedRevision);
+
+  /// Replaces the expense's receipt. [receiptId] is chosen by the caller, so
+  /// an upload sent again does not make a second one.
+  Future<void> uploadReceipt(
+    String expenseId, {
+    required String receiptId,
+    required String mimeType,
+    required Uint8List bytes,
+  });
+
+  /// A short-lived link to the receipt.
+  Future<String> receiptLink(TravelReceipt receipt);
   Future<void> withdraw(String claimId);
   Future<TravelClaims> claims(String clubId, {String? state});
   Future<int> decide(
@@ -422,8 +486,26 @@ class UnconfiguredTravelServices implements TravelServices {
     bool roundTrip = true,
   }) => _error();
   @override
-  Future<TravelClaim> submit(String c, String i, List<String> t, String n) =>
-      _error();
+  Future<TravelClaim> submit(
+    String c,
+    String i,
+    List<String> t,
+    String n, {
+    List<String> expenseIds = const [],
+  }) => _error();
+  @override
+  Future<int> saveExpense(String c, TravelExpenseDraft d, int? r) => _error();
+  @override
+  Future<void> deleteExpense(String e, int r) => _error();
+  @override
+  Future<void> uploadReceipt(
+    String e, {
+    required String receiptId,
+    required String mimeType,
+    required Uint8List bytes,
+  }) => _error();
+  @override
+  Future<String> receiptLink(TravelReceipt receipt) => _error();
   @override
   Future<void> withdraw(String claimId) => _error();
   @override
@@ -519,17 +601,106 @@ class SupabaseTravelServices implements TravelServices {
     String clubId,
     String claimId,
     List<String> tripIds,
-    String note,
-  ) async => TravelClaim.fromJson(
+    String note, {
+    List<String> expenseIds = const [],
+  }) async => TravelClaim.fromJson(
     _map(
       await _rpc('submit_my_travel_claim', {
         'target_club_id': clubId,
         'target_claim_id': claimId,
         'trip_ids': tripIds,
+        'expense_ids': expenseIds,
         'new_note': note,
       }),
     ),
   );
+
+  static const _receipts = 'travel-receipts';
+
+  /// Objects whose rows are gone; a leftover object is only storage.
+  Future<void> _removeObjects(Object? keys) async {
+    final list = [
+      for (final key in keys as List? ?? const [])
+        if (key is String) key,
+    ];
+    if (list.isEmpty) return;
+    try {
+      await _client.storage.from(_receipts).remove(list);
+    } catch (_) {
+      // Left for a later cleanup.
+    }
+  }
+
+  @override
+  Future<int> saveExpense(
+    String clubId,
+    TravelExpenseDraft draft,
+    int? expectedRevision,
+  ) async {
+    final value = _map(
+      await _rpc('save_my_expense', {
+        'target_club_id': clubId,
+        'target_expense_id': draft.id,
+        'expected_revision': expectedRevision,
+        'new_spent_on': travelDay(draft.spentOn),
+        'new_kind': draft.kind,
+        'new_description': draft.description,
+        'new_amount': draft.amount,
+        'new_note': draft.note,
+      }),
+    );
+    return (value['revision'] as num).toInt();
+  }
+
+  @override
+  Future<void> deleteExpense(String expenseId, int expectedRevision) async {
+    final value = _map(
+      await _rpc('delete_my_expense', {
+        'target_expense_id': expenseId,
+        'expected_revision': expectedRevision,
+      }),
+    );
+    await _removeObjects(value['object_keys']);
+  }
+
+  @override
+  Future<void> uploadReceipt(
+    String expenseId, {
+    required String receiptId,
+    required String mimeType,
+    required Uint8List bytes,
+  }) async {
+    final staged = _map(
+      await _rpc('stage_my_receipt', {
+        'target_expense_id': expenseId,
+        'target_receipt_id': receiptId,
+        'new_mime_type': mimeType,
+        'new_size': bytes.length,
+      }),
+    );
+    if (staged['state'] == 'staged') {
+      try {
+        await _client.storage
+            .from(_receipts)
+            .uploadBinary(
+              staged['object_key'] as String,
+              bytes,
+              fileOptions: FileOptions(contentType: mimeType, upsert: false),
+            );
+      } on StorageException catch (error) {
+        // An earlier attempt may have uploaded it; finalize checks the size.
+        if (error.statusCode != '409' && error.statusCode != '400') rethrow;
+      }
+    }
+    final done = _map(
+      await _rpc('finalize_my_receipt', {'target_receipt_id': receiptId}),
+    );
+    await _removeObjects(done['object_keys']);
+  }
+
+  @override
+  Future<String> receiptLink(TravelReceipt receipt) =>
+      _client.storage.from(_receipts).createSignedUrl(receipt.objectKey, 300);
 
   @override
   Future<void> withdraw(String claimId) async =>
