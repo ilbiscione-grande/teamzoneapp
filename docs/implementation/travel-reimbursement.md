@@ -44,7 +44,7 @@
 
 - Steg 4 (avstånd per plats) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt).
 - Steg 3 (utlägg med kvitto) är i produktion sedan 2026-12-02 (migrationen på test och live, webben driftsatt).
-- Kvittofiler för en person som raderas ligger kvar i lagringen tills de städas (raderna försvinner, filerna kan inte tas bort från databasen).
+- Filer utan rad (till exempel när en person raderas) städas bort. Ett städjobb (`20270513090000_storage_file_cleanup.sql` och edge-funktionen `storage-cleanup-worker`, 2026-12-03) tar varje natt kl. 03.30 UTC bort filer i `contract-files` och `travel-receipts` som saknar rad och är äldre än ett dygn. Kört och driftsatt på test och live 2026-12-03.
 - Steg 2 (aviseringar, närvaro och en resa per dag) är kört på test och live och driftsatt på webben 2026-12-01.
 - Android: en live-APK med steg 2–4 är installerad på produktägarens telefon 2026-12-02 (491434a). Ingen version är publicerad för andra.
 - Exporten som fil är i produktion sedan 2026-12-02. Bokföringen i Ekonomi (`20270511090000`) är körd på test och live 2026-12-02.

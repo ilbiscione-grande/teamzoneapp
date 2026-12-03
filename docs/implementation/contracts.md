@@ -47,7 +47,7 @@
 
 ## Kvar
 
-- Filer för en person som raderas ligger kvar i lagringen (utkasten försvinner, databasen kan inte ta bort filer).
+- Filer utan rad (till exempel när en person raderas) städas bort. Ett städjobb (`20270513090000_storage_file_cleanup.sql` och edge-funktionen `storage-cleanup-worker`, 2026-12-03) tar varje natt kl. 03.30 UTC bort filer i `contract-files` och `travel-receipts` som saknar rad och är äldre än ett dygn. Kört och driftsatt på test och live 2026-12-03.
 
 - Påminnelserna (`20270507090000`) och kostnaderna i Ekonomi (`20270508090000`) är körda på test och live 2026-12-02.
 - Översikt, förmåner, versionshistorik och Förläng (`20270509090000`) är körda på test och live 2026-12-02.

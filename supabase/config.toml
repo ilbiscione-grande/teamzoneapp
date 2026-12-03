@@ -438,6 +438,9 @@ verify_jwt = false
 [functions.fee-email-worker]
 verify_jwt = false
 
+[functions.storage-cleanup-worker]
+verify_jwt = false
+
 [functions.fee-email-unsubscribe]
 verify_jwt = false
 
