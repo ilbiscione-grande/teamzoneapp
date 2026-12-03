@@ -48,4 +48,4 @@
 - Steg 2 (aviseringar, närvaro och en resa per dag) är kört på test och live och driftsatt på webben 2026-12-01.
 - Android: en live-APK med steg 2–4 är installerad på produktägarens telefon 2026-12-02 (491434a). Ingen version är publicerad för andra.
 - Exporten som fil är i produktion sedan 2026-12-02. Bokföringen i Ekonomi (`20270511090000`) är körd på test och live 2026-12-02.
-- Om vårdnadshavare ska kunna föra resor åt barn (nu: nej).
+- Vårdnadshavare för inte resor åt barn: beslutat av produktägaren 2026-12-03 (inte i dagsläget).
