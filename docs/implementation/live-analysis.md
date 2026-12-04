@@ -1,9 +1,10 @@
 # Live Analysis – implementationsplan
 
-Status: **steg 1a klart på test-DB** (2026-12-04): migration
-`20270521090000_match_live_analysis.sql`, test
+Status: **steg 1a klart på test-DB** (2026-12-04, commit ddd733c):
+migration `20270521090000_match_live_analysis.sql`, test
 `supabase/tests/match_live_analysis.local.mjs`, `match.analysis` i
-`leader_permissions.dart`. Inte på live-DB, inte committat. Underlag: kravspecifikationen
+`leader_permissions.dart`. Inte på live-DB. **Steg 1b klart** (2026-12-04,
+bara klientkod, inte committat): se 1b i avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -360,6 +361,36 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
   utkorg + cache + synkstatus. Enhetstester för utkorg
   (offline → online, omsändning, ordning).
   *Accept: krav 20, 7 (klient).*
+
+  **Byggt 2026-12-04** (`lib/src/features/match_workspace/`):
+  - `analysis_models.dart`: `AnalysisItem`, `MatchAnalysis` (sammanslagning
+    per id och revision, räknare per observation, aktuella strukturer per
+    skede), matchtid ur `MatchSnapshot` med tilläggstid som "45+2".
+  - `analysis_bank.dart`: skeden (alltid ur vårt perspektiv), strukturskeden,
+    alla 107 observationer i specen (sv/en, stabila nycklar, version),
+    fasta-typer (`detail.set_piece`) och motståndarformationer.
+  - `analysis_outbox.dart`: generell utkorg i `shared_preferences`; sparas
+    före sändning, skickas i ordning, stannar vid första kommando utan
+    svar, tas bort vid ja eller nej från servern.
+  - `analysis_services.dart`: anropen mot `api.*`; PT409 →
+    `AnalysisConflict`, serverns nej → `AnalysisRejected`, allt annat =
+    inget svar (försök igen).
+  - `analysis_sync.dart`: `AnalysisSync` = cache + utkorg + server; vyn
+    är serverns analys med väntande kommandon pålagda (märkta *pending*),
+    synkstatus Synkat / väntar / Offline, nytt försök var 15:e sekund,
+    en synkning åt gången. Utloggning tömmer utkorg och cache.
+  - Test: `test/match_live_analysis_sync_test.dart` (18 tester).
+
+  **Avvikelser från planen:**
+  - Motståndarformationerna är en egen lista (specens tolv för 11v11, annars
+    uppställningens). `formationsByFormat` rörs inte, eftersom
+    uppställningen behöver positioner för varje formation den erbjuder.
+  - Texterna ligger i banken (sv + en per post) i stället för i en egen
+    `analysis_strings.dart`: samma text sparas i `definition_snapshot`.
+  - Tjänsten kopplas in i appens tjänster och synkstatusens texter skrivs i
+    1c, när vyn finns.
+  - Öppnas analysen första gången offline utan cache är rättigheterna
+    okända (`can_edit` falsk) tills servern svarat.
 - **1c Observera + Logg**: delväxeln i Live, skedesrad, knappar med
   räknare, favoriter, senast använda, ångra, detaljark, redigera/annullera,
   struktur med historik, egna observationer. Widgettester.

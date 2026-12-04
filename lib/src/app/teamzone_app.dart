@@ -89,6 +89,8 @@ import 'package:teamzone_app/src/core/share/system_share.dart';
 import 'package:teamzone_app/src/features/roster/player_attributes_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/lineup_suggestion_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_plan_services.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart'
+    show clearAnalysisDeviceData;
 import 'package:teamzone_app/src/features/match_workspace/tactics_board_thumbnail.dart';
 import 'package:teamzone_app/src/features/training/training_services.dart';
 import 'package:teamzone_app/src/features/economy/economy_models.dart';
@@ -558,6 +560,12 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
         await widget.services.push.unregister();
       } catch (error) {
         AppErrors.caught('teamzone_app._signOut.push', error);
+      }
+      try {
+        // Tactical analysis waiting on this device belongs to this account.
+        await clearAnalysisDeviceData();
+      } catch (error) {
+        AppErrors.caught('teamzone_app._signOut.analysis', error);
       }
       await widget.services.identity.signOut();
     } finally {
