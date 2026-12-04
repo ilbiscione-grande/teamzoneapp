@@ -159,6 +159,7 @@ class RosterPersonDetails {
     this.representationAvailable,
     this.accountLinked,
     this.isSelf = false,
+    this.ownChild = false,
     this.homeMember = true,
     this.provenance,
     this.assignmentStartsAt,
@@ -174,6 +175,10 @@ class RosterPersonDetails {
   final bool? representationAvailable;
   final bool? accountLinked;
   final bool isSelf;
+
+  /// The player is the viewer's own child: their talks, survey answers
+  /// and attributes are not shown to the viewer (player.sensitive).
+  final bool ownChild;
 
   /// Whether the person belongs to the team as a player (home team). Leaders
   /// and functionaries are found through their role and are not.
@@ -202,6 +207,7 @@ class RosterPersonDetails {
       representationAvailable: json['representation_available'] as bool?,
       accountLinked: json['account_linked'] as bool?,
       isSelf: json['is_self'] as bool? ?? false,
+      ownChild: json['own_child'] == true,
       homeMember: json['home_member'] as bool? ?? true,
       provenance: manager?['provenance'] as String?,
       assignmentStartsAt: DateTime.tryParse(

@@ -15,7 +15,9 @@ class _SurveyResults extends StatelessWidget {
   Future<void> _copyTable(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final swedish = AppStrings.of(context).isSwedish;
-    await Clipboard.setData(ClipboardData(text: survey.toTable(swedish: swedish)));
+    await Clipboard.setData(
+      ClipboardData(text: survey.toTable(swedish: swedish)),
+    );
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -30,8 +32,14 @@ class _SurveyResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final named = survey.answersNamed;
+    final swedish = AppStrings.of(context).isSwedish;
     final responses = [...survey.responses]
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      ..sort(
+        (a, b) => named
+            ? a.name.toLowerCase().compareTo(b.name.toLowerCase())
+            : a.submittedAt.compareTo(b.submittedAt),
+      );
     if (responses.isEmpty) {
       return RefreshIndicator(
         onRefresh: onRefresh,
@@ -56,23 +64,44 @@ class _SurveyResults extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           Text(
-            _tdpText(context, 'Per person', 'By person'),
+            named
+                ? _tdpText(context, 'Per person', 'By person')
+                : _tdpText(context, 'Varje svar', 'Each answer'),
             style: theme.textTheme.titleMedium,
           ),
+          if (!named)
+            Padding(
+              key: const Key('survey-answers-unnamed'),
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                _tdpText(
+                  context,
+                  'Svaren visas utan namn. Vem som svarat vad ser bara den som har rätten Känsliga spelaruppgifter.',
+                  'The answers show without names. Who answered what shows only with the right Sensitive player details.',
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           for (final response in responses)
             ListTile(
               key: Key('survey-response-${response.id}'),
               contentPadding: EdgeInsets.zero,
               leading: Icon(
-                response.open && response.personId == null
+                !named
+                    ? Icons.article_outlined
+                    : response.open && response.personId == null
                     ? Icons.link
                     : Icons.person_outline,
               ),
-              title: Text(response.name),
+              title: Text(survey.responseTitle(response, swedish: swedish)),
               subtitle: Text(
                 [
                   _surveyDate(response.updatedAt),
-                  if (response.open && response.personId == null)
+                  if (!named)
+                    ...const <String>[]
+                  else if (response.open && response.personId == null)
                     _tdpText(
                       context,
                       'öppen länk, inte kopplad',
@@ -245,11 +274,17 @@ class _SurveyResponseDialog extends StatelessWidget {
     final sure = await confirmSurveyAnswersDeletion(
       context,
       title: _tdpText(context, 'Ta bort svaret?', 'Delete answer?'),
-      message: _tdpText(
-        context,
-        '${response.name}s svar tas bort.',
-        '${response.name}\'s answer is deleted.',
-      ),
+      message: survey.answersNamed
+          ? _tdpText(
+              context,
+              '${response.name}s svar tas bort.',
+              '${response.name}\'s answer is deleted.',
+            )
+          : _tdpText(
+              context,
+              '${_title(context)} tas bort.',
+              '${_title(context)} is deleted.',
+            ),
     );
     if (!sure) return;
     if (await onChange(() => _services.deleteResponse(response.id))) {
@@ -257,16 +292,19 @@ class _SurveyResponseDialog extends StatelessWidget {
     }
   }
 
+  String _title(BuildContext context) =>
+      survey.responseTitle(response, swedish: AppStrings.of(context).isSwedish);
+
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(response.name),
+    title: Text(_title(context)),
     content: SizedBox(
       width: 520,
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (response.open)
+            if (survey.answersNamed && response.open)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
@@ -311,7 +349,7 @@ class _SurveyResponseDialog extends StatelessWidget {
           onPressed: () => _delete(context),
           child: Text(_tdpText(context, 'Ta bort', 'Delete')),
         ),
-        if (response.open)
+        if (survey.answersNamed && response.open)
           TextButton(
             onPressed: () => _link(context),
             child: Text(

@@ -1114,7 +1114,13 @@ class _Identity implements IdentityServices {
       teamId: 'team',
       teamName: 'F2012',
       rolePackage: 'leader',
-      capabilities: {'team.read', 'team.roster.view', 'team.roster.manage'},
+      // player.sensitive brings the Egenskaper tab (decision package 14).
+      capabilities: {
+        'team.read',
+        'team.roster.view',
+        'team.roster.manage',
+        'player.sensitive',
+      },
     ),
     // A club administrator's club-wide role in the same team, merged into
     // the leader context like a real account with both assignments.

@@ -67,8 +67,17 @@ const _permissionGroups = <(String, List<(String, String, String)>)>[
   (
     'Övrigt',
     [
-      ('development.manage', 'Spelarutveckling', 'Utvecklingsplaner'),
+      (
+        'development.manage',
+        'Utvecklingsplan',
+        'Lagets utvecklingsplan och enkäter',
+      ),
       ('publication.manage', 'Publicera', 'Nyheter och lagets publika sida'),
+      (
+        'player.sensitive',
+        'Känsliga spelaruppgifter',
+        'Spelarsamtal, enkätsvar per spelare och egenskaper',
+      ),
     ],
   ),
 ];
@@ -87,6 +96,7 @@ const _permissionTemplates = <String, Set<String>>{
     'match.live',
     'development.manage',
     'publication.manage',
+    'player.sensitive',
   },
   'assistant_coach': {
     'event.attendance.manage',

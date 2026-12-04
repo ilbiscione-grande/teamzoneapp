@@ -5,7 +5,8 @@ import 'package:teamzone_app/src/features/team_development/player_talk_page.dart
 import 'package:teamzone_app/src/features/team_development/player_talk_services.dart';
 
 /// The Samtal tab on a player's profile, for the team's leaders with
-/// Säsongsplanering: the talks with the player, newest first.
+/// Känsliga spelaruppgifter (player.sensitive): the talks with the player,
+/// newest first.
 class PlayerTalksView extends StatefulWidget {
   const PlayerTalksView({
     super.key,

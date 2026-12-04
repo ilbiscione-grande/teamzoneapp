@@ -1,6 +1,7 @@
 /// Spelarsamtal, the first part of the individual development plan (decided
 /// by the product owner 2026-11-25): a team's leaders write down a talk with
-/// a player. Only the team's leaders with Säsongsplanering see it, never the
+/// a player. Only the team's leaders with Känsliga spelaruppgifter see it
+/// (Spelarutveckling, decision package 14), never the
 /// player it is about. What was agreed is kept apart from the leaders'
 /// notes, so it can be shared later without them.
 library;
@@ -162,12 +163,12 @@ class PlayerTalkException implements Exception {
       swedish ? 'Texten är för lång.' : 'The text is too long.',
     'read_only' =>
       swedish
-          ? 'Säsongsplanering är bara läsbar för klubben just nu.'
-          : 'Season planning is read-only for the club.',
+          ? 'Spelarutveckling är bara läsbar för klubben just nu.'
+          : 'Player development is read-only for the club.',
     _ =>
       swedish
-          ? 'Samtal visas för lagets ledare med Säsongsplanering.'
-          : 'Talks show for the team\'s leaders with Season planning.',
+          ? 'Samtal visas för lagets ledare med rätten Känsliga spelaruppgifter.'
+          : 'Talks show for the team\'s leaders with the right Sensitive player details.',
   };
 }
 
@@ -259,11 +260,10 @@ class SupabasePlayerTalkServices implements PlayerTalkServices {
   }
 
   @override
-  Future<void> delete(String talkId, int expectedRevision) async =>
-      _rpc('delete_player_talk', {
-        'target_talk_id': talkId,
-        'expected_revision': expectedRevision,
-      });
+  Future<void> delete(String talkId, int expectedRevision) async => _rpc(
+    'delete_player_talk',
+    {'target_talk_id': talkId, 'expected_revision': expectedRevision},
+  );
 }
 
 /// The services the talks use, set when Supabase starts.

@@ -456,11 +456,13 @@ class _NavPanelTeamSwitcher extends StatelessWidget {
 }
 
 /// The workspace modules the drawer lists under Arbetsytor: key, icon and
-/// Swedish title. IDP joins when it is built.
+/// Swedish title. Spelarutveckling is listed only for leaders with
+/// Känsliga spelaruppgifter (player.sensitive).
 const _drawerWorkspaceModules = [
   ('match_workspace', Icons.sports_soccer_outlined, 'Match'),
   ('training', Icons.fitness_center_outlined, 'Träning'),
   ('team_development', Icons.event_note_outlined, 'Säsongsplanering'),
+  ('player_development', Icons.trending_up_outlined, 'Spelarutveckling'),
 ];
 
 /// Shared content for the mobile navigation drawer (opened via the app bar's
@@ -643,13 +645,16 @@ class _AppNavigationPanel extends StatelessWidget {
                     ),
                   ),
                   for (final (key, icon, title) in _drawerWorkspaceModules)
-                    _NavPanelRow(
-                      key: Key('drawer-workspace-$key'),
-                      icon: icon,
-                      label: strings.moduleTitle('module.$key', title),
-                      onTap: () =>
-                          _go('${ProductRouteContract.workspaces}?module=$key'),
-                    ),
+                    if (key != 'player_development' ||
+                        contextValue.can('player.sensitive'))
+                      _NavPanelRow(
+                        key: Key('drawer-workspace-$key'),
+                        icon: icon,
+                        label: strings.moduleTitle('module.$key', title),
+                        onTap: () => _go(
+                          '${ProductRouteContract.workspaces}?module=$key',
+                        ),
+                      ),
                   _NavPanelRow(
                     key: const Key('drawer-workspace-development'),
                     icon: _destinationFor(

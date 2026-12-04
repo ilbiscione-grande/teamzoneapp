@@ -236,7 +236,7 @@ class AppStrings {
       'module.match_workspace' => 'Match',
       'module.team_development' => 'Season planning',
       'module.training' => 'Training',
-      'module.player_development' => 'IDP',
+      'module.player_development' => 'Player development',
       _ => fallback,
     };
   }
@@ -254,7 +254,7 @@ class AppStrings {
       'module.team_development' =>
         'Season periods and blocks, breaks and holidays, and the team development plan with goals and playing philosophy',
       'module.player_development' =>
-        'Player development plans with goals, activities and check-ins',
+        'Player talks and player attributes; later individual goals and self-rating',
       _ => fallback,
     };
   }

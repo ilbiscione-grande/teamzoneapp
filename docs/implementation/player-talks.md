@@ -11,7 +11,7 @@
 
 ## Behörighet och data
 
-- Lagets ledare med `development.manage` och modulen Säsongsplanering (`internal.player_talk_club`); ändra kräver att modulen inte är skrivskyddad. Ingen läser samtal om sig själv. Inget delas med spelaren eller vårdnadshavare.
+- Lagets ledare med `player.sensitive` (Känsliga spelaruppgifter) och modulen Spelarutveckling (`internal.player_talk_club` via `internal.require_player_sensitive`, sedan 2026-12-04; tidigare `development.manage` och Säsongsplanering); ändra kräver att modulen inte är skrivskyddad. Ingen läser samtal om sig själv eller sitt eget barn. Inget delas med spelaren eller vårdnadshavare.
 - Anteckningarna ligger i `core.player_talks`, skilt från `core.development_plans` som spelaren kan läsa. *Vi kom överens om* är en egen kolumn så att den kan delas utan anteckningarna.
 - Hälsa och bestraffningar ingår inte (MFD-09); det står vid fältet, liksom att texten kan begäras ut.
 - Samtalet finns kvar om enkätsvaret tas bort eller spelaren lämnar laget. När en person raderas (anonymiseras) tas personens samtal, enkätsvar och enkätlänkar bort (triggern `erase_player_talks_and_surveys`). Före den här migrationen låg enkätsvaren kvar.

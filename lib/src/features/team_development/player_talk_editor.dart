@@ -427,7 +427,9 @@ class _PlayerTalkEditorState extends State<PlayerTalkEditor>
           key: const Key('talk-day'),
           onPressed: _canEdit ? _pickDay : null,
           icon: const Icon(Icons.event),
-          label: Text(MaterialLocalizations.of(context).formatCompactDate(_day)),
+          label: Text(
+            MaterialLocalizations.of(context).formatCompactDate(_day),
+          ),
         ),
       ),
       if (leaders.isNotEmpty) ...[
@@ -479,9 +481,7 @@ class _PlayerTalkEditorState extends State<PlayerTalkEditor>
                 child: Text(answer.title, overflow: TextOverflow.ellipsis),
               ),
           ],
-          onChanged: _canEdit
-              ? (id) => _changed(() => _responseId = id)
-              : null,
+          onChanged: _canEdit ? (id) => _changed(() => _responseId = id) : null,
         ),
       ],
       ?answers,
@@ -518,7 +518,7 @@ class _PlayerTalkEditorState extends State<PlayerTalkEditor>
       ),
       Text(
         _swedish
-            ? 'Syns än så länge också bara för ledarna. Ska kunna delas med spelaren när utvecklingsplanen (IDP) byggs, så skriv det som ni sa det till spelaren.'
+            ? 'Syns än så länge också bara för ledarna. Ska kunna delas med spelaren när individuella mål byggs i Spelarutveckling, så skriv det som ni sa det till spelaren.'
             : 'For now only the leaders see this too. It can be shared with the player once the development plan is built, so write it as you told the player.',
         style: muted,
       ),

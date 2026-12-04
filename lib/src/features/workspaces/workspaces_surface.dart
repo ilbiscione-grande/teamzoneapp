@@ -1,7 +1,7 @@
 part of '../../app/teamzone_app.dart';
 
 /// Arbetsytor: the leaders' hub for the modules (decision package 11):
-/// Match, Team Development Plan, Träning and IDP. It opens what already
+/// Match, Säsongsplanering, Träning and Spelarutveckling. It opens what already
 /// exists and lists the modules with the club's access to them, from the
 /// server; a module still being built says so rather than pretending.
 class _WorkspacesSurface extends StatefulWidget {
@@ -123,6 +123,11 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
         services: widget.modules.teamDevelopment,
         calendar: widget.calendar,
         onNavigate: widget.onNavigate,
+      ),
+      // Its players need Känsliga spelaruppgifter; the page says so.
+      'module.player_development' => () => _PlayerDevelopmentModule.open(
+        context,
+        team: widget.contextValue,
       ),
       _ => null,
     };

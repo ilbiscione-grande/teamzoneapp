@@ -1,8 +1,8 @@
 part of '../../app/teamzone_app.dart';
 
 /// The Enkäter tab on a player's profile, for the team's leaders with
-/// Säsongsplanering: the player's answers in the team's surveys, newest
-/// first, as a basis for the player talk.
+/// Känsliga spelaruppgifter (player.sensitive): the player's answers in
+/// the team's surveys, newest first, as a basis for the player talk.
 class _PlayerSurveyAnswersView extends StatefulWidget {
   const _PlayerSurveyAnswersView({
     super.key,
@@ -41,8 +41,8 @@ class _PlayerSurveyAnswersViewState extends State<_PlayerSurveyAnswersView> {
               ? Text(
                   _tdpText(
                     context,
-                    'Enkätsvar visas här för ledare med Säsongsplanering.',
-                    'Survey answers show here for leaders with Season planning.',
+                    'Enkätsvar visas här för ledare med rätten Känsliga spelaruppgifter.',
+                    'Survey answers show here for leaders with the right Sensitive player details.',
                   ),
                   style: muted,
                 )

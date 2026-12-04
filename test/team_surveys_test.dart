@@ -180,8 +180,45 @@ void main() {
     expect(survey.optionCounts(survey.questions[2]), {'Skott': 2, 'Pass': 1});
     final table = survey.toTable().split('\n');
     expect(table.first, 'Namn\tSvarade\tTrivsel\tTräning\tUtveckla\tMer nu');
-    expect(table[1], endsWith('\t4 av 5\t2 av 5\tSkott, Pass\tRad ett rad två'));
+    expect(
+      table[1],
+      endsWith('\t4 av 5\t2 av 5\tSkott, Pass\tRad ett rad två'),
+    );
     expect(table[2].split('\t'), hasLength(6));
+  });
+
+  test('without player.sensitive the answers come without names', () {
+    Map<String, Object?> response(String id, String at) => {
+      'id': id,
+      'answers': {'q1abc': 3},
+      'submitted_at': at,
+      'updated_at': at,
+    };
+    final survey = TeamSurvey.fromJson({
+      'id': 's1',
+      'team_id': 't1',
+      'state': 'open',
+      'answers_named': false,
+      'questions': [
+        {'id': 'q1abc', 'kind': 'scale', 'label': 'Trivsel'},
+      ],
+      'responses': [
+        response('r2', '2026-11-23T10:00:00Z'),
+        response('r1', '2026-11-22T10:00:00Z'),
+      ],
+    });
+    expect(survey.answersNamed, isFalse);
+    expect(survey.responseTitle(survey.responses.first), 'Svar 2');
+    expect(
+      survey.responseTitle(survey.responses.last, swedish: false),
+      'Answer 1',
+    );
+    final table = survey.toTable().split('\n');
+    expect(table[1], startsWith('Svar 2\t'));
+    expect(
+      TeamSurvey.fromJson({'id': 's', 'team_id': 't'}).answersNamed,
+      isTrue,
+    );
   });
 
   test('my surveys are read for the home page', () {

@@ -7,7 +7,7 @@ Ledarna bockar för spelarnas styrkor och utvecklingsområden i TeamZone-truppen
 ## Beslut
 
 - **Bara bockar, inga betyg.** Varje egenskap hos en spelare är *styrka*, *utvecklingsområde* eller ingenting. En egenskap kan inte vara båda samtidigt. Siffror (1–5) valdes bort tills vidare, och kan läggas till senare utan att något som redan är ifyllt går förlorat.
-- **Bara lagets ledare ser egenskaperna** (`team.roster.manage`). Spelare och vårdnadshavare ser dem inte.
+- **Bara lagets ledare med `player.sensitive` ser egenskaperna** (sedan 2026-12-04, modulen Spelarutveckling; tidigare `team.roster.manage`). Ändra kräver att modulen inte är skrivskyddad. Ingen ser egenskaperna om sig själv eller sitt eget barn. Spelare och vårdnadshavare ser dem inte. Formationerna (Tacticsboard, startelvan) kräver fortfarande `team.roster.manage`.
 - **Katalog:** en fast lista per sport (`core.sport_attributes`, uppdelad på fysik, teknik, spelförståelse och mentalt) plus högst 15 egna per lag (`core.team_attributes`).
 - **Per lag:** bedömningen gäller spelaren i det laget. När spelarrollen i laget upphör raderas spelarens egenskaper där.
 - **Förslagen räknas ut på ett ställe,** i databasen, så att Tacticsboard och appen alltid föreslår samma sak och egenskaperna aldrig lämnar servern för någon som inte är ledare.

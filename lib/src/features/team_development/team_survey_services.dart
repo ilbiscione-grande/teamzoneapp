@@ -293,6 +293,7 @@ class TeamSurvey {
     required this.questions,
     required this.state,
     required this.canEdit,
+    this.answersNamed = true,
     this.openToken,
     this.invites = const [],
     this.responses = const [],
@@ -310,6 +311,7 @@ class TeamSurvey {
     ],
     state: json['state'] as String? ?? 'draft',
     canEdit: json['can_edit'] == true,
+    answersNamed: json['answers_named'] != false,
     openToken: json['open_token'] as String?,
     invites: [
       for (final item in json['invites'] as List? ?? const [])
@@ -328,10 +330,25 @@ class TeamSurvey {
   final String id, teamId, title, intro, state;
   final List<SurveyQuestion> questions;
   final bool canEdit;
+
+  /// Whose answer is whose shows only with the right Känsliga
+  /// spelaruppgifter (player.sensitive). Without it the answers come
+  /// without names and cannot be linked or talked about.
+  final bool answersNamed;
   final String? openToken;
   final List<SurveyInvite> invites;
   final List<SurveyResponse> responses;
   final List<SurveyPlayer> players;
+
+  /// What an answer is called: the person's name, or "Svar 3" in the order
+  /// they came in when the answers are without names.
+  String responseTitle(SurveyResponse response, {bool swedish = true}) {
+    if (answersNamed) return response.name;
+    final order = [...responses]
+      ..sort((a, b) => a.submittedAt.compareTo(b.submittedAt));
+    final number = order.indexWhere((item) => item.id == response.id) + 1;
+    return '${swedish ? 'Svar' : 'Answer'} $number';
+  }
 
   /// After a reminder: how many were reminded.
   final int? reminded;
@@ -427,7 +444,7 @@ class TeamSurvey {
       ],
       for (final response in responses)
         [
-          response.name,
+          responseTitle(response, swedish: swedish),
           time(response.updatedAt),
           for (final question in questions)
             question.describe(response.answers[question.id], swedish: swedish),

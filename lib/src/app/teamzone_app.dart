@@ -84,6 +84,7 @@ import 'package:teamzone_app/src/features/team_development/team_survey_services.
 import 'package:teamzone_app/src/features/team_development/survey_delete_confirm.dart';
 import 'package:teamzone_app/src/features/team_development/player_talk_page.dart';
 import 'package:teamzone_app/src/features/team_development/player_talks_view.dart';
+import 'package:teamzone_app/src/features/team_development/player_development_services.dart';
 import 'package:teamzone_app/src/core/share/system_share.dart';
 import 'package:teamzone_app/src/features/roster/player_attributes_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/lineup_suggestion_services.dart';
@@ -246,6 +247,7 @@ part '../features/team_development/team_survey_share_sheet.dart';
 part '../features/team_development/team_survey_statistics.dart';
 part '../features/team_development/my_team_surveys.dart';
 part '../features/training/training_module.dart';
+part '../features/team_development/player_development_module.dart';
 part '../features/training/training_session_page.dart';
 part '../features/training/training_block_players.dart';
 part '../features/training/training_player_panel.dart';

@@ -4626,20 +4626,20 @@ class _RosterPersonDetailsPageState extends State<_RosterPersonDetailsPage> {
                     personId: person.id,
                   ),
                 );
-                // Strengths and areas to develop, for the team's leaders.
+                // Spelarutveckling (decision package 14, step 4): the
+                // attributes, the player's survey answers and the talks,
+                // for leaders with Känsliga spelaruppgifter
+                // (player.sensitive), never about themselves or their own
+                // child. The server says if the club has the module.
+                final sensitive =
+                    person != null &&
+                    !person.isSelf &&
+                    !person.ownChild &&
+                    person.homeMember &&
+                    contextValue.can('player.sensitive');
                 final showAttributes =
-                    person != null &&
-                    !person.isSelf &&
-                    person.homeMember &&
-                    person.assignmentState == 'active' &&
-                    contextValue.can('team.roster.manage');
-                // The player's survey answers and the talks, for leaders
-                // with Säsongsplanering (development.manage).
-                final showSurveys =
-                    person != null &&
-                    !person.isSelf &&
-                    person.homeMember &&
-                    contextValue.can('development.manage');
+                    sensitive && person.assignmentState == 'active';
+                final showSurveys = sensitive;
                 if (person == null ||
                     (!showStats && !showAttributes && !showSurveys)) {
                   return view;
