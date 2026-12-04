@@ -1206,6 +1206,7 @@ class _CreateClubSheetState extends State<_CreateClubSheet> {
   final _formKey = GlobalKey<FormState>();
   final _clubName = TextEditingController();
   final _teamName = TextEditingController();
+  String _teamRole = 'head_coach';
   bool _pending = false;
   String? _error;
   String? _notice;
@@ -1248,6 +1249,7 @@ class _CreateClubSheetState extends State<_CreateClubSheet> {
           .createClubWithFirstTeam(
             clubName: _clubName.text.trim(),
             teamName: _teamName.text.trim(),
+            teamRole: _creatorTeamRoleValue(_teamRole),
             idempotencyKey: _newUuid(),
           )
           .timeout(const Duration(seconds: 15));
@@ -1424,7 +1426,7 @@ class _CreateClubSheetState extends State<_CreateClubSheet> {
             const SizedBox(height: 8),
             Text(
               strings.feature(
-                'Klubben skapas som inofficiell. Du blir klubbadministratör och får en aktiv lagkontext.',
+                'Klubben skapas som inofficiell. Du blir klubbadministratör och väljer din roll i laget.',
               ),
             ),
             const SizedBox(height: 20),
@@ -1459,6 +1461,13 @@ class _CreateClubSheetState extends State<_CreateClubSheet> {
                     ? strings.feature('Ange ett lagnamn med 1–120 tecken.')
                     : null;
               },
+            ),
+            const SizedBox(height: 12),
+            _creatorTeamRoleField(
+              strings: strings,
+              value: _teamRole,
+              enabled: !_pending,
+              onChanged: (role) => setState(() => _teamRole = role),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),

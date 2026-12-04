@@ -37,11 +37,13 @@ abstract interface class MembershipServices {
   Future<ClubCreationResult> createClubWithFirstTeam({
     required String clubName,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   });
   Future<String> createTeam({
     required String clubId,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   });
   Future<String> requestTeamCreation({
@@ -163,6 +165,7 @@ class UnconfiguredMembershipServices implements MembershipServices {
   Future<ClubCreationResult> createClubWithFirstTeam({
     required String clubName,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   }) => Future.error(StateError('Supabase is not configured.'));
 
@@ -170,6 +173,7 @@ class UnconfiguredMembershipServices implements MembershipServices {
   Future<String> createTeam({
     required String clubId,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   }) => Future.error(StateError('Supabase is not configured.'));
   @override
@@ -776,15 +780,17 @@ class SupabaseMembershipServices
   Future<ClubCreationResult> createClubWithFirstTeam({
     required String clubName,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   }) async {
     final value = await _client
         .schema('api')
         .rpc<Object?>(
-          'create_club_with_first_team',
+          'create_club_with_first_team_v2',
           params: {
             'club_name': clubName,
             'team_name': teamName,
+            'team_role': teamRole,
             'idempotency_key': idempotencyKey,
           },
         );
@@ -798,15 +804,17 @@ class SupabaseMembershipServices
   Future<String> createTeam({
     required String clubId,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   }) async {
     final value = await _client
         .schema('api')
         .rpc<Object?>(
-          'create_team_in_club',
+          'create_team_in_club_v2',
           params: {
             'target_club_id': clubId,
             'team_name': teamName,
+            'team_role': teamRole,
             'idempotency_key': idempotencyKey,
           },
         );

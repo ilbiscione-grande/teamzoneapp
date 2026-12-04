@@ -2409,8 +2409,12 @@ class AppStrings {
         'TeamZone is not open for new clubs yet. You can join a club once you are invited.',
     'Klubben kunde inte skapas. Kontrollera namnen och försök igen.':
         'The club could not be created. Check the names and try again.',
-    'Klubben skapas som inofficiell. Du blir klubbadministratör och får en aktiv lagkontext.':
-        'The club is created as unofficial. You become club administrator and receive an active team context.',
+    'Klubben skapas som inofficiell. Du blir klubbadministratör och väljer din roll i laget.':
+        'The club is created as unofficial. You become club administrator and choose your role in the team.',
+    'Vilken roll har du i laget?': 'What is your role in the team?',
+    'Du blir klubbadministratör oavsett.':
+        'You become club administrator either way.',
+    'Ingen roll i laget': 'No role in the team',
     'Klubbnamn': 'Club name',
     'Lagnamn': 'Team name',
     'Laget har skapats.': 'The team has been created.',

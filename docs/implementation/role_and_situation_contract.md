@@ -13,7 +13,7 @@
 5. Minderårig-, kontakt-, hälso- och utvecklingsdata minimeras även när en generell yta får visas.
 6. Mobil, tablet och desktop har samma behörighetsregler. Endast informationsprioritet, layout och primära actions förändras.
 
-Rollnycklarna är `leader`, `player`, `guardian` och `club_functionary`. Övriga värden saknar kontrakt och ska nekas.
+Rollnycklarna är de fem grundrollerna i beslutspaket 14 (ROL-01, 2026-12-04): `club_functionary` (Klubb, bara på klubbnivå), `leader` (Ledare), `player` (Spelare), `guardian` (Vårdnadshavare) och `member` (Övriga: medlem i klubben, utan lag). Subroller (titlar och poster) ger rättigheter genom sina mallar, aldrig genom nya rollnycklar. Övriga värden saknar kontrakt och ska nekas.
 
 ## 2. Hem
 
@@ -23,6 +23,7 @@ Rollnycklarna är `leader`, `player`, `guardian` och `club_functionary`. Övriga
 | Player | Förstå vad som händer härnäst och vad spelaren behöver göra | Egna event, kallelser, svar och förberedelser | Svara, öppna event, kontakta ledare | Adminärenden, andra spelares närvaro, rosterhantering |
 | Guardian | Hantera rätt barns närmaste aktiviteter och åtgärder | Barnväljare, valt barns nästa event/kallelser, relevanta meddelanden | Svara för valt barn, öppna event, kontakta ledare | Andra barns data, lagets adminärenden, privat utvecklingsdata utan särskilt stöd |
 | Club functionary | Se klubbens operativa läge och egna mandat | Klubbärenden, ansökningar, officiell status, publiceringsstatus, brådskande meddelanden | Granska ansökan, publicera nyhet, öppna klubbadmin | Coachinguppgifter, privat hälsoinformation, ej tilldelad ekonomi/styrelse |
+| Member (Övriga) | Följa klubben och sköta det egna medlemskapet | Klubbnyheter, klubbaktiviteter, egna avgifter och ansökningar | Öppna klubbaktivitet, ansöka till lag, öppna egna avgifter | Klubbadmin, lagens truppar, andra medlemmars uppgifter |
 
 ## 3. Laget
 
@@ -34,6 +35,7 @@ Alla roller möter samma tre grundflikar: `Översikt`, `Trupp`, `Kalender`. Kale
 | Player | Se det egna laget och tillåten laginformation | Lagbild, grundinfo, begränsad trupp, eventlista | Öppna lagkamrat/event | Oscopeade kontaktuppgifter, invites/ansökningar, rosterhantering |
 | Guardian | Se barnets lag och praktisk information | Lagbild, grundinfo, begränsad trupp, eventlista | Öppna event, kontakta ledare | Rosterhantering, invites/ansökningar, andra barns kontaktuppgifter |
 | Club functionary | Överblicka klubbens lag inom mandat | Lagbild, grundinfo, truppsammanfattning, invites/ansökningar, eventlista | Granska ansökan, hantera lag om capability finns | Känsliga spelardetaljer och coachinganteckningar |
+| Member (Övriga) | Hitta klubbens lag | Klubbens lag, grundinfo | Ansöka till lag | Trupp, rosterhantering, känsliga spelardetaljer |
 
 ## 4. Kalender och EventDetails
 
@@ -43,6 +45,7 @@ Alla roller möter samma tre grundflikar: `Översikt`, `Trupp`, `Kalender`. Kale
 | Player | Se egna aktiviteter och förbereda sig | Egna event/kallelser och förberedelser | Svara, öppna EventDetails | Skapa/redigera event, ta närvaro |
 | Guardian | Se och svara för uttryckligen valt barn | Barnväljare, valt barns event och kallelser | Svara för barn, öppna EventDetails | Skapa/redigera event, ta närvaro |
 | Club functionary | Överblicka klubbaktiviteter utan implicit coachroll | Klubbevent, möten, publiceringsstatus | Skapa klubbevent om capability finns, öppna event | Lageventredigering, deltagarurval och närvaro utan teamcapability |
+| Member (Övriga) | Se klubbens gemensamma aktiviteter | Klubbevent, möten | Öppna klubbevent | Lagens interna event, skapa event, närvaro |
 
 ## 5. Inbox
 
@@ -52,14 +55,15 @@ Alla roller möter samma tre grundflikar: `Översikt`, `Trupp`, `Kalender`. Kale
 | Player | Ta emot laginformation och kontakta tillåtna mottagare | Egna trådar, announcements, unread | Kontakta ledare, svara i tillåten tråd | Player-to-player direct som default, ledartrådar, broadcast |
 | Guardian | Ta emot barnrelaterad information och kontakta ledare | Barnscopeade trådar, announcements, unread | Kontakta ledare, svara i tillåten tråd | Player-direct, ledartrådar, andra barns trådar |
 | Club functionary | Hantera klubbkommunikation inom mandat | Klubbtrådar, kontaktförfrågningar, announcements, unread | Publicera announcement, svara på kontaktförfrågan | Ledar-/teamprivata trådar och player-direct utan separat relation |
+| Member (Övriga) | Ta emot klubbens information | Klubbens announcements, egna trådar, unread | Svara i tillåten tråd | Ledartrådar, lagens privata trådar, player-direct |
 
 ## 6. Situationskontrakt
 
-| Situation | Leader | Player | Guardian | Club functionary | Layoutregel |
-|---|---|---|---|---|---|
-| Mobil under aktivitet | Pågående event, närvaro, brådskande meddelanden | Nästa action, svar, eventinfo | Barnväljare, svar, eventinfo | Brådskande klubbärenden, approvals, meddelanden | En kolumn, stora snabba actions; dölj inte behörig funktion men nedprioritera bulk/komplex planering |
-| Tablet vid planering | Eventplanering, deltagarurval, träningsplan | Schema, förberedelser, laginfo | Barnens schema, svar, laginfo | Klubbschema, ansökningar, innehållsplanering | Master/detail där det hjälper; planering får mer arbetsyta |
-| Desktop/web-administration | Rosteradmin, serieplanering, kommunikationsöversikt | Historik, schema, egna uppgifter | Barnöversikt, historik, kontaktinställningar | Klubbadmin, ansökningar, publicering, auditöversikt | Tät flerkolumnslayout och bulkactions endast med capability |
+| Situation | Leader | Player | Guardian | Club functionary | Member (Övriga) | Layoutregel |
+|---|---|---|---|---|---|---|
+| Mobil under aktivitet | Pågående event, närvaro, brådskande meddelanden | Nästa action, svar, eventinfo | Barnväljare, svar, eventinfo | Brådskande klubbärenden, approvals, meddelanden | Klubbevent, meddelanden, egna avgifter | En kolumn, stora snabba actions; dölj inte behörig funktion men nedprioritera bulk/komplex planering |
+| Tablet vid planering | Eventplanering, deltagarurval, träningsplan | Schema, förberedelser, laginfo | Barnens schema, svar, laginfo | Klubbschema, ansökningar, innehållsplanering | Klubbschema, nyheter, egna ansökningar | Master/detail där det hjälper; planering får mer arbetsyta |
+| Desktop/web-administration | Rosteradmin, serieplanering, kommunikationsöversikt | Historik, schema, egna uppgifter | Barnöversikt, historik, kontaktinställningar | Klubbadmin, ansökningar, publicering, auditöversikt | Eget medlemskap, egna avgifter, nyheter | Tät flerkolumnslayout och bulkactions endast med capability |
 
 ## 7. Kontraktsnycklar och användning
 

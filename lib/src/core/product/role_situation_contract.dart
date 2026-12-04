@@ -1,4 +1,6 @@
-enum ProductRole { leader, player, guardian, clubFunctionary }
+/// The five base roles of decision package 14 (ROL-01, 2026-12-04): Klubb
+/// (club_functionary), Ledare, Spelare, Vårdnadshavare and Övriga (member).
+enum ProductRole { leader, player, guardian, clubFunctionary, member }
 
 enum PrioritySurface { home, team, calendar, inbox }
 
@@ -41,6 +43,7 @@ abstract final class RoleSituationContract {
         'player' => ProductRole.player,
         'guardian' => ProductRole.guardian,
         'club_functionary' => ProductRole.clubFunctionary,
+        'member' => ProductRole.member,
         _ => null,
       };
 
@@ -65,6 +68,10 @@ abstract final class RoleSituationContract {
     (ProductRole.clubFunctionary, PrioritySurface.calendar) =>
       _functionaryCalendar,
     (ProductRole.clubFunctionary, PrioritySurface.inbox) => _functionaryInbox,
+    (ProductRole.member, PrioritySurface.home) => _memberHome,
+    (ProductRole.member, PrioritySurface.team) => _memberTeam,
+    (ProductRole.member, PrioritySurface.calendar) => _memberCalendar,
+    (ProductRole.member, PrioritySurface.inbox) => _memberInbox,
   };
 
   static SituationContract situation(
@@ -93,6 +100,11 @@ abstract final class RoleSituationContract {
           'approvals',
           'urgent_messages',
         },
+        ProductRole.member => const {
+          'club_event_details',
+          'urgent_messages',
+          'own_fees',
+        },
       },
       layout: 'single_column_quick_actions',
       deprioritized: const {'bulk_edit', 'complex_planning', 'dense_reports'},
@@ -118,6 +130,11 @@ abstract final class RoleSituationContract {
           'club_schedule',
           'applications',
           'content_planning',
+        },
+        ProductRole.member => const {
+          'club_schedule',
+          'club_news',
+          'own_applications',
         },
       },
       layout: 'master_detail_planning',
@@ -146,6 +163,7 @@ abstract final class RoleSituationContract {
           'publishing',
           'audit_overview',
         },
+        ProductRole.member => const {'own_membership', 'own_fees', 'club_news'},
       },
       layout: 'dense_multi_column_administration',
       deprioritized: const {'sideline_quick_actions'},
@@ -343,6 +361,47 @@ abstract final class RoleSituationContract {
       'unread',
     },
     primaryActions: {'publish_announcement', 'reply_contact_request'},
+    hiddenWithoutCapability: {
+      'leader_threads',
+      'team_private_threads',
+      'player_direct',
+    },
+  );
+
+  static const _memberHome = RoleSurfaceContract(
+    goal: 'Följa klubben och sköta det egna medlemskapet.',
+    information: {'club_news', 'club_events', 'own_fees', 'own_applications'},
+    primaryActions: {'open_club_event', 'apply_to_team', 'open_own_fees'},
+    hiddenWithoutCapability: {
+      'club_administration',
+      'team_rosters',
+      'other_members_data',
+    },
+  );
+  static const _memberTeam = RoleSurfaceContract(
+    goal: 'Hitta klubbens lag utan att se lagens interna uppgifter.',
+    information: {'club_teams_list', 'team_information'},
+    primaryActions: {'apply_to_team'},
+    hiddenWithoutCapability: {
+      'roster_details',
+      'roster_management',
+      'player_sensitive_details',
+    },
+  );
+  static const _memberCalendar = RoleSurfaceContract(
+    goal: 'Se klubbens gemensamma aktiviteter.',
+    information: {'club_events', 'meeting_events'},
+    primaryActions: {'open_club_event'},
+    hiddenWithoutCapability: {
+      'team_private_events',
+      'create_event',
+      'take_attendance',
+    },
+  );
+  static const _memberInbox = RoleSurfaceContract(
+    goal: 'Ta emot klubbens information och svara där det är tillåtet.',
+    information: {'club_announcements', 'own_threads', 'unread'},
+    primaryActions: {'reply_in_allowed_thread'},
     hiddenWithoutCapability: {
       'leader_threads',
       'team_private_threads',

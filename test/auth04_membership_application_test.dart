@@ -860,6 +860,7 @@ class _MembershipFake implements MembershipServices {
   Future<ClubCreationResult> createClubWithFirstTeam({
     required String clubName,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   }) async {
     if (creationClosed) {
@@ -878,6 +879,7 @@ class _MembershipFake implements MembershipServices {
   Future<String> createTeam({
     required String clubId,
     required String teamName,
+    String? teamRole,
     required String idempotencyKey,
   }) async => 'team';
 

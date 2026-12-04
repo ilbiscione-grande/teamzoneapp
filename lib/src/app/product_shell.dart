@@ -1909,18 +1909,37 @@ Future<void> _createTeamFromContextPicker({
 }) async {
   final strings = AppStrings.of(context);
   var draftName = '';
+  // Only those who may make leaders can make themselves one.
+  final canChooseRole =
+      activeContext.can('club.memberships.manage') &&
+      activeContext.can('team.leaders.manage');
+  var teamRole = '';
   final teamName = await showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(strings.feature('Skapa ytterligare lag')),
-      content: TextField(
-        autofocus: true,
-        textCapitalization: TextCapitalization.words,
-        maxLength: 120,
-        onChanged: (value) => draftName = value,
-        decoration: InputDecoration(
-          labelText: strings.feature('Lagnamn'),
-          helperText: activeContext.clubName,
+      content: StatefulBuilder(
+        builder: (context, setDialogState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              maxLength: 120,
+              onChanged: (value) => draftName = value,
+              decoration: InputDecoration(
+                labelText: strings.feature('Lagnamn'),
+                helperText: activeContext.clubName,
+              ),
+            ),
+            if (canChooseRole)
+              _creatorTeamRoleField(
+                strings: strings,
+                value: teamRole,
+                enabled: true,
+                onChanged: (role) => setDialogState(() => teamRole = role),
+              ),
+          ],
         ),
       ),
       actions: [
@@ -1947,6 +1966,7 @@ Future<void> _createTeamFromContextPicker({
           .createTeam(
             clubId: activeContext.clubId,
             teamName: teamName,
+            teamRole: canChooseRole ? _creatorTeamRoleValue(teamRole) : null,
             idempotencyKey: _newUuid(),
           )
           .timeout(const Duration(seconds: 15));

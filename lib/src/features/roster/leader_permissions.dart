@@ -570,3 +570,45 @@ class _PersonPermissionsTileState extends State<_PersonPermissionsTile> {
     );
   }
 }
+
+/// The roles the creator of a club or a team can take in the team (decision
+/// package 14, step 3). Club admin at club level comes either way; board
+/// posts are not offered, since they start when the board register approves
+/// them. '' = no role in the team.
+const _creatorTeamRoles = ['head_coach', 'assistant_coach', 'team_manager', ''];
+
+String? _creatorTeamRoleValue(String role) => role.isEmpty ? null : role;
+
+Widget _creatorTeamRoleField({
+  required AppStrings strings,
+  required String value,
+  required bool enabled,
+  required ValueChanged<String> onChanged,
+}) => DropdownButtonFormField<String>(
+  key: const ValueKey('creator-team-role'),
+  initialValue: value,
+  isExpanded: true,
+  decoration: InputDecoration(
+    labelText: strings.feature('Vilken roll har du i laget?'),
+    helperText: strings.feature('Du blir klubbadministratör oavsett.'),
+  ),
+  items: [
+    for (final role in _creatorTeamRoles)
+      DropdownMenuItem(
+        value: role,
+        child: Text(
+          strings.feature(switch (role) {
+            'head_coach' => 'Huvudtränare',
+            'assistant_coach' => 'Assisterande tränare',
+            'team_manager' => 'Lagledare',
+            _ => 'Ingen roll i laget',
+          }),
+        ),
+      ),
+  ],
+  onChanged: enabled
+      ? (role) {
+          if (role != null) onChanged(role);
+        }
+      : null,
+);

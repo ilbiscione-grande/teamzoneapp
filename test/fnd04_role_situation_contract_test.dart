@@ -51,7 +51,8 @@ void main() {
     }
   });
 
-  test('only the four approved role packages resolve', () {
+  test('only the five base role packages resolve', () {
+    expect(RoleSituationContract.roleForPackage('member'), ProductRole.member);
     expect(RoleSituationContract.roleForPackage('leader'), ProductRole.leader);
     expect(RoleSituationContract.roleForPackage('player'), ProductRole.player);
     expect(
@@ -96,6 +97,19 @@ void main() {
     expect(calendar.information, contains('child_events'));
     expect(inbox.information, contains('child_scoped_threads'));
     expect(inbox.hiddenWithoutCapability, contains('unrelated_child_threads'));
+  });
+
+  test('a member (Övriga) sees no team internals or administration', () {
+    final team = RoleSituationContract.surface(
+      ProductRole.member,
+      PrioritySurface.team,
+    );
+    final calendar = RoleSituationContract.surface(
+      ProductRole.member,
+      PrioritySurface.calendar,
+    );
+    expect(team.hiddenWithoutCapability, contains('roster_management'));
+    expect(calendar.hiddenWithoutCapability, contains('take_attendance'));
   });
 
   test(
