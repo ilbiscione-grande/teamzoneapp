@@ -861,6 +861,7 @@ class ClubPermissions {
   static const areas = [
     'club.admin',
     'club.register.manage',
+    'club.teams.read',
     'publication.manage',
     'club.messaging.manage',
     'club.referees.manage',

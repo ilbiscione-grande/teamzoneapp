@@ -18,12 +18,14 @@ abstract final class _TeamDevelopmentModule {
     required TeamDevelopmentServices services,
     required CalendarServices calendar,
     required ValueChanged<String> onNavigate,
+    bool insight = false,
   }) {
     final controller = _TdpController(
       services,
       team.teamId!,
       calendar: calendar,
       contextId: team.id,
+      insight: insight,
       // An activity opens on its own page: the module closes first.
       onOpenEvent: (eventId) {
         Navigator.of(context, rootNavigator: true).pop();
@@ -57,12 +59,13 @@ abstract final class _TeamDevelopmentModule {
             selectedIcon: Icons.trending_up,
             builder: (_) => _TdpPlay(controller: controller),
           ),
-          _ModuleSection(
-            label: 'Enkäter',
-            icon: Icons.quiz_outlined,
-            selectedIcon: Icons.quiz,
-            builder: (_) => _TdpSurveys(teamId: team.teamId!),
-          ),
+          if (!insight)
+            _ModuleSection(
+              label: 'Enkäter',
+              icon: Icons.quiz_outlined,
+              selectedIcon: Icons.quiz,
+              builder: (_) => _TdpSurveys(teamId: team.teamId!),
+            ),
         ],
       ),
     ).whenComplete(controller.dispose);
@@ -78,9 +81,15 @@ class _TdpController extends ChangeNotifier {
     required this.calendar,
     required this.contextId,
     required this.onOpenEvent,
+    this.insight = false,
   }) {
     unawaited(reload());
   }
+
+  /// Opened from the club by Sportansvarig (club.teams.read, decision
+  /// package 14, ROL-07): read-only, from the club's context, without the
+  /// players' load and injuries or the surveys.
+  final bool insight;
   final TeamDevelopmentServices services;
   final String teamId;
 
@@ -118,7 +127,10 @@ class _TdpController extends ChangeNotifier {
       );
       return [
         for (final event in events)
-          if (event.state != 'cancelled') event,
+          // From the club's context the calendar holds every team's.
+          if (event.state != 'cancelled' &&
+              (!insight || event.owningTeamId == teamId))
+            event,
       ]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     } catch (caught) {
       AppErrors.caught('team_development.activities', caught);

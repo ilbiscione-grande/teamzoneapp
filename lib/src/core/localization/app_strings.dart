@@ -1170,6 +1170,9 @@ class AppStrings {
         'No one has been called up for the next match yet.',
     'Inställd': 'Cancelled',
     'Klubbens roller': 'Club roles',
+    'Lagens säsongsplanering': "The teams' season planning",
+    'Läs varje lags plan. Aktiviteterna och närvaron öppnar du i kalendern.':
+        "Read each team's plan. Open the activities and attendance in the calendar.",
     // Klubb: the club administrator's page.
     'Att hantera': 'To handle',
     'Öppna kön': 'Open the queue',

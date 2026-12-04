@@ -562,6 +562,8 @@ class _ProductShellState extends State<_ProductShell> {
           onContextsChanged: widget.onContextsChanged,
           onTeamCreated: widget.onTeamCreated,
           onTeamRequestsChanged: _refreshPendingTeamRequests,
+          modules: widget.modules,
+          calendar: widget.calendar,
         ),
       ),
       GoRoute(

@@ -17,6 +17,10 @@ const _clubAreaLabels = {
     'Kansli/register',
     'Medlemsregistret och avgifterna, inte lag eller behörigheter.',
   ),
+  'club.teams.read': (
+    'Alla lag (läsa)',
+    'Alla lags aktiviteter, närvaro och säsongsplanering. Inga känsliga spelaruppgifter, inga ändringar.',
+  ),
   'publication.manage': (
     'Publicering',
     'Klubbsidan, lagsidor och ansökningar om lagsida.',
@@ -40,7 +44,7 @@ const _clubAreaLabels = {
 
 /// The page's groups of club rights.
 const _clubAreaGroups = [
-  ('Klubb', ['club.admin', 'club.register.manage']),
+  ('Klubb', ['club.admin', 'club.register.manage', 'club.teams.read']),
   ('Kommunikation', ['publication.manage', 'club.messaging.manage']),
   ('Domare', ['club.referees.manage', 'club.referees.pay']),
   ('Trygghet', ['club.safeguarding.manage', 'message.moderate']),
@@ -54,6 +58,7 @@ const _clubAreaGroups = [
 const _clubRoleTemplates = [
   ('Klubbadmin', {'club.admin'}),
   ('Kansli/registeransvarig', {'club.register.manage'}),
+  ('Sportansvarig', {'club.teams.read'}),
   ('Kommunikatör', {'publication.manage', 'club.messaging.manage'}),
   ('Domaransvarig', {'club.referees.manage', 'club.referees.pay'}),
   ('Trygghetsansvarig', {'club.safeguarding.manage', 'message.moderate'}),

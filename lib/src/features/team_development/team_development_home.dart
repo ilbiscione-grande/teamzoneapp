@@ -119,12 +119,15 @@ class _TdpHomeBody extends StatelessWidget {
       ],
     ];
     final right = [
-      _TdpTeamLoad(
-        key: ValueKey('tdp-team-load-${plan.id}'),
-        controller: controller,
-        plan: plan,
-      ),
-      const SizedBox(height: 12),
+      // The players' load and injuries stay with the team's leaders.
+      if (!controller.insight) ...[
+        _TdpTeamLoad(
+          key: ValueKey('tdp-team-load-${plan.id}'),
+          controller: controller,
+          plan: plan,
+        ),
+        const SizedBox(height: 12),
+      ],
       _TdpDue(controller: controller, plan: plan),
       _TdpGoalGroup(
         controller: controller,

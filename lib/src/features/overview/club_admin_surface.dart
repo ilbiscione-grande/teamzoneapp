@@ -18,12 +18,15 @@ bool _canHandleClubFees(TeamZoneContext context) =>
     _canHandleRegister(context) ||
     (context.teamId == null && context.can('economy.manage'));
 
-/// Klubb opens for the club administrator, Kansli and the treasurer (the
+/// Klubb opens for the club administrator, Kansli, Sportansvarig (the
+/// teams' plans) and the treasurer (the
 /// register and the fees) and
 /// those who manage the board, the chair and secretary (Styrelse and
 /// Ledargrupper).
 bool _canOpenClub(TeamZoneContext context) =>
-    _canHandleClubFees(context) || context.can('board.manage');
+    _canHandleClubFees(context) ||
+    context.can('board.manage') ||
+    context.can('club.teams.read');
 
 /// The club's own context (no team) for [active]'s club, if you have one.
 TeamZoneContext? _clubContextFor(
@@ -48,6 +51,8 @@ class _ClubAdminSurface extends StatefulWidget {
     required this.onContextsChanged,
     required this.onTeamCreated,
     required this.onTeamRequestsChanged,
+    this.modules,
+    this.calendar,
   });
   final TeamZoneContext contextValue;
   final List<TeamZoneContext> contexts;
@@ -59,6 +64,10 @@ class _ClubAdminSurface extends StatefulWidget {
   final Future<void> Function() onContextsChanged;
   final Future<void> Function(String teamId) onTeamCreated;
   final VoidCallback onTeamRequestsChanged;
+
+  /// For Sportansvarig: each team's Säsongsplanering, read-only.
+  final ModuleServices? modules;
+  final CalendarServices? calendar;
 
   @override
   State<_ClubAdminSurface> createState() => _ClubAdminSurfaceState();
@@ -137,6 +146,50 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
     );
   }
 
+  /// Sportansvarig (club.teams.read): each team's Säsongsplanering,
+  /// read-only, from the club's context.
+  void _openTeamPlans(List<ClubHomeTeam> teams) {
+    final strings = AppStrings.of(context);
+    final club = widget.contextValue;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (pageContext) => Scaffold(
+          appBar: AppBar(
+            title: Text(strings.feature('Lagens säsongsplanering')),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            children: [
+              for (final team in teams)
+                ListTile(
+                  key: ValueKey('club-team-plan-${team.teamId}'),
+                  leading: const Icon(Icons.event_note_outlined),
+                  title: Text(team.name),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _TeamDevelopmentModule.open(
+                    pageContext,
+                    team: TeamZoneContext(
+                      id: club.id,
+                      clubId: club.clubId,
+                      clubName: club.clubName,
+                      rolePackage: club.rolePackage,
+                      capabilities: const {},
+                      teamId: team.teamId,
+                      teamName: team.name,
+                    ),
+                    services: widget.modules!.teamDevelopment,
+                    calendar: widget.calendar!,
+                    onNavigate: widget.onNavigate,
+                    insight: true,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   String _pending(AppStrings strings, int? count) => count == null
       ? strings.feature('Öppna kön')
       : count > 0
@@ -150,6 +203,7 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
     final title = strings.feature('Klubb');
     final admin = contextValue.can('club.admin');
     final board = contextValue.can('board.manage');
+    final teamsRead = contextValue.can('club.teams.read');
     if (!_canOpenClub(contextValue)) {
       return Scaffold(
         appBar: AppBar(title: Text(title)),
@@ -292,7 +346,7 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
               ),
             ],
           ),
-          if (admin || board)
+          if (admin || board || teamsRead)
             _ClubAdminTab(
               id: 'teams',
               label: strings.feature('Lag och uppdrag'),
@@ -300,6 +354,19 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                 (
                   title: strings.feature('Lag'),
                   tiles: [
+                    if (teamsRead &&
+                        home != null &&
+                        widget.modules != null &&
+                        widget.calendar != null)
+                      _ClubAdminTile(
+                        key: const ValueKey('club-admin-team-plans'),
+                        icon: Icons.event_note_outlined,
+                        title: strings.feature('Lagens säsongsplanering'),
+                        subtitle: strings.feature(
+                          'Läs varje lags plan. Aktiviteterna och närvaron öppnar du i kalendern.',
+                        ),
+                        onTap: () => _openTeamPlans(home.teams),
+                      ),
                     if (admin && home != null)
                       _ClubAdminTile(
                         key: const ValueKey('club-admin-teams'),
