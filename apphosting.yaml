@@ -1,0 +1,3 @@
+env:
+  - variable: TEAMZONEAPP_PRODUCTION_CACHE_INVALIDATION_SECRET
+    secret: teamzoneapp-production-cache-invalidation-secret
