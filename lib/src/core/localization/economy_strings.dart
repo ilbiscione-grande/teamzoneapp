@@ -17,6 +17,9 @@ class EconomyStrings {
   String get inactiveMessage => isSwedish
       ? 'Modulen måste aktiveras för klubben innan ekonomidata kan visas.'
       : 'The module must be activated for the club before economy data can be shown.';
+  String get packageEnded => isSwedish
+      ? 'Paketet Styrelse & ekonomi har gått ut. Allt kan läsas, men inget kan ändras.'
+      : 'The Board & economy package has ended. Everything can be read, but nothing can be changed.';
   String get newAccount => isSwedish ? 'Ny kassa' : 'New account';
   String get accountName => isSwedish ? 'Namn' : 'Name';
   String get newEntry => isSwedish ? 'Ny ekonomipost' : 'New economy entry';

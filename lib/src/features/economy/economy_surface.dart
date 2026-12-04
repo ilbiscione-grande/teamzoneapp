@@ -240,14 +240,15 @@ class _EconomySurfaceState extends State<_EconomySurface> {
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ),
-                  if (widget.contextValue.can('economy.manage'))
+                  if (data.writable &&
+                      widget.contextValue.can('economy.manage'))
                     FilledButton.icon(
                       onPressed: _busy ? null : _createAccount,
                       icon: const Icon(Icons.add),
                       label: Text(copy.newAccount),
                     ),
                   const SizedBox(width: 8),
-                  if (widget.contextValue.can('economy.post'))
+                  if (data.writable && widget.contextValue.can('economy.post'))
                     FilledButton.icon(
                       onPressed: _busy || data.accounts.isEmpty
                           ? null
@@ -258,12 +259,18 @@ class _EconomySurfaceState extends State<_EconomySurface> {
                 ],
               ),
               const SizedBox(height: 16),
+              if (!data.writable)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(copy.packageEnded),
+                ),
               if (data.accounts.isEmpty)
                 _StateCard(
                   icon: Icons.account_balance_wallet_outlined,
                   title: copy.noAccounts,
                   // Only those who may create one are asked to.
-                  message: widget.contextValue.can('economy.manage')
+                  message:
+                      data.writable && widget.contextValue.can('economy.manage')
                       ? copy.noAccountsMessage
                       : copy.noAccountsReadOnly,
                 ),
@@ -289,7 +296,8 @@ class _EconomySurfaceState extends State<_EconomySurface> {
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(copy.noEntries),
                 ),
-              for (final entry in data.entries) _entryTile(entry, copy),
+              for (final entry in data.entries)
+                _entryTile(entry, copy, writable: data.writable),
             ],
           ),
         );
@@ -297,7 +305,11 @@ class _EconomySurfaceState extends State<_EconomySurface> {
     );
   }
 
-  Widget _entryTile(EconomyEntry entry, EconomyStrings copy) => Card(
+  Widget _entryTile(
+    EconomyEntry entry,
+    EconomyStrings copy, {
+    required bool writable,
+  }) => Card(
     child: ListTile(
       leading: Icon(
         entry.direction == 'inflow' ? Icons.south_west : Icons.north_east,
@@ -322,6 +334,7 @@ class _EconomySurfaceState extends State<_EconomySurface> {
         children: [
           if (entry.state == 'pending' &&
               entry.riskLevel == 'high' &&
+              writable &&
               widget.contextValue.can('economy.approve'))
             IconButton(
               tooltip: entry.currentActorApproved
@@ -345,6 +358,7 @@ class _EconomySurfaceState extends State<_EconomySurface> {
               icon: const Icon(Icons.approval_outlined),
             ),
           if (entry.state == 'pending' &&
+              writable &&
               widget.contextValue.can('economy.post'))
             IconButton(
               tooltip: copy.post,
@@ -360,6 +374,7 @@ class _EconomySurfaceState extends State<_EconomySurface> {
             ),
           if (entry.state == 'posted' &&
               entry.reversalState == null &&
+              writable &&
               widget.contextValue.can('economy.reverse'))
             IconButton(
               tooltip: copy.reverse,

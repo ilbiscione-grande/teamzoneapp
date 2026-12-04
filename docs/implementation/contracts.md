@@ -8,6 +8,7 @@
 - `internal.board_economy_access(club)` ger `write`, `read_only` (efter att paketet gått ut) eller `none`. `internal.require_board_economy(club, edit)` stoppar med `package_missing` eller `package_read_only`.
 - `api.get_club_packages(club)` säger appen vad klubben har. Menyn visar *Mina resor*, *Reseersättningar* och *Kontrakt* bara när paketet finns. På Inställningar gäller samma sak för *Mina resor* och *Mina kontrakt* (`ClubPackages`, sparas i fem minuter).
 - Efter att paketet gått ut kan allt läsas, men inget ändras.
+- Sedan 2026-12-04 (beslutspaket 14, PRD-04, migration `20270514090000_economy_package_in_catalog.sql`) finns paketet i `core.module_catalog` (`scope = 'club'`, stängt, syns inte i lagets Arbetsytor). Även bokföringen (Ekonomi) och Hem-kortet läser nu `club_module_access`: efter avslut kan bokföringen läsas, ändringar stoppas med `package_read_only`, och sidan döljer knapparna. Test: `supabase/tests/economy_package.local.mjs`, `test/economy_package_test.dart`.
 
 ## Hur det fungerar
 

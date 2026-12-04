@@ -96,12 +96,21 @@ class EconomyApprover {
 }
 
 class EconomyOverview {
-  const EconomyOverview({required this.accounts, required this.entries});
+  const EconomyOverview({
+    required this.accounts,
+    required this.entries,
+    this.writable = true,
+  });
   final List<EconomyAccount> accounts;
   final List<EconomyEntry> entries;
+
+  /// False once the package Styrelse & ekonomi has ended: everything can be
+  /// read, nothing changed.
+  final bool writable;
   factory EconomyOverview.fromJson(
     Map<String, dynamic> value,
   ) => EconomyOverview(
+    writable: value['access'] != 'read_only',
     accounts: (value['accounts'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((item) => EconomyAccount.fromJson(Map<String, dynamic>.from(item)))

@@ -1,6 +1,6 @@
 # Översyn av behörigheterna – att göra
 
-**Status: planerad, inte påbörjad. Beslutad av produktägaren 2026-10-24 att göras vid ett senare tillfälle.**
+**Status: planerad, inte påbörjad. Beslutad av produktägaren 2026-10-24 att göras vid ett senare tillfälle.** Sedan 2026-12-04 avgör beslutspaket 14 (`docs/specification/source/29_packages_and_roles_decision.md`) roller, mallar och sidan Klubbens roller (punkt 1–3 och 6 nedan); inget av det är byggt ännu.
 
 Behörigheterna har vuxit fram område för område: ledarbehörigheter per lag (TEAM-10), publicering (PUB-02), styrelse och ekonomi via styrelseuppdrag, och nu klubbens behörigheter (`20261208090000_club_permissions.sql`). Varje del fungerar, men helheten behöver ses över innan release, så att det är begripligt för klubbarna vem som får göra vad och var det ändras.
 
