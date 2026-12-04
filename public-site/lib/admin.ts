@@ -51,11 +51,13 @@ export type AdminScope = {
 };
 
 const has = (context: AdminContext, capability: string) => (context.capabilities ?? []).includes(capability);
+/** Club admin: club.admin since 2026-12-04, club.memberships.manage before. */
+const isClubAdmin = (context: AdminContext) => has(context, "club.admin") || has(context, "club.memberships.manage");
 
 /** The clubs where the account could administer anything on the public pages. */
 export function candidateClubIds(contexts: AdminContext[]): string[] {
   return [...new Set(contexts
-    .filter(context => has(context, "publication.manage") || has(context, "team.roster.manage") || has(context, "club.memberships.manage"))
+    .filter(context => has(context, "publication.manage") || has(context, "team.roster.manage") || isClubAdmin(context))
     .map(context => context.club_id))];
 }
 
@@ -69,7 +71,7 @@ export function resolveAdminScope(clubSlug: string, contexts: AdminContext[], se
   const inClub = contexts.filter(context => context.club_id === clubId);
   if (!inClub.length) return null;
   const canManageClub = selfService.can_manage_club === true;
-  const canManageBrand = inClub.some(context => has(context, "club.memberships.manage"));
+  const canManageBrand = inClub.some(isClubAdmin);
   const manageableTeamIds = new Set(inClub
     .filter(context => context.team_id && (has(context, "publication.manage") || has(context, "team.roster.manage")))
     .map(context => context.team_id as string));

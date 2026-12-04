@@ -315,11 +315,7 @@ class _Identity implements IdentityServices {
       teamId: 'team',
       teamName: 'F2012',
       rolePackage: 'leader',
-      capabilities: {
-        'team.read',
-        'team.roster.view',
-        'club.memberships.manage',
-      },
+      capabilities: {'team.read', 'team.roster.view', 'club.admin'},
     ),
   ];
   @override

@@ -65,7 +65,7 @@ declare
   'hb_wing','hb_wing','hb_pivot'];
  leader_titles text[] := array['head_coach','assistant_coach','team_manager'];
  leader_templates text[] := array['head_coach','assistant_coach','team_manager'];
- club_capabilities text[] := array['club.memberships.manage','event.manage','event.attendance.correct_late',
+ club_capabilities text[] := array['club.admin','event.manage','event.attendance.correct_late',
   'development.manage','board.read'];
  team_number integer := 0;
 begin

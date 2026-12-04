@@ -212,7 +212,7 @@ void main() {
     ).readAsStringSync().toLowerCase();
     expect(sql, contains('create table core.team_profiles'));
     expect(sql, contains('internal.actor_has_club_access'));
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(sql, contains("'active_invitation_count',case when can_manage"));
     expect(sql, contains("'pending_application_count',case when can_manage"));
     expect(sql, contains("else 0 end"));
@@ -232,7 +232,7 @@ void main() {
     final sql = File(
       'supabase/migrations/20260901100421_team02_team_profile_edit.sql',
     ).readAsStringSync().toLowerCase();
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(sql, contains('expected_revision'));
     expect(sql, contains("'team.profile.update.v1'"));
     expect(sql, contains('pg_advisory_xact_lock'));
@@ -245,7 +245,7 @@ void main() {
       'supabase/migrations/20260901104226_team02_allow_team_leader_profile_edit.sql',
     ).readAsStringSync().toLowerCase();
     expect(sql, contains("'team.roster.manage'"));
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(sql, contains('team_row.id'));
     expect(sql, contains('revoke all on function'));
   });

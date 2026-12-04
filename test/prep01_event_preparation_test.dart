@@ -1916,7 +1916,7 @@ class _Identity implements IdentityServices {
         'team.read',
         'event.manage',
         'event.logistics',
-        'club.memberships.manage',
+        'club.admin',
       },
     ),
   ];

@@ -1132,7 +1132,7 @@ class _Identity implements IdentityServices {
         teamId: 'team',
         teamName: 'F2012',
         rolePackage: 'club_functionary',
-        capabilities: {'team.read', 'club.memberships.manage'},
+        capabilities: {'team.read', 'club.admin'},
       ),
   ]);
   @override

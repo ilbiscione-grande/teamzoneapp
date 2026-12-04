@@ -170,8 +170,8 @@ class _RosterSurfaceState extends State<_RosterSurface> {
       return;
     }
     final canManage = action == 'applications'
-        ? widget.contextValue.can('club.memberships.manage')
-        : widget.contextValue.can('club.memberships.manage') ||
+        ? widget.contextValue.can('club.admin')
+        : widget.contextValue.can('club.admin') ||
               widget.contextValue.can('team.roster.manage');
     if (!canManage) return;
     _openedInitialAction = true;
@@ -240,7 +240,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
   }
 
   Future<void> _showInvitations() async {
-    if (!widget.contextValue.can('club.memberships.manage') &&
+    if (!widget.contextValue.can('club.admin') &&
         !widget.contextValue.can('team.roster.manage')) {
       return;
     }
@@ -258,7 +258,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
   }
 
   Future<void> _showMembershipReviews() async {
-    if (!widget.contextValue.can('club.memberships.manage') &&
+    if (!widget.contextValue.can('club.admin') &&
         !widget.contextValue.can('team.roster.manage')) {
       return;
     }
@@ -413,7 +413,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
   }
 
   Widget _buildRoster(BuildContext context) {
-    final canManageClub = widget.contextValue.can('club.memberships.manage');
+    final canManageClub = widget.contextValue.can('club.admin');
     final canManage =
         canManageClub || widget.contextValue.can('team.roster.manage');
     final canView = widget.contextValue.can('team.roster.view') || canManage;
@@ -4509,7 +4509,7 @@ class _RosterPersonDetailsPageState extends State<_RosterPersonDetailsPage> {
     final strings = AppStrings.of(context);
     final contextValue = widget.contextValue;
     final canManage =
-        contextValue.can('club.memberships.manage') ||
+        contextValue.can('club.admin') ||
         contextValue.can('team.roster.manage');
     final canView = contextValue.can('team.roster.view') || canManage;
     const supportedRoles = {'player', 'leader', 'guardian', 'club_functionary'};
@@ -5245,7 +5245,7 @@ class _TeamOverviewSurfaceState extends State<_TeamOverviewSurface> {
       final value = snapshot.data!;
       final showAdmin =
           value.canManage &&
-          (widget.contextValue.can('club.memberships.manage') ||
+          (widget.contextValue.can('club.admin') ||
               widget.contextValue.can('team.roster.manage'));
       final hasRequests =
           value.activeInvitationCount > 0 || value.pendingApplicationCount > 0;
@@ -5352,7 +5352,7 @@ class _TeamOverviewSurfaceState extends State<_TeamOverviewSurface> {
                     contextValue.teamId != null &&
                     contextValue.rolePackage != 'guardian' &&
                     (contextValue.can('team.roster.view') ||
-                        contextValue.can('club.memberships.manage') ||
+                        contextValue.can('club.admin') ||
                         contextValue.can('team.roster.manage'));
                 return Material(
                   type: MaterialType.transparency,
@@ -6828,7 +6828,7 @@ class _MembershipReviewSheetState extends State<_MembershipReviewSheet> {
     // club without a team (2026-11-11). null: where they applied.
     final placer =
         widget.membership is ClubJoinServices &&
-            widget.contextValue.can('club.memberships.manage')
+            widget.contextValue.can('club.admin')
         ? widget.membership as ClubJoinServices
         : null;
     var teams = const <({String id, String name})>[];

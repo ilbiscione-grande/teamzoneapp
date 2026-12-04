@@ -247,9 +247,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 class _Chair implements IdentityServices {
-  const _Chair({
-    this.capabilities = const {'club.memberships.manage', 'board.manage'},
-  });
+  const _Chair({this.capabilities = const {'club.admin', 'board.manage'}});
   final Set<String> capabilities;
   @override
   SessionStatus get sessionStatus => SessionStatus.authenticated;

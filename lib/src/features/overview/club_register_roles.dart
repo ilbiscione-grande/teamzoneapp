@@ -3,7 +3,7 @@ part of '../../app/teamzone_app.dart';
 // Roller i personkortet (2026-11-11): the club admin gives and takes back a
 // person's roles from the member register - Styrelse eller funktionär and
 // Medlem i klubben for the whole club, leader and player in a team. Club
-// areas are still given under Klubbens behörigheter.
+// areas are still given under Klubbens roller.
 
 const _clubWideRoles = ['club_functionary', 'member'];
 const _teamRoles = ['leader', 'player'];
@@ -73,7 +73,7 @@ class _ClubRegisterRolesState extends State<_ClubRegisterRoles> {
           ClubRoleException(code: 'own_leader_role') =>
             'Du kan inte ta bort din egen ledarroll.',
           ClubRoleException(code: 'last_memberships_manager') =>
-            'Klubben måste ha minst en person med Medlemmar och lag.',
+            'Klubben måste ha minst en klubbadmin.',
           ClubRoleException(code: 'home_in_other_team') =>
             'Personen är redan spelare i ett annat lag.',
           ClubRoleException(code: 'captain_needs_player_role') =>
@@ -289,7 +289,7 @@ class _ClubRegisterRolesState extends State<_ClubRegisterRoles> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               strings.feature(
-                'Områden som Medlemmar och lag ger du under Klubbens behörigheter.',
+                'Klubbadmin och andra klubbuppdrag ger du under Klubbens roller.',
               ),
               style: theme.textTheme.bodySmall,
             ),

@@ -11,8 +11,7 @@ class SupportStrings {
 
   String get casesTab => isSwedish ? 'Ärenden' : 'Cases';
   String get clubsTab => isSwedish ? 'Klubbar' : 'Clubs';
-  String get casesQueueHeading =>
-      isSwedish ? 'Supportkö' : 'Support queue';
+  String get casesQueueHeading => isSwedish ? 'Supportkö' : 'Support queue';
   String get verificationsHeading =>
       isSwedish ? 'Klubbverifieringar' : 'Club verifications';
   String get retry => isSwedish ? 'Försök igen' : 'Try again';
@@ -71,8 +70,8 @@ class SupportStrings {
   };
   String get adminsHeading => isSwedish ? 'Klubbadmins' : 'Club admins';
   String get adminsExplained => isSwedish
-      ? 'De som har Medlemmar och lag. Bara de med konto och utan slutdatum räknas.'
-      : 'Those with Members and teams. Only those with an account and no end date count.';
+      ? 'De som är klubbadmin. Bara de med konto och utan slutdatum räknas.'
+      : 'The club admins. Only those with an account and no end date count.';
   String get boardHeading => isSwedish ? 'Styrelse' : 'Board';
   String get pendingHeading =>
       isSwedish ? 'Väntande styrelseändringar' : 'Pending board changes';
@@ -360,8 +359,8 @@ class SupportStrings {
   String get grantClubAdmin =>
       isSwedish ? 'Utse klubbadmin' : 'Appoint club admin';
   String get grantClubAdminBody => isSwedish
-      ? 'Personen får Medlemmar och lag över klubben, via en klubbroll. Bara personer i klubben med konto kan väljas.'
-      : 'The person gets Members and teams over the club, through a club role. Only people in the club with an account can be chosen.';
+      ? 'Personen blir klubbadmin, via en klubbroll. Bara personer i klubben med konto kan väljas.'
+      : 'The person becomes club admin, through a club role. Only people in the club with an account can be chosen.';
   String get grantClubAdminConfirm => isSwedish ? 'Utse' : 'Appoint';
   String get personLabel => isSwedish ? 'Person' : 'Person';
   String get choosePerson => isSwedish ? 'Välj en person.' : 'Choose a person.';
@@ -372,8 +371,8 @@ class SupportStrings {
   String get removeClubAdminTitle =>
       isSwedish ? 'Ta bort klubbadmin' : 'Remove club admin';
   String removeClubAdminBody(String name) => isSwedish
-      ? '$name förlorar Medlemmar och lag över klubben. Personens övriga roller finns kvar.'
-      : '$name loses Members and teams over the club. Their other roles stay.';
+      ? '$name är inte längre klubbadmin. Personens övriga roller finns kvar.'
+      : '$name is no longer club admin. Their other roles stay.';
   String get lastAdminWarning => isSwedish
       ? 'Klubben står då utan klubbadmin med konto. Det är ett nödundantag och loggas med din motivering.'
       : 'The club is then left without a club admin with an account. This is an emergency exception and is logged with your reason.';

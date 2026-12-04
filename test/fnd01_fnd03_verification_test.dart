@@ -653,7 +653,7 @@ class _LeaderVerificationIdentity implements IdentityServices {
       teamId: 'verification-team',
       teamName: 'Verifieringslaget',
       rolePackage: 'leader',
-      capabilities: {'team.read', 'event.manage', 'club.memberships.manage'},
+      capabilities: {'team.read', 'event.manage', 'club.admin'},
     ),
   ];
 

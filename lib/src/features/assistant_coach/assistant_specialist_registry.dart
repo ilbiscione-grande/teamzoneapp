@@ -123,7 +123,7 @@ abstract final class AssistantSpecialistRegistry {
         'core.membership_applications',
         'core.editorial_articles',
       ],
-      capabilities: ['club.memberships.manage', 'publication.manage'],
+      capabilities: ['club.admin', 'publication.manage'],
       targetRoles: ['club_functionary', 'leader'],
       presentationFields: ['context', 'source', 'fresh_until', 'explanation'],
       actions: ['navigate.club', 'navigate.publication'],

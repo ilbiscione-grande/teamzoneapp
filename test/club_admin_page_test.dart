@@ -567,7 +567,7 @@ class _AdminIdentity implements IdentityServices {
       clubId: 'club-a',
       clubName: 'Demoklubben IF',
       rolePackage: 'club_functionary',
-      capabilities: {'club.memberships.manage'},
+      capabilities: {'club.admin'},
     ),
   ];
   @override

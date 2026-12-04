@@ -46,7 +46,7 @@ void main() {
   testWidgets('a membership round with the family rule is created and issued', (
     tester,
   ) async {
-    final fees = await openFees(tester, {'club.memberships.manage'});
+    final fees = await openFees(tester, {'club.admin'});
     expect(find.text('Medlemsavgift 2026'), findsOneWidget);
     expect(find.text('3 obetalda\n600 kr av 1 900 kr'), findsOneWidget);
 
@@ -103,7 +103,7 @@ void main() {
   });
 
   testWidgets('families are split, merged and reset by hand', (tester) async {
-    final fees = await openFees(tester, {'club.memberships.manage'});
+    final fees = await openFees(tester, {'club.admin'});
     await tester.tap(find.byKey(const ValueKey('club-fees-families')));
     await tester.pumpAndSettle();
     expect(find.text('Alva, Bertil'), findsOneWidget);
@@ -208,7 +208,7 @@ void main() {
   });
 
   testWidgets('unpaid fees are reminded and how to pay is set', (tester) async {
-    final fees = await openFees(tester, {'club.memberships.manage'});
+    final fees = await openFees(tester, {'club.admin'});
     await tester.tap(find.byKey(const ValueKey('club-fee-round-r1')));
     await tester.pumpAndSettle();
     expect(
@@ -254,7 +254,7 @@ void main() {
   testWidgets('Mina avgifter shows what is owed and how to pay', (
     tester,
   ) async {
-    await openFees(tester, {'club.memberships.manage'});
+    await openFees(tester, {'club.admin'});
     GoRouter.of(
       tester.element(find.byKey(const ValueKey('club-fees'))),
     ).go(ProductRouteContract.fees);

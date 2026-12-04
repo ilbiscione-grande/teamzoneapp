@@ -5,7 +5,7 @@ bool _hasBoardCapability(TeamZoneContext value) => const [
   'board.read',
   'board.manage',
   'board.approve',
-  'club.memberships.manage',
+  'club.admin',
 ].any(value.can);
 
 class _BoardSurface extends StatefulWidget {

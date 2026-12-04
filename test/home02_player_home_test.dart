@@ -77,7 +77,7 @@ void main() {
       contains("null::uuid acting_as_person_id,'player'::text response_role"),
     );
     expect(surface, isNot(contains('respond_for_child')));
-    expect(surface, isNot(contains('club.memberships.manage')));
+    expect(surface, isNot(contains('club.admin')));
   });
 
   test('cached player data is marked stale and cannot submit old callups', () {

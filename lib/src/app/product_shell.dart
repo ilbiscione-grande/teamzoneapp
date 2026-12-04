@@ -1211,7 +1211,7 @@ class _ProductShellState extends State<_ProductShell> {
   }
 
   Future<int> _loadPendingTeamRequests() async {
-    if (!widget.contextValue.can('club.memberships.manage')) return 0;
+    if (!widget.contextValue.can('club.admin')) return 0;
     try {
       final requests = await widget.membership
           .listTeamCreationRequests(clubId: widget.contextValue.clubId)
@@ -1762,13 +1762,13 @@ Future<void> _showContextPicker({
           ],
           const Divider(height: 1),
           if (activeContext.rolePackage == 'leader' ||
-              activeContext.can('club.memberships.manage'))
+              activeContext.can('club.admin'))
             ListTile(
               leading: const Icon(Icons.add_circle_outline),
               title: Text(strings.feature('Skapa ytterligare lag')),
               subtitle: Text(
                 strings.feature(
-                  activeContext.can('club.memberships.manage')
+                  activeContext.can('club.admin')
                       ? 'Lägg till ett nytt lag i klubben.'
                       : 'Skicka en förfrågan till klubbens administratör.',
                 ),
@@ -1804,7 +1804,7 @@ Future<void> _showContextPicker({
               );
             },
           ),
-          if (activeContext.can('club.memberships.manage'))
+          if (activeContext.can('club.admin'))
             ListTile(
               leading: const Icon(Icons.approval_outlined),
               title: Text(strings.feature('Förfrågningar om nya lag')),
@@ -1829,7 +1829,7 @@ Future<void> _showContextPicker({
                 );
               },
             ),
-          if (activeContext.can('club.memberships.manage'))
+          if (activeContext.can('club.admin'))
             FutureBuilder<ClubVerificationStatus>(
               future: membership.getClubVerificationStatus(
                 clubId: activeContext.clubId,
@@ -1911,7 +1911,7 @@ Future<void> _createTeamFromContextPicker({
   var draftName = '';
   // Only those who may make leaders can make themselves one.
   final canChooseRole =
-      activeContext.can('club.memberships.manage') &&
+      activeContext.can('club.admin') &&
       activeContext.can('team.leaders.manage');
   var teamRole = '';
   final teamName = await showDialog<String>(
@@ -1961,7 +1961,7 @@ Future<void> _createTeamFromContextPicker({
   );
   if (teamName == null || !context.mounted) return;
   try {
-    if (activeContext.can('club.memberships.manage')) {
+    if (activeContext.can('club.admin')) {
       final teamId = await membership
           .createTeam(
             clubId: activeContext.clubId,
@@ -1986,7 +1986,7 @@ Future<void> _createTeamFromContextPicker({
         SnackBar(
           content: Text(
             strings.feature(
-              activeContext.can('club.memberships.manage')
+              activeContext.can('club.admin')
                   ? 'Laget har skapats.'
                   : 'Förfrågan är skickad till klubbens administratör.',
             ),
@@ -2338,12 +2338,10 @@ List<_QuickAction> _quickActionsFor(
 }) {
   final strings = AppStrings.of(context);
   final canManageRoster =
-      contextValue.can('club.memberships.manage') ||
-      contextValue.can('team.roster.manage');
+      contextValue.can('club.admin') || contextValue.can('team.roster.manage');
   final canManageEvents = contextValue.can('event.manage');
   final canAnnounce =
-      contextValue.rolePackage == 'leader' ||
-      contextValue.can('club.memberships.manage');
+      contextValue.rolePackage == 'leader' || contextValue.can('club.admin');
   return [
     // Calendar.
     if (canManageEvents) ...[
@@ -2381,7 +2379,7 @@ List<_QuickAction> _quickActionsFor(
         route: ProductRouteContract.teamIntake(),
       ),
     ],
-    if (contextValue.can('club.memberships.manage'))
+    if (contextValue.can('club.admin'))
       (
         icon: Icons.how_to_reg_outlined,
         label: strings.feature('Medlemsansökningar'),
@@ -2867,7 +2865,7 @@ String _contextRolesLabel(AppStrings strings, TeamZoneContext context) {
 String _contextPickerLabel(AppStrings strings, TeamZoneContext context) {
   if (context.teamId != null) return _contextRolesLabel(strings, context);
   final areas = [
-    if (context.can('club.memberships.manage')) 'Klubbadmin',
+    if (context.can('club.admin')) 'Klubbadmin',
     if (context.can('board.read')) 'Styrelse',
     if (context.can('economy.read')) 'Ekonomi',
     if (context.can('publication.manage')) 'Publicering',

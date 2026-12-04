@@ -6,13 +6,20 @@ part of '../../app/teamzone_app.dart';
 // and pages as before; nothing new is decided on the server. Permissions are
 // listed as they are and not widened (see permissions-review.md).
 
-/// Fees are handled by club admin and treasurer (club-members-and-fees.md);
-/// the treasurer's economy.manage counts only in the club's own context.
+/// The member register: club admin and Kansli/registeransvarig
+/// (club.register.manage, decision package 14, ROL-06).
+bool _canHandleRegister(TeamZoneContext context) =>
+    context.can('club.admin') || context.can('club.register.manage');
+
+/// Fees are handled by club admin, Kansli and treasurer
+/// (club-members-and-fees.md); the treasurer's economy.manage counts only in
+/// the club's own context.
 bool _canHandleClubFees(TeamZoneContext context) =>
-    context.can('club.memberships.manage') ||
+    _canHandleRegister(context) ||
     (context.teamId == null && context.can('economy.manage'));
 
-/// Klubb opens for the club administrator, the treasurer (the fees) and
+/// Klubb opens for the club administrator, Kansli and the treasurer (the
+/// register and the fees) and
 /// those who manage the board, the chair and secretary (Styrelse and
 /// Ledargrupper).
 bool _canOpenClub(TeamZoneContext context) =>
@@ -141,7 +148,7 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
     final strings = AppStrings.of(context);
     final contextValue = widget.contextValue;
     final title = strings.feature('Klubb');
-    final admin = contextValue.can('club.memberships.manage');
+    final admin = contextValue.can('club.admin');
     final board = contextValue.can('board.manage');
     if (!_canOpenClub(contextValue)) {
       return Scaffold(
@@ -223,7 +230,7 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                 title: null,
                 tiles: [
                   if (widget.membership case final ClubRegisterServices register
-                      when admin)
+                      when _canHandleRegister(contextValue))
                     _ClubAdminTile(
                       key: const ValueKey('club-admin-register'),
                       icon: Icons.contacts_outlined,
@@ -237,6 +244,7 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                             clubId: clubId,
                             clubName: clubName,
                             services: register,
+                            canManageRoles: admin,
                           ),
                         ),
                       ),
@@ -348,9 +356,9 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                       _ClubAdminTile(
                         key: const ValueKey('club-admin-permissions'),
                         icon: Icons.admin_panel_settings_outlined,
-                        title: strings.feature('Klubbens behörigheter'),
+                        title: strings.feature('Klubbens roller'),
                         subtitle: strings.feature(
-                          'Vem som sköter publicering, medlemmar, anslag och domare',
+                          'Klubbadmin, kansli, publicering, domare, trygghet och ekonomi',
                         ),
                         onTap: () => widget.onNavigate(
                           ProductRouteContract.clubPermissions,

@@ -408,7 +408,7 @@ class _ClubTeamsSurfaceState extends State<_ClubTeamsSurface> {
   /// From Home's cards: the membership applications or team requests.
   Future<void> _openAction() async {
     if (_openedAction || !mounted) return;
-    if (!widget.contextValue.can('club.memberships.manage')) return;
+    if (!widget.contextValue.can('club.admin')) return;
     final action = widget.initialAction;
     if (action == 'applications') {
       _openedAction = true;

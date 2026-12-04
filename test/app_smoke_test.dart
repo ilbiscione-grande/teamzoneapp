@@ -108,7 +108,7 @@ void main() {
                   'team.read',
                   'event.manage',
                   'publication.manage',
-                  'club.memberships.manage',
+                  'club.admin',
                 },
               ),
             ],

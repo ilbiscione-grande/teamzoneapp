@@ -30,7 +30,7 @@ class _Identity implements IdentityServices {
       clubId: 'club',
       clubName: 'IF Eksjö Fotboll',
       rolePackage: 'club_functionary',
-      capabilities: {'club.read', 'club.memberships.manage'},
+      capabilities: {'club.read', 'club.admin'},
     ),
   ];
   @override

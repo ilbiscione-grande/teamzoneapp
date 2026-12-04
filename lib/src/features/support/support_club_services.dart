@@ -51,7 +51,7 @@ class SupportClubSummary {
   final int peopleCount;
   final int accountCount;
 
-  /// Admins (Medlemmar och lag) who can sign in, with no end date.
+  /// Club admins (club.admin) who can sign in, with no end date.
   final int adminCount;
   final int boardMandateCount;
   final bool boardForming;
@@ -208,7 +208,7 @@ class SupportClubDetail {
   final bool hasAdminWithAccount;
   final bool boardForming;
 
-  /// Everyone holding Medlemmar och lag, also those who do not count
+  /// Everyone holding club.admin, also those who do not count
   /// (no account, or an end date).
   final List<SupportClubPerson> admins;
   final List<SupportClubPerson> board;

@@ -453,7 +453,7 @@ void main() {
     expect(sql, contains("'membership.application.request.v1'"));
     expect(sql, contains("'membership.application.decide.v1'"));
     expect(sql, contains('list_pending_membership_applications'));
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(
       sql,
       contains(
@@ -471,12 +471,12 @@ void main() {
     final reviewer = File(
       'lib/src/features/roster/roster_surface.dart',
     ).readAsStringSync();
-    expect(reviewer, contains("can('club.memberships.manage')"));
+    expect(reviewer, contains("can('club.admin')"));
     expect(reviewer, contains('listPendingReviews'));
     expect(reviewer, contains('.decide('));
     expect(reviewer, contains('.createTeam('));
     expect(reviewer, isNot(contains('controller.dispose();')));
-    // The applications deep link stays gated on club.memberships.manage.
+    // The applications deep link stays gated on club.admin.
     expect(reviewer, contains("action == 'applications'"));
     expect(reviewer, contains('onOpenApplications'));
     expect(reviewer, contains('_showMembershipReviews'));
@@ -494,7 +494,7 @@ void main() {
     expect(sql, contains("'organization.club.create.v1'"));
     expect(sql, contains('person_account_links'));
     expect(sql, contains("'club_functionary'"));
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(sql, contains("'context_id',assignment_id"));
     expect(sql, contains('create_team_in_club_for_actor'));
     expect(
@@ -631,7 +631,7 @@ void main() {
     expect(sql, contains("status='resolved'"));
     expect(sql, contains("verification_status='official'"));
     expect(sql, contains("'club_functionary'"));
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(sql, contains("'event.attendance.correct_late'"));
     expect(sql, contains("'support.protected_name.approve.v1'"));
     expect(

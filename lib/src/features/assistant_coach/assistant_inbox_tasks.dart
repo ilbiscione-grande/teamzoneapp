@@ -94,7 +94,7 @@ Future<List<AssistantTask>> loadAssistantIntakeTasks({
   if (loadIntake == null || !preferences.shows(kind)) return const [];
   bool manages(TeamZoneContext item) =>
       item.teamId != null &&
-      (item.can('team.roster.manage') || item.can('club.memberships.manage'));
+      (item.can('team.roster.manage') || item.can('club.admin'));
   final teams = [
     for (final item in contexts)
       if (manages(item) &&

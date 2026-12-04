@@ -100,7 +100,7 @@ void main() {
     final sql = File(
       'supabase/migrations/20260826190142_team04_roster_person_commands.sql',
     ).readAsStringSync().toLowerCase();
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(sql, contains('person.revision<>expected_revision'));
     expect(sql, contains("message='stale_revision'"));
     expect(sql, contains('update core.club_people set display_name'));
@@ -152,7 +152,7 @@ void main() {
     ).readAsStringSync().toLowerCase();
     expect(sql, contains("'team.roster.manage'"));
     expect(sql, contains("assignment.role_package = 'leader'"));
-    expect(sql, contains("required_capability = 'club.memberships.manage'"));
+    expect(sql, contains("required_capability = 'club.admin'"));
     expect(sql, contains('target_team_id is not null'));
     expect(sql, contains("grant_row.scope_type = 'team'"));
   });

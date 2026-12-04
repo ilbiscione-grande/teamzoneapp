@@ -394,7 +394,7 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
           content: Text(
             strings.feature(
               _isLastClubAdmin(error)
-                  ? 'Du är klubbens sista administratör. Ge någon annan Medlemmar och lag under Klubbens behörigheter innan du ber om att få kontot raderat.'
+                  ? 'Du är klubbens sista klubbadmin. Ge någon annan Klubbadmin under Klubbens roller innan du ber om att få kontot raderat.'
                   : 'Det kan redan finnas ett öppet ärende. Försök igen senare eller kontakta TeamZone.',
             ),
           ),
@@ -419,8 +419,7 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
   /// One entry per club the user administers.
   List<TeamZoneContext> get _adminClubs => {
     for (final item in widget.contexts)
-      if (item.capabilities.contains('club.memberships.manage'))
-        item.clubId: item,
+      if (item.capabilities.contains('club.admin')) item.clubId: item,
   }.values.toList(growable: false);
 
   Widget _buildClubTab(BuildContext context, AppStrings strings) => ListView(

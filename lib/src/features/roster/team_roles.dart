@@ -648,8 +648,7 @@ class _PersonRoleTileState extends State<_PersonRoleTile> {
     final isReferee = roles.contains('referee');
     final isAssigner = roles.contains('referee_assigner');
     final self = widget.person.isSelf;
-    final canChangeOwnLeader =
-        self && widget.contextValue.can('club.memberships.manage');
+    final canChangeOwnLeader = self && widget.contextValue.can('club.admin');
     final name = widget.person.displayName;
     final options = <(String, IconData, String?, String?, String)>[
       if (!isLeader)

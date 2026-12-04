@@ -44,7 +44,7 @@ void main() {
       teamId: 'leader-team',
       teamName: 'Ledarlaget',
       rolePackage: 'club_functionary',
-      capabilities: {'club.memberships.manage'},
+      capabilities: {'club.admin'},
     );
     const guardian = TeamZoneContext(
       id: 'guardian-context',
@@ -65,7 +65,7 @@ void main() {
     // The team role is primary; both roles are shown and both rights apply.
     expect(team.rolePackage, 'leader');
     expect(team.roles, ['club_functionary', 'leader']);
-    expect(team.capabilities, {'team.read', 'club.memberships.manage'});
+    expect(team.capabilities, {'team.read', 'club.admin'});
     expect(team.aliasIds, {'functionary-context'});
     // A stored choice of the merged-away assignment still selects the team.
     expect(selectValidContext(merged, 'functionary-context'), same(team));

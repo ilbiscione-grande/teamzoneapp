@@ -3,7 +3,7 @@ part of '../../app/teamzone_app.dart';
 // Klubbkod (2026-11-11): a code to apply to the club itself, as a member
 // without a team or as board/functionary. Like a team code, it sends an
 // application the club admin approves; offices and rights are still given
-// under Klubbens behörigheter.
+// under Klubbens roller.
 
 class _ClubCodesPage extends StatefulWidget {
   const _ClubCodesPage({required this.clubId, required this.services});
@@ -136,7 +136,7 @@ class _ClubCodesPageState extends State<_ClubCodesPage> {
             children: [
               Text(
                 strings.feature(
-                  'En klubbkod låter någon ansöka till klubben utan att välja lag: som medlem i klubben (stödmedlem, förälder, ideell) eller som styrelse eller funktionär. Ansökan godkänns av klubbadmin. Styrelseroll och behörigheter ger du sedan under Klubbens behörigheter.',
+                  'En klubbkod låter någon ansöka till klubben utan att välja lag: som medlem i klubben (stödmedlem, förälder, ideell) eller som styrelse eller funktionär. Ansökan godkänns av klubbadmin. Styrelseroll och behörigheter ger du sedan under Klubbens roller.',
                 ),
               ),
               const SizedBox(height: 16),

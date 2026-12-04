@@ -23,10 +23,15 @@ class _ClubRegisterPage extends StatefulWidget {
     required this.clubId,
     required this.clubName,
     required this.services,
+    this.canManageRoles = true,
   });
   final String clubId;
   final String clubName;
   final ClubRegisterServices services;
+
+  /// Club admin: adds people and gives roles. Kansli/registeransvarig
+  /// (club.register.manage) keeps the register and the fees only.
+  final bool canManageRoles;
 
   @override
   State<_ClubRegisterPage> createState() => _ClubRegisterPageState();
@@ -109,6 +114,7 @@ class _ClubRegisterPageState extends State<_ClubRegisterPage> {
         clubId: widget.clubId,
         person: person,
         services: widget.services,
+        canManageRoles: widget.canManageRoles,
       ),
     );
     if (changed == true && mounted) _reload();
@@ -118,19 +124,21 @@ class _ClubRegisterPageState extends State<_ClubRegisterPage> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        key: const ValueKey('club-register-add-person'),
-        onPressed: () async {
-          final added = await _openClubRegisterAddPerson(
-            context,
-            clubId: widget.clubId,
-            services: widget.services,
-          );
-          if (added && mounted) _reload();
-        },
-        icon: const Icon(Icons.person_add_alt),
-        label: Text(strings.feature('Lägg till person')),
-      ),
+      floatingActionButton: !widget.canManageRoles
+          ? null
+          : FloatingActionButton.extended(
+              key: const ValueKey('club-register-add-person'),
+              onPressed: () async {
+                final added = await _openClubRegisterAddPerson(
+                  context,
+                  clubId: widget.clubId,
+                  services: widget.services,
+                );
+                if (added && mounted) _reload();
+              },
+              icon: const Icon(Icons.person_add_alt),
+              label: Text(strings.feature('Lägg till person')),
+            ),
       appBar: AppBar(
         title: Text(strings.feature('Medlemsregister')),
         actions: [
@@ -338,10 +346,12 @@ class _ClubRegisterPersonSheet extends StatefulWidget {
     required this.clubId,
     required this.person,
     required this.services,
+    this.canManageRoles = true,
   });
   final String clubId;
   final ClubRegisterPerson person;
   final ClubRegisterServices services;
+  final bool canManageRoles;
 
   @override
   State<_ClubRegisterPersonSheet> createState() =>
@@ -523,13 +533,15 @@ class _ClubRegisterPersonSheetState extends State<_ClubRegisterPersonSheet> {
                 ],
               ),
             ],
-            const Divider(height: 24),
-            _ClubRegisterRoles(
-              clubId: widget.clubId,
-              person: person,
-              services: widget.services,
-              onChanged: () => Navigator.of(context).pop(true),
-            ),
+            if (widget.canManageRoles) ...[
+              const Divider(height: 24),
+              _ClubRegisterRoles(
+                clubId: widget.clubId,
+                person: person,
+                services: widget.services,
+                onChanged: () => Navigator.of(context).pop(true),
+              ),
+            ],
             const Divider(height: 24),
             SwitchListTile(
               key: const ValueKey('club-register-member'),

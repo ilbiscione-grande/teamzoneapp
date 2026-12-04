@@ -543,11 +543,11 @@ class _AppNavigationPanel extends StatelessWidget {
         hasBoardEconomy &&
         (contextValue.can('economy.approve') ||
             contextValue.can('economy.manage') ||
-            contextValue.can('club.memberships.manage'));
+            contextValue.can('club.admin'));
     // Kontrakt: club administrators and the board.
     final canContracts =
         hasBoardEconomy &&
-        (contextValue.can('club.memberships.manage') ||
+        (contextValue.can('club.admin') ||
             contextValue.can('board.read') ||
             contextValue.can('board.manage') ||
             contextValue.can('economy.manage'));

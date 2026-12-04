@@ -223,7 +223,7 @@ void main() {
       'supabase/migrations/20260824155142_team03_roster_details.sql',
     ).readAsStringSync().toLowerCase();
     expect(sql, contains("'team.roster.view'"));
-    expect(sql, contains("'club.memberships.manage'"));
+    expect(sql, contains("'club.admin'"));
     expect(sql, contains("'player','leader','guardian','club_functionary'"));
     expect(sql, contains("message='role_not_supported'"));
     expect(sql, contains("'management',case when can_manage"));
@@ -308,7 +308,7 @@ class _Identity implements IdentityServices {
       teamName: 'F2012',
       rolePackage: role,
       capabilities: canView
-          ? const {'team.read', 'team.roster.view', 'club.memberships.manage'}
+          ? const {'team.read', 'team.roster.view', 'club.admin'}
           : const {'team.read'},
     ),
   ];

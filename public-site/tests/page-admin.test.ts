@@ -20,11 +20,12 @@ test("only contexts that may administer something are looked up", () => {
     ctx({ club_id: "b", capabilities: ["team.roster.manage"] }),
     ctx({ club_id: "c", capabilities: ["publication.manage"] }),
     ctx({ club_id: "c", context_id: "c2", capabilities: ["club.memberships.manage"] }),
-  ]), ["b", "c"]);
+    ctx({ club_id: "d", capabilities: ["club.admin"] }),
+  ]), ["b", "c", "d"]);
 });
 
 test("a club publisher gets the newsroom, page settings, partners and every team", () => {
-  const scope = resolveAdminScope("ifk", [ctx({ capabilities: ["publication.manage", "club.memberships.manage"] })], service({ can_manage_club: true }));
+  const scope = resolveAdminScope("ifk", [ctx({ capabilities: ["publication.manage", "club.admin"] })], service({ can_manage_club: true }));
   assert.ok(scope);
   assert.equal(scope.canManageClub, true);
   assert.equal(scope.canPublishNews, true);

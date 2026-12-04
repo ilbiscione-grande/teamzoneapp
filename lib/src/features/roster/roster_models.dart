@@ -839,9 +839,10 @@ class IntakeSubmission {
       );
 }
 
-/// The club's areas given to its functionaries: publication, members and
-/// teams, announcements and referee assignment. [grantable] is what the
-/// viewer holds and can therefore give or take back.
+/// Klubbens roller (decision package 14, ROL-09): every club right given to
+/// the club's functionaries, and their board posts, whose rights follow the
+/// post. [grantable] is what the viewer may give or take back: a club admin
+/// gives the club rights, the economy rights only their holders.
 class ClubPermissions {
   const ClubPermissions({required this.grantable, required this.people});
   factory ClubPermissions.fromJson(Map<String, dynamic> json) =>
@@ -856,12 +857,32 @@ class ClubPermissions {
   final Set<String> grantable;
   final List<ClubPermissionPerson> people;
 
+  /// The same list as internal.club_permission_catalog on the server.
   static const areas = [
+    'club.admin',
+    'club.register.manage',
     'publication.manage',
-    'club.memberships.manage',
     'club.messaging.manage',
     'club.referees.manage',
+    'club.referees.pay',
+    'club.safeguarding.manage',
+    'message.moderate',
+    'club.billing.manage',
+    'economy.read',
+    'economy.post',
+    'economy.approve',
   ];
+}
+
+/// A running board post: its rights follow the post (styrelseregistret).
+class ClubBoardPost {
+  const ClubBoardPost({required this.office, required this.capabilities});
+  factory ClubBoardPost.fromJson(Map<String, dynamic> json) => ClubBoardPost(
+    office: json['office'] as String? ?? '',
+    capabilities: _strings(json['capabilities']).toSet(),
+  );
+  final String office;
+  final Set<String> capabilities;
 }
 
 class ClubPermissionPerson {
@@ -870,6 +891,7 @@ class ClubPermissionPerson {
     required this.name,
     required this.capabilities,
     this.isSelf = false,
+    this.board = const [],
   });
   factory ClubPermissionPerson.fromJson(Map<String, dynamic> json) =>
       ClubPermissionPerson(
@@ -877,8 +899,14 @@ class ClubPermissionPerson {
         name: json['name'] as String? ?? '',
         capabilities: _strings(json['capabilities']).toSet(),
         isSelf: json['is_self'] == true,
+        board: [
+          for (final row
+              in (json['board'] as List? ?? const []).whereType<Map>())
+            ClubBoardPost.fromJson(Map<String, dynamic>.from(row)),
+        ],
       );
   final String personId, name;
   final Set<String> capabilities;
+  final List<ClubBoardPost> board;
   final bool isSelf;
 }

@@ -251,7 +251,7 @@ class _InboxSurfaceState extends State<_InboxSurface>
       .firstOrNull;
 
   bool _handlesIntake(TeamZoneContext item) =>
-      item.can('club.memberships.manage') || item.can('team.roster.manage');
+      item.can('club.admin') || item.can('team.roster.manage');
 
   /// Counts sent details for the selected teams you may add people to. The
   /// server decides what each club's overview contains; a club that fails

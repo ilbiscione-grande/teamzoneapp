@@ -1704,11 +1704,7 @@ class _Identity implements IdentityServices {
       teamId: 'team',
       teamName: 'F2012',
       rolePackage: 'club_functionary',
-      capabilities: {
-        'team.read',
-        'team.roster.view',
-        'club.memberships.manage',
-      },
+      capabilities: {'team.read', 'team.roster.view', 'club.admin'},
     ),
   ];
   @override
@@ -1733,11 +1729,7 @@ class _TitledIdentity extends _Identity {
       rolePackage: 'leader',
       rolePackages: ['club_functionary', 'leader'],
       titles: ['head_coach'],
-      capabilities: {
-        'team.read',
-        'team.roster.view',
-        'club.memberships.manage',
-      },
+      capabilities: {'team.read', 'team.roster.view', 'club.admin'},
     ),
   ];
 }

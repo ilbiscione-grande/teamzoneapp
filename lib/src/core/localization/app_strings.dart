@@ -1169,7 +1169,7 @@ class AppStrings {
     'Ingen är kallad till nästa match än.':
         'No one has been called up for the next match yet.',
     'Inställd': 'Cancelled',
-    'Klubbens behörigheter': 'Club permissions',
+    'Klubbens roller': 'Club roles',
     // Klubb: the club administrator's page.
     'Att hantera': 'To handle',
     'Öppna kön': 'Open the queue',
@@ -1337,14 +1337,14 @@ class AppStrings {
     'Klubben, utan lag': 'The club, without a team',
     // Roles in the register's person card (2026-11-11).
     'Roller': 'Roles',
-    'Klubben måste ha minst en person med Medlemmar och lag.':
-        'The club must have at least one person with Members and teams.',
+    'Klubben måste ha minst en klubbadmin.':
+        'The club must have at least one club admin.',
     'Ta bort rollen': 'Remove the role',
     'Personen har ingen roll i klubben.': 'The person has no role in the club.',
     'Lägg till roll': 'Add a role',
     'Lagen kunde inte hämtas.': 'The teams could not be loaded.',
-    'Områden som Medlemmar och lag ger du under Klubbens behörigheter.':
-        'Areas such as Members and teams are given under Club permissions.',
+    'Klubbadmin och andra klubbuppdrag ger du under Klubbens roller.':
+        'Club admin and the other club roles are given under Club roles.',
     'Du kan inte ta bort din egen roll som funktionär.':
         'You cannot remove your own functionary role.',
     'Du kan inte ta bort din egen ledarroll.':
@@ -1371,8 +1371,8 @@ class AppStrings {
     'Koden kunde inte visas.': 'The code could not be shown.',
     'Den som får koden klistrar in den under "Har du fått en inbjudan?" eller Profil → Använd inbjudan eller lagkod. Du godkänner ansökan under Medlemsansökningar.':
         'Whoever gets the code pastes it under "Have you been invited?" or Profile → Use invitation or team code. You approve the application under Membership applications.',
-    'En klubbkod låter någon ansöka till klubben utan att välja lag: som medlem i klubben (stödmedlem, förälder, ideell) eller som styrelse eller funktionär. Ansökan godkänns av klubbadmin. Styrelseroll och behörigheter ger du sedan under Klubbens behörigheter.':
-        "A club code lets someone apply to the club without choosing a team: as a member of the club (supporting member, parent, volunteer) or as board or official. The club admin approves the application. You then give the board role and permissions under the club's permissions.",
+    'En klubbkod låter någon ansöka till klubben utan att välja lag: som medlem i klubben (stödmedlem, förälder, ideell) eller som styrelse eller funktionär. Ansökan godkänns av klubbadmin. Styrelseroll och behörigheter ger du sedan under Klubbens roller.':
+        "A club code lets someone apply to the club without choosing a team: as a member of the club (supporting member, parent, volunteer) or as board or official. The club admin approves the application. You then give the board role and permissions under Club roles.",
     'Ny kod': 'New code',
     'Aktiva koder': 'Active codes',
     'Inga aktiva klubbkoder.': 'No active club codes.',
@@ -1484,8 +1484,8 @@ class AppStrings {
         'The line-up has not been published yet.',
     'Uppställningen är sparad.': 'Line-up saved.',
     'Ut': 'Off',
-    'Vem som sköter publicering, medlemmar, anslag och domare':
-        'Who manages publishing, members, announcements and referees',
+    'Klubbadmin, kansli, publicering, domare, trygghet och ekonomi':
+        'Club admin, office, publishing, referees, safeguarding and economy',
     'Visa uppställningen för spelarna': 'Show the line-up to players',
     'Välj spelare': 'Choose players',
     'Ändras under Förberedelser i aktiviteten och följs upp efter matchen.':
@@ -2452,10 +2452,10 @@ class AppStrings {
     'Vårdnadshavare': 'Guardian',
     'Styrelse och funktionärer': 'Board and officials',
     'Medlemmar i klubben': 'Members of the club',
-    'Du är klubbens sista administratör. Ge någon annan Medlemmar och lag under Klubbens behörigheter innan du ber om att få kontot raderat.':
-        'You are the club\'s last administrator. Give someone else Members and teams under Club permissions before asking to have your account erased.',
-    'Klubben måste ha minst en administratör med Medlemmar och lag. Ge först någon annan Medlemmar och lag under Klubbens behörigheter.':
-        'The club must keep at least one administrator with Members and teams. First give someone else Members and teams under Club permissions.',
+    'Du är klubbens sista klubbadmin. Ge någon annan Klubbadmin under Klubbens roller innan du ber om att få kontot raderat.':
+        'You are the club\'s last club admin. Give someone else Club admin under Club roles before asking to have your account erased.',
+    'Klubben måste ha minst en klubbadmin. Ge först någon annan Klubbadmin under Klubbens roller.':
+        'The club must keep at least one club admin. First give someone else Club admin under Club roles.',
     'Radera kontot för gott?': 'Erase the account for good?',
     'Det här går inte att ångra. {name} kan inte logga in igen, och kontot kan inte återställas.':
         'This cannot be undone. {name} can no longer sign in, and the account cannot be restored.',
