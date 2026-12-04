@@ -1,0 +1,28 @@
+[
+  {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-02-005",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-02T10:44:32.018968827Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-02-005",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--53960-UrcqbDt8p44T-.zip"
+      }
+    }
+  },
+  {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-02-004",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-02T08:06:21.417073442Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-02-004",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--66164-o5eEKtRQjDz9-.zip"
+      }
+    }
+  }
+]

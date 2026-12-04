@@ -1,0 +1,36 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-015",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T19:22:35.998475501Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-015",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--64100-rYEkOO1QFgCC-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/resource-overview.tsx": "630c2d00ba14d40c8aff5f06fd9fa68a09462c2c97fd8df12a00ad05bb1bd64a",
+    "webtools/components/booking/workspace.css": "e08ddde70f07a78e1147c99da18823b94cd684e670f9e4c21db9e1e5c00fc708",
+    "webtools/lib/availability-overview.ts": "7a12506b61877c80a73edecfbf5b458d7da5cce4c05daa05e14586d8ffb9680e",
+    "webtools/tests/availability-overview.test.ts": "dcf19a7f66b86d315a3c1741a07c247e7dc62695b346b5fc9007ed85a73d0cdb"
+  },
+  "tests": {
+    "pass": 179,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "server availability for existing busy resources",
+    "search and resource type filter",
+    "free filter removes busy matches",
+    "free resource opens booking form with selected date and time",
+    "time edit invalidates previous results and booking buttons",
+    "mobile layout without horizontal overflow"
+  ],
+  "manualLimitation": "Missing or contradictory flags and multi-level resource hierarchy are covered by tests; no bookings saved.",
+  "businessDataChanged": false
+}

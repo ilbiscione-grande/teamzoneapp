@@ -1,0 +1,28 @@
+[
+  {
+    "check": "close-from-mine",
+    "focus": "Öppna bokning för D-plan",
+    "period": "7",
+    "search": "D-plan",
+    "status": "confirmed",
+    "view": "Mina bokningar"
+  },
+  {
+    "check": "escape-from-mine",
+    "focus": "Öppna bokning för D-plan",
+    "search": "D-plan",
+    "view": "Mina bokningar"
+  },
+  {
+    "check": "close-from-overview",
+    "focus": "Öppna bokning",
+    "view": "Översikt"
+  },
+  {
+    "check": "close-on-mobile",
+    "content": 375,
+    "search": "D-plan",
+    "view": "mine",
+    "width": 375
+  }
+]

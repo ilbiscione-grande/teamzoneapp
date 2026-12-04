@@ -1,0 +1,11 @@
+{
+  "verifiedAt": "2026-11-01T19:25:34.889Z",
+  "base": "https://teamzoneapp-webtools--teamzoneapp-b02a2.europe-west4.hosted.app",
+  "status": 200,
+  "environment": "audit",
+  "components": {
+    "bk-availability-overview": true,
+    "Hitta en ledig resurs": true,
+    "Rensa tillgänglighetsurval": true
+  }
+}

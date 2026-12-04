@@ -1,0 +1,11 @@
+{
+  "verifiedAt": "2026-11-01T17:43:13.688Z",
+  "base": "https://teamzoneapp-webtools--teamzoneapp-b02a2.europe-west4.hosted.app",
+  "status": 200,
+  "environment": "audit",
+  "components": {
+    "bk-agenda-booking": true,
+    "Bokningar i vald vecka": true,
+    "Rensa urval och sökning": true
+  }
+}

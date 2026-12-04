@@ -1,0 +1,99 @@
+{
+  "testDate": "2026-11-01",
+  "environment": "audit hgcshgunvooyudvrcpig",
+  "result": "booking acceptance passed with context header display finding",
+  "fixtureEvent": "f3a792c4-a89d-48db-b4f2-0be356b01325",
+  "createdThroughBrowser": {
+    "standaloneGroup": true,
+    "activityLink": true,
+    "mobileWidth": 390
+  },
+  "concurrentConflict": {
+    "insertedAfterPreview": true,
+    "entireSaveRejected": true,
+    "eventUnchanged": true,
+    "bothBookingsUnchanged": true
+  },
+  "savedMove": {
+    "activityLocalTime": "20:00–21:00",
+    "bookingsLocalTime": "19:30–21:15",
+    "leadMinutes": 30,
+    "tailMinutes": 15,
+    "verifiedInAppAndWebTools": true
+  },
+  "externalDisposition": {
+    "weeklyClosureDenied": true,
+    "dateExceptionDenied": true,
+    "outsidePeriodDenied": true
+  },
+  "permissions": {
+    "existingAdminAllowed": true,
+    "existingNonmemberDenied": true,
+    "rolesChanged": false
+  },
+  "beforeCleanup": [
+    {
+      "acceptance_before_cleanup": {
+        "callups": 0,
+        "activity": {
+          "state": "cancelled",
+          "ends_at": "2026-11-01T20:00:00+00:00",
+          "revision": 4,
+          "starts_at": "2026-11-01T19:00:00+00:00",
+          "callups_required": false
+        },
+        "bookings": [
+          {
+            "id": "c2ff6721-f807-4ef0-a5ea-8456395851ff",
+            "status": "cancelled",
+            "ends_at": "2026-11-01T20:15:00+00:00",
+            "group_id": null,
+            "revision": 2,
+            "starts_at": "2026-11-01T18:30:00+00:00",
+            "resource_id": "fca93265-4416-43aa-8c46-75357d1ea19a"
+          },
+          {
+            "id": "2c3899a8-0b07-423f-94b2-37fae8a4a59e",
+            "status": "cancelled",
+            "ends_at": "2026-11-01T20:15:00+00:00",
+            "group_id": "95c87fc4-31e8-45eb-a7e1-0de134d1b342",
+            "revision": 4,
+            "starts_at": "2026-11-01T18:30:00+00:00",
+            "resource_id": "c47be540-04a6-4a3b-b3f2-4e93d8c4a9cc"
+          },
+          {
+            "id": "fc2107df-55cd-4309-94d4-17a6552a91ac",
+            "status": "cancelled",
+            "ends_at": "2026-11-01T20:15:00+00:00",
+            "group_id": "95c87fc4-31e8-45eb-a7e1-0de134d1b342",
+            "revision": 4,
+            "starts_at": "2026-11-01T18:30:00+00:00",
+            "resource_id": "e571a682-19f0-4c4a-a1a7-c4a7b18ad47d"
+          }
+        ],
+        "notification_outbox": 0,
+        "booking_notifications": 0
+      }
+    }
+  ],
+  "afterCleanup": [
+    {
+      "verified_cleanup": {
+        "bookings": 8,
+        "resources": 11,
+        "activities": 256,
+        "test_dedup": 0,
+        "test_activity": 0,
+        "test_resources": 0,
+        "test_event_outbox": 0,
+        "test_event_history": 0,
+        "test_booking_history": 0
+      }
+    }
+  ],
+  "finding": {
+    "severity": "P2",
+    "description": "Activity header uses active club/team context rather than target activity when a cross-context deep link is opened.",
+    "changedCode": false
+  }
+}

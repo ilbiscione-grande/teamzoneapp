@@ -1,0 +1,34 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-012",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T18:54:41.615436520Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-012",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--67144-7nRxO19yJ4Rm-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/organization.tsx": "6e59c9b3381f795aafac49fdfe4e6d7ca733f45eacea0689809f992b66218542",
+    "webtools/components/booking/workspace.css": "3dcdc7e53c3a017e03c676e823c4a6b129402e369b48b10ee6b654aa18e6f10e",
+    "webtools/lib/booking-requests.ts": "90a5d43d586a3ba6dd6f9ddbfdbb1235e3fd10fd48e19f8eb92cb14f8fd50f74",
+    "webtools/tests/booking-requests.test.ts": "1b29a449f45623c1663f1042793476d71d9d2b6daab813a49f511916c5835944",
+    "webtools/components/booking/request-review.tsx": "97e4a6363cbbecaec113cbfebcc84c08c3e3f269c29b6fb103e83184c34a7bc8"
+  },
+  "tests": {
+    "pass": 170,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "live empty queue with counts, search, type filter and reset",
+    "mobile layout without horizontal overflow",
+    "same review component rendered locally with explicit group and series example data"
+  ],
+  "manualLimitation": "No real pending requests; approve and decline were not submitted. Preservation after a successful decision was checked in source, not exercised against live data.",
+  "businessDataChanged": false
+}

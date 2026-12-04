@@ -1,0 +1,11 @@
+{
+  "verifiedAt": "2026-11-01T19:08:31.995Z",
+  "base": "https://teamzoneapp-webtools--teamzoneapp-b02a2.europe-west4.hosted.app",
+  "status": 200,
+  "environment": "audit",
+  "components": {
+    "bk-resource-search": true,
+    "Hitta och hantera resurser": true,
+    "Rensa resursurval": true
+  }
+}

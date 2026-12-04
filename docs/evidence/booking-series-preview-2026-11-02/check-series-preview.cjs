@@ -1,0 +1,15 @@
+const fs=require('node:fs'),path=require('node:path'),{createRequire}=require('node:module'),assert=require('node:assert/strict');
+const base=path.join(__dirname,'audit-series-preview-deploy/webtools');const req=createRequire(path.join(base,'package.json')),swc=req('next/dist/build/swc');
+for(const ext of ['.ts','.tsx'])require.extensions[ext]=(module,file)=>module._compile(swc.transformSync(fs.readFileSync(file,'utf8'),{filename:file,jsc:{parser:{syntax:'typescript',tsx:ext==='.tsx'},transform:{react:{runtime:'automatic'}},target:'es2022'},module:{type:'commonjs'}}).code,file);
+const React=req('react'),{renderToStaticMarkup}=req('react-dom/server'),{SeriesPreview}=require(path.join(base,'components/booking/series-preview.tsx'));
+const time=(day,clash=false,outside_disposition=false)=>({starts_at:`2027-01-${String(day).padStart(2,'0')}T17:00:00Z`,ends_at:`2027-01-${String(day).padStart(2,'0')}T18:00:00Z`,clash,outside_disposition});
+const render=(times,asks=false)=>renderToStaticMarkup(React.createElement(SeriesPreview,{plan:{series_id:null,status:asks?'pending':'confirmed',created:0,times},resources:'Konstgräset · ¾ plan',asks}));
+const mixed=render([time(1),time(2,true),time(3,true,true)]);
+assert.ok(mixed.includes('1 av 3 tillfällen kan bokas'));
+assert.ok(mixed.includes('överlappande plandel är upptagen'));
+assert.ok(mixed.includes('bokningsbara tider eller dispositionsperiod'));
+assert.ok(mixed.includes('2027'));assert.ok(mixed.includes('Inget har bokats ännu'));
+const allBlocked=render([time(1,true),time(2,true,true)]);assert.ok(allBlocked.includes('Inga tillfällen kan bokas'));
+const allFree=render([time(1),time(2)],true);assert.ok(allFree.includes('2 av 2'));assert.ok(allFree.includes('för godkännande'));assert.ok(!allFree.includes('<details'));
+const long=render(Array.from({length:12},(_,i)=>time(i+1,true)));assert.equal((long.match(/<li>/g)||[]).length,12);
+console.log('PASS: free count, both conflict reasons, year boundary, all blocked, pending approval and more than eight skipped dates.');

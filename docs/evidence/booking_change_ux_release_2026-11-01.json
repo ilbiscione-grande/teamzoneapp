@@ -1,0 +1,16 @@
+{
+  "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-005",
+  "state": "SUCCEEDED",
+  "buildState": "READY",
+  "previousRollout": "build-2026-11-01-004",
+  "testsPassed": 158,
+  "manualCheck": "booking details, server preview, cancel/reset and mobile width",
+  "businessDataChanged": false,
+  "files": {
+    "webtools/components/booking/booking-editor.tsx": "105f7f1109e05babfc31c5105efb5aaf01ffe3848a6b63e4707d7826143bcc6e",
+    "webtools/components/booking/calendar.tsx": "454dfa1e7ce03d3b7b64102764ddb39ecc7569511cb57938bc8d7d94349154d0",
+    "webtools/components/booking/workspace.css": "adfde884f693db46b9ea49e44e71d62ec29187e26a6b987aa076ea63454ff69d",
+    "webtools/lib/booking-change.ts": "8133c6cf887b6d17ef53e53f879296487d2c517d97455b1ad7ecc7bc87a0f6d7",
+    "webtools/tests/booking-change.test.ts": "13e3ac07074835caeef04bf51893921b51459e567a465999444428d2a8253e61"
+  }
+}

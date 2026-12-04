@@ -1,0 +1,35 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-011",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T17:40:27.721512053Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-011",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--54428-TWadRXyzTg0c-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/calendar.tsx": "9028ddff9aa55fe8f13718009789df2035066de91c4fa74ff4c7d0512c43b86a",
+    "webtools/components/booking/workspace.css": "59bbe25feb41cbab680c382ce4e663d0742ab81b6299fd69685af08003eba5d0",
+    "webtools/lib/booking-agenda.ts": "1c2eeb9f5fc5daf4042e9ac1e0c1a02c91e16bcfca85a6922537f2f059267c02",
+    "webtools/tests/booking-agenda.test.ts": "aa6f593afb12adf1956a3693799af96bdfbcf908e96e7276772affc5a96bfba1"
+  },
+  "tests": {
+    "pass": 166,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "combined search by team and resource",
+    "resource group and pending filters",
+    "empty search results and clear selection",
+    "open existing booking and close without mutation",
+    "responsive list without horizontal overflow at 375 CSS px",
+    "correct ISO week label for 2-8 November 2026"
+  ],
+  "businessDataChanged": false
+}

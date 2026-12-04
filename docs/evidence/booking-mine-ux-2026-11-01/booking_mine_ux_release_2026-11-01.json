@@ -1,0 +1,36 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-014",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T19:13:41.715398273Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-014",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--54904-NZUyXBEpLfnb-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/organization.tsx": "20888ed171f544ecbc5ec731768b1cb8d9cb8d966d0e531063b7b7a3632c29cf",
+    "webtools/components/booking/workspace.css": "0e00ed36c7b26c9d2f4f44ee481dbceb4f1306a6acd4983c0486d75b1cb2bf94",
+    "webtools/lib/my-bookings.ts": "8f41480f7049c9e6a6df18f3137cf1d27d2f118753cd37a176e2aebaa56af49c",
+    "webtools/tests/my-bookings.test.ts": "f5586d4b4d92a41a53ce768e884ea22b3050316dd1d424e46c17fb85fae8450a"
+  },
+  "tests": {
+    "pass": 176,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "own bookings grouped by date with visible confirmed status",
+    "combined team and resource search",
+    "pending filter empty result and reset",
+    "7 day period",
+    "open booking shows correct resource, time, team and activity",
+    "mobile layout without horizontal overflow"
+  ],
+  "manualLimitation": "Manual checks use existing signed-in admin account. Other ownership, pending and ongoing data cases are covered by tests. No edit or cancellation submitted.",
+  "businessDataChanged": false
+}

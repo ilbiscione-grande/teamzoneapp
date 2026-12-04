@@ -1,0 +1,22 @@
+[
+  {
+    "check": "keyboard-refresh",
+    "busy": "false",
+    "focus": "Uppdatera bokningar",
+    "period": "7",
+    "search": "D-plan",
+    "status": "confirmed",
+    "view": "Mina bokningar"
+  },
+  {
+    "check": "mobile-refresh",
+    "busy": "false",
+    "content": 375,
+    "focus": "Uppdatera bokningar",
+    "period": "7",
+    "search": "D-plan",
+    "status": "confirmed",
+    "view": "mine",
+    "width": 375
+  }
+]

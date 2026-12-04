@@ -1,0 +1,11 @@
+const fs=require('node:fs'),path=require('node:path'),{createRequire}=require('node:module'),assert=require('node:assert/strict');
+const base=path.join(__dirname,'audit-series-review-deploy/webtools');const req=createRequire(path.join(base,'package.json')),swc=req('next/dist/build/swc');
+for(const ext of ['.ts','.tsx'])require.extensions[ext]=(module,file)=>module._compile(swc.transformSync(fs.readFileSync(file,'utf8'),{filename:file,jsc:{parser:{syntax:'typescript',tsx:ext==='.tsx'},transform:{react:{runtime:'automatic'}},target:'es2022'},module:{type:'commonjs'}}).code,file);
+const React=req('react'),{renderToStaticMarkup}=req('react-dom/server'),{SeriesOccurrenceList}=require(path.join(base,'components/booking/series-occurrence-list.tsx'));
+const times=Array.from({length:13},(_,i)=>({starts_at:`2027-01-${String(i+1).padStart(2,'0')}T18:00:00Z`,ends_at:`2027-01-${String(i+1).padStart(2,'0')}T19:30:00Z`,clash:i===0,outside_disposition:i===0,changed:i===1,original_starts_at:`2027-01-${String(i+1).padStart(2,'0')}T17:00:00Z`}));
+const render=(times,status='confirmed')=>renderToStaticMarkup(React.createElement(SeriesOccurrenceList,{plan:{series_id:null,status,created:0,times},resources:'Konstgräset · ¾-plan'}));
+const html=render(times);
+assert.equal((html.match(/<li /g)||[]).length,13);assert.ok(html.includes('Granska alla 13 tillfällen'));assert.ok(html.includes('Bokningsbara (12)'));assert.ok(html.includes('Hoppas över (1)'));assert.ok(html.includes('Egna val (1)'));
+assert.ok(html.includes('Eget val för detta datum'));assert.ok(html.includes('Ursprunglig starttid:'));assert.ok(html.includes('dispositionsperiod'));assert.ok(html.includes('Konstgräset · ¾-plan'));assert.ok(html.includes('2027'));assert.ok(html.includes('inget är bokat ännu'));
+assert.ok(render([times[1]],'pending').includes('Skickas för godkännande'));assert.ok(render([times[1]]).includes('Granska tillfället'));assert.equal(render([]),'');
+console.log('PASS: all 13 occurrences, counts and filters, exceptions, original start time, resource scope, pending status, year boundary and empty preview.');

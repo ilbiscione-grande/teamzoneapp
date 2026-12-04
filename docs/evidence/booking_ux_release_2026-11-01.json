@@ -1,0 +1,17 @@
+{
+  "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-002",
+  "state": "SUCCEEDED",
+  "buildState": "READY",
+  "previousRollout": "build-2026-10-31-012",
+  "testsPassed": 149,
+  "manualCheck": "read-only; no bookings created or changed",
+  "sourceFiles": {
+    "webtools/components/booking/organization.tsx": "042f8c90c422a0f3da8c17649e0ce5435835bd0715bda7b45fa1af54b1877603",
+    "webtools/components/booking/calendar.tsx": "53bf9fbaf83cfab4456041b6864259c01f824e4c9c492cb19195103830fecd32",
+    "webtools/components/booking/booking-form.tsx": "119ecd769847cae3850c02e148aebae7c48721c100472d1127bd978009fcd83e",
+    "webtools/components/booking/workspace-overview.tsx": "8b0e93639d37cd4e831c7d6f161d296a3521fe1ad16a4a4b9f79ed7ba800ca77",
+    "webtools/components/booking/workspace.css": "087373535ed61967ca4fb7efb2ed7063e3dd69a92ec85d5e20555dfa47c5afc8",
+    "webtools/lib/booking-workspace.ts": "bc77a98959e8fe284d7e47c422f64f7bafd68e690cdf6d1240e2ddca1560d15b",
+    "webtools/tests/booking-workspace.test.ts": "af1a3cc4b5d750d2294959f77800ea4abfda42da8a505049db652e02997c14c6"
+  }
+}

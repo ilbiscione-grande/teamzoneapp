@@ -1,0 +1,32 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-019",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T21:04:00.966928955Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-019",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--72184-Go5AZfULwoVP-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/organization.tsx": "8cbbc0af95b3194b358d2b86e84700275d47985395421d6ea1e55c90c36264d0"
+  },
+  "tests": {
+    "pass": 183,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "refresh button re-fetches existing bookings",
+    "search, status and period retained after refresh",
+    "keyboard focus stays on refresh button during and after loading",
+    "details close retains filtered list",
+    "mobile refresh preserves filters without horizontal overflow"
+  ],
+  "businessDataChanged": false,
+  "limitation": "No actual booking saved or cancelled; the parent refresh signal after mutations was verified by source review, while re-fetching was exercised through the manual refresh button."
+}

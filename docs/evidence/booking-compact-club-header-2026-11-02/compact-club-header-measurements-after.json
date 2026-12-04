@@ -1,0 +1,49 @@
+{
+  "desktop": {
+    "calendar": {
+      "bottom": 853.5500183105469,
+      "height": 536,
+      "top": 317.5500183105469
+    },
+    "header": {
+      "bottom": 127.1500015258789,
+      "height": 47.150001525878906,
+      "top": 80
+    },
+    "viewport": {
+      "height": 900,
+      "width": 1280
+    },
+    "workspace": {
+      "bottom": 883.9499969482422,
+      "height": 744.7999877929688,
+      "top": 139.15000915527344
+    }
+  },
+  "mobile": {
+    "bookingButtonHeight": 44,
+    "calendar": {
+      "bottom": 760.375,
+      "height": 229,
+      "top": 531.375
+    },
+    "header": {
+      "bottom": 153.20000457763672,
+      "height": 54,
+      "top": 99.20000457763672
+    },
+    "headerWidth": {
+      "client": 343,
+      "scroll": 343
+    },
+    "viewport": {
+      "height": 844,
+      "width": 390
+    },
+    "workspace": {
+      "bottom": 827.1750335693359,
+      "height": 661.9750366210938,
+      "top": 165.1999969482422
+    }
+  }
+}

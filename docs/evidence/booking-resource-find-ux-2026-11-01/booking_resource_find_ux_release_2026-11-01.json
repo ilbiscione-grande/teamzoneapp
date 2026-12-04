@@ -1,0 +1,35 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-013",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T19:05:03.929477603Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-013",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--70616-5uhbyNwPXC2x-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/admin.tsx": "d14f0c9c91fa196af2c36b7773a8bc8bb568addef1d9d1a172f7f710079fbbb4",
+    "webtools/components/booking/workspace.css": "d5511f81bfdc896120a76ce4015e224eded139a72b2d0bb136d71b250b5e0249",
+    "webtools/lib/resource-admin.ts": "fca23f9283fabc619d885d4d77d82f274419a62658e923d6017a48f9b5a2b58d",
+    "webtools/tests/resource-admin.test.ts": "04fe9cba9a584032c33b9b0fa01a4309a362dc3356813ba78dd1e117ec300872"
+  },
+  "tests": {
+    "pass": 173,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "live resource search and type/status filters",
+    "clear selection and empty result",
+    "resource conditions disclosure",
+    "edit and add-child forms opened and cancelled without saving",
+    "mobile layout without horizontal overflow"
+  ],
+  "manualLimitation": "The club has no nested resource family or inactive resource; multi-level hierarchy and inactive ancestor preservation were verified with test fixtures.",
+  "businessDataChanged": false
+}

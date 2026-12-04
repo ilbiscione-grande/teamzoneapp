@@ -1,0 +1,16 @@
+{
+  "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-003",
+  "state": "SUCCEEDED",
+  "buildState": "READY",
+  "previousRollout": "build-2026-11-01-002",
+  "testsPassed": 152,
+  "manualCheck": "resource selection, search, unsaved child form, mobile width",
+  "businessDataChanged": false,
+  "files": {
+    "webtools/components/booking/admin.tsx": "b46561d8c2993a30cb23a31220beeb2d3eda456e563a1945160d7893bea0d1be",
+    "webtools/components/booking/calendar.tsx": "c657174517e735c60587570758c09b43faf1feb6603fb8d10dd322a8642ebac6",
+    "webtools/components/booking/workspace.css": "659df1b3bf5d0e32d297731efbabddc3485429a12a7d14927a76dc6431377b02",
+    "webtools/lib/resource-families.ts": "fef796807731884fab21da82928651fff3b4e3b8d027c03ee754a692f03ce8f8",
+    "webtools/tests/resource-families.test.ts": "ccca0f671e2fc2d110c8cb9e676eaf72e294059f447e409ba8d971e1a2c33c31"
+  }
+}

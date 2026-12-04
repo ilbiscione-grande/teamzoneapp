@@ -1,0 +1,17 @@
+{
+  "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-006",
+  "state": "SUCCEEDED",
+  "buildState": "READY",
+  "latestVerifiedRollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-007",
+  "latestPreservesAllFiveFiles": true,
+  "testsPassed": 161,
+  "manualCheck": "occupied resource, server alternatives, resource replacement, preserved activity/team/time, result invalidation, mobile width",
+  "businessDataChanged": false,
+  "files": {
+    "webtools/components/booking/booking-form.tsx": "8ea531fdb6c98096b774ca8d0e87784e1e93473af1220838e5859b5ac94ca069",
+    "webtools/components/booking/workspace.css": "80b5be0b4136c7ff797c3bc4217cdc6ec11b6338d1765fe08e84c201b1577d54",
+    "webtools/components/booking/booking-alternatives.tsx": "a7993bc04bd6abd520c08e06a1b645bc03f43f5bd3bf9a4197492bf57beb810c",
+    "webtools/lib/booking-alternatives.ts": "641766533f83c592855cad5a64156ff257c1ced2e336fe58932b27d001793669",
+    "webtools/tests/booking-alternatives.test.ts": "647c4e08fcdede72bb228e80fde39c9365ff3b4d94f3136ce6ae666439991556"
+  }
+}

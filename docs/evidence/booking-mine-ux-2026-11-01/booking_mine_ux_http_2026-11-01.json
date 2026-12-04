@@ -1,0 +1,11 @@
+{
+  "verifiedAt": "2026-11-01T19:17:03.227Z",
+  "base": "https://teamzoneapp-webtools--teamzoneapp-b02a2.europe-west4.hosted.app",
+  "status": 200,
+  "environment": "audit",
+  "components": {
+    "bk-my-booking-day": true,
+    "Sök bland mina bokningar": true,
+    "Rensa bokningsurval": true
+  }
+}

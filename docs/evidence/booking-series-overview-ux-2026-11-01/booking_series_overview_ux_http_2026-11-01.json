@@ -1,0 +1,11 @@
+{
+  "verifiedAt": "2026-11-01T19:35:22.025Z",
+  "base": "https://teamzoneapp-webtools--teamzoneapp-b02a2.europe-west4.hosted.app",
+  "status": 200,
+  "environment": "audit",
+  "components": {
+    "bk-series-overview": true,
+    "Sök serie": true,
+    "Rensa serieurval": true
+  }
+}

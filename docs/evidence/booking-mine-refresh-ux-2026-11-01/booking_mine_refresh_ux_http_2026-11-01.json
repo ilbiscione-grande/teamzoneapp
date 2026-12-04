@@ -1,0 +1,10 @@
+{
+  "verifiedAt": "2026-11-01T21:07:20.663Z",
+  "base": "https://teamzoneapp-webtools--teamzoneapp-b02a2.europe-west4.hosted.app",
+  "status": 200,
+  "environment": "audit",
+  "components": {
+    "Uppdatera bokningar": true,
+    "Uppdaterar bokningar. Ditt urval ligger kvar.": true
+  }
+}

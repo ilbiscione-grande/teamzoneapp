@@ -1,0 +1,11 @@
+{
+  "verifiedAt": "2026-11-01T18:58:03.133Z",
+  "base": "https://teamzoneapp-webtools--teamzoneapp-b02a2.europe-west4.hosted.app",
+  "status": 200,
+  "environment": "audit",
+  "components": {
+    "bk-request-totals": true,
+    "Sök förfrågan": true,
+    "Rensa sökning och typ": true
+  }
+}

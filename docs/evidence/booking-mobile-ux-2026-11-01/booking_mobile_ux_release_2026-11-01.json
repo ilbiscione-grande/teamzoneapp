@@ -1,0 +1,34 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-009",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T17:14:34.297137121Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-009",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--67152-iZ8E3NWjRHTf-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/booking-form.tsx": "1e989d13b683fff77ff60aa384930c49f797b5c14b5262d18ec5c1593e274403",
+    "webtools/components/booking/calendar.tsx": "291fa480893b6d157b4533112a2408858e3037c664ab9029f2c653107f755f2e",
+    "webtools/components/booking/workspace.css": "c9353cfbda6170418d330f78c45e565b13f6db567d70fb7f10bad01dc0c692bd"
+  },
+  "tests": {
+    "pass": 162,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "single and multi resource selection preserved",
+    "collapsed note preserved in review",
+    "activity time and team preserved",
+    "details disclosure on edit and cancel",
+    "busy resource blocked and free alternative restores simple selector",
+    "no horizontal overflow at 375 CSS px"
+  ],
+  "businessDataChanged": false
+}

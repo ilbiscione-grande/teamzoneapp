@@ -1,0 +1,9 @@
+{
+  "publishedAt": "2026-11-01T00:22:30.592Z",
+  "url": "https://app.teamzoneapp.se",
+  "version": "projects/teamzoneapp-b02a2/sites/teamzoneapp-b02a2/versions/0dff077e35144a74",
+  "release": "projects/teamzoneapp-b02a2/sites/teamzoneapp-b02a2/channels/live/releases/1793492549301000",
+  "sha256": "2584d48584b99848e16e7259352b2363232129e047bef9f44b9163a122bf634f",
+  "rollbackChannel": "pre-event-identity-20261101",
+  "rollbackVersion": "projects/teamzoneapp-b02a2/sites/teamzoneapp-b02a2/versions/a0a172c044b17b1a"
+}

@@ -1,0 +1,34 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-016",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T19:31:49.108289760Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-016",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--73120-oDNMhUxYPL9z-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/series-plans.tsx": "ccd300f7616136d391cb13ab2998c3db1cdc42df4bff23641cdc9724bff5c085",
+    "webtools/components/booking/workspace.css": "fcc8c0c7acdf2507d426dad9cb386f08d357925b6c9e07749bcfa2485b5c889b",
+    "webtools/lib/series-overview.ts": "ed664d37ca4b2cce52152c0a46b734ead12ece86a0ea887853b1cd248ee0d378",
+    "webtools/tests/series-overview.test.ts": "be2f6e4d49f3c294e83a5e1923dc1d445832f3fc5c787a41ee4012823c92da15"
+  },
+  "tests": {
+    "pass": 183,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "live empty state with explanation of future plans",
+    "search, status selection and reset",
+    "refresh list",
+    "mobile layout without horizontal overflow"
+  ],
+  "manualLimitation": "The club has no saved series plans. Nonempty plan states and filtering are covered by tests; opening/closing management and its selection lock were reviewed in source, not exercised against a live saved plan. No plan created, modified, paused or resumed.",
+  "businessDataChanged": false
+}

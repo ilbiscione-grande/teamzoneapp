@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-31",
+  "environment": "audit",
+  "publishedApp": "https://teamzoneapp-b02a2--booking-safety-5hsymkm1.web.app",
+  "result": "passed",
+  "savedBeforeCleanup": {
+    "paused": true,
+    "callups": 0,
+    "blocked_slots": 0,
+    "cameras_added": 11,
+    "created_slots": 9,
+    "activities_moved": 12,
+    "cancelled_history": 13,
+    "active_reservations": 33,
+    "waiting_slots_moved": 7,
+    "booking_notifications": 0,
+    "manual_alternative_kept": 1,
+    "manual_cancelled_bus_kept": 1
+  },
+  "afterCleanup": {
+    "resources": 11,
+    "bookings": 8,
+    "activities": 256,
+    "future_plans": 0,
+    "future_slots": 0,
+    "test_activities": 0,
+    "test_resources": 0,
+    "test_root_outbox": 0
+  },
+  "permissionsChanged": false,
+  "codeChanged": false
+}

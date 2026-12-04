@@ -1,0 +1,33 @@
+{
+  "rollout": {
+    "rollout": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/rollouts/build-2026-11-01-017",
+    "state": "SUCCEEDED",
+    "createTime": "2026-11-01T19:41:14.384342926Z",
+    "build": "projects/teamzoneapp-b02a2/locations/europe-west4/backends/teamzoneapp-webtools/builds/build-2026-11-01-017",
+    "buildState": "READY",
+    "source": {
+      "archive": {
+        "rootDirectory": "/webtools",
+        "userStorageUri": "gs://firebaseapphosting-sources-322548184079-europe-west4/teamzoneapp-webtools--73072-1i9KauZ6GzZH-.zip"
+      }
+    }
+  },
+  "files": {
+    "webtools/components/booking/organization.tsx": "5dae4d9821bfbcfd8cad7b4127b07b3cd740dc6850c1abccc51ea32f9affacfa",
+    "webtools/components/booking/calendar.tsx": "38e6ac50d263b8b1e21d43e510bb2cb4552235934219e2e7fdc0c6b62eb4a5e6"
+  },
+  "tests": {
+    "pass": 183,
+    "fail": 0
+  },
+  "build": "passed",
+  "manualChecks": [
+    "filtered My Bookings remains selected behind details",
+    "close and Escape retain search, status and period",
+    "keyboard focus returns to source button",
+    "overview remains selected after closing details",
+    "mobile close retains original view and search"
+  ],
+  "businessDataChanged": false,
+  "limitation": "Saving a real change was not exercised; existing refresh behavior still resets child view state after a mutation."
+}
