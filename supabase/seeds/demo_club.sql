@@ -1,6 +1,8 @@
 -- Demoklubben IF: a demo and troubleshooting club.
 --
 -- Run once in the Supabase SQL editor (as postgres). It is not a migration.
+-- The administrator's address is not stored here. Put this line first:
+--     select set_config('demo.admin_email', 'admin@example.com', false);
 -- Creates six teams with 10–20 people each (players with positions, leaders
 -- with titles), guardians linked to youth players (one with children in two
 -- teams, one who is also a leader), and a board and office without team
@@ -17,7 +19,7 @@
 do $demo$
 declare
  -- Club administrator: an existing, confirmed TeamZone account.
- admin_email text := 'coach.emilson@gmail.com';
+ admin_email text := lower(nullif(current_setting('demo.admin_email', true), ''));
  admin_profile uuid;
  club uuid;
  since timestamptz := now() - interval '30 days';
@@ -67,6 +69,7 @@ declare
   'development.manage','board.read'];
  team_number integer := 0;
 begin
+ if admin_email is null then raise exception 'Set demo.admin_email first (see the top of this file)'; end if;
  select u.id into admin_profile from auth.users u
  where lower(u.email)=lower(admin_email) and u.email_confirmed_at is not null;
  if admin_profile is null or not exists(select 1 from core.profiles where id=admin_profile) then

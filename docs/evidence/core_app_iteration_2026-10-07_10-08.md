@@ -114,7 +114,7 @@ Described in [`event-kpis-followup.md`](../implementation/event-kpis-followup.md
 
 Seeds in `supabase/seeds/` create Demoklubben IF for demos and
 troubleshooting: teams, people, guardians and a board (`demo_club.sql`), demo
-logins `tre60grader+<roll>@gmail.com` (`demo_club_logins.sql`), activities
+logins `<brevlåda>+<roll>` (`demo_club_logins.sql`), activities
 with callups and attendance (`demo_club_events.sql`), conversations and
 announcements sent through the app's own messaging functions without
 notifications (`demo_club_messages.sql`), and results with real match facts

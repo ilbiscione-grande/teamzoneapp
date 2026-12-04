@@ -4,10 +4,18 @@
 --
 -- 1. Run demo_club.sql first.
 -- 2. Create the accounts yourself (sign up in the app, or Supabase dashboard
---    → Authentication → Add user, with "Auto confirm"). Gmail delivers
---    tre60grader+<roll>@gmail.com to tre60grader@gmail.com.
--- 3. Run this script in the SQL editor. It can be run again at any time:
---    missing accounts are skipped, linked accounts are left as they are.
+--    → Authentication → Add user, with "Auto confirm") as plus addresses of
+--    one mailbox: <mailbox>+tranare, +lagledare, +vardnadshavare, +styrelse
+--    and +spelare.
+-- 3. Run this script. It can be run again at any time: missing accounts are
+--    skipped, linked accounts are left as they are.
+--    The addresses are not in Git: give the mailbox at run time. In the SQL
+--    editor, put this line first and run both together:
+--      select set_config('demo.mailbox', 'name@example.com', false);
+--    With the CLI (bash, the values set in the shell only):
+--      { echo "select set_config('demo.mailbox', '$MAILBOX', false);"; cat supabase/seeds/demo_club_logins.sql; } > "$TMP/demo.sql"
+--      npx supabase db query --remote=<project> --yes -f "$TMP/demo.sql"
+--    name@example.com gives name+tranare@example.com and so on.
 --
 -- No passwords are stored or set here. Everything runs in one DO block,
 -- which is atomic on its own; no temporary objects are needed.
@@ -16,19 +24,21 @@
 do $logins$
 declare
  club uuid := (select id from core.clubs where slug='demoklubben-if');
+ mailbox text := lower(nullif(current_setting('demo.mailbox', true), ''));
  login record;
  account uuid;
  target uuid;
  functionary uuid;
 begin
  if club is null then raise exception 'Run demo_club.sql first: Demoklubben IF does not exist'; end if;
+ if mailbox is null or mailbox not like '%_@_%' then raise exception 'Set demo.mailbox first (see the top of this file)'; end if;
 
  for login in select * from (values
-  ('tre60grader+tranare@gmail.com','Huvudtränare i P2012'),
-  ('tre60grader+lagledare@gmail.com','Lagledare i P2012'),
-  ('tre60grader+vardnadshavare@gmail.com','Vårdnadshavare med barn i F2013 och P2015'),
-  ('tre60grader+styrelse@gmail.com','Ordförande i styrelsen'),
-  ('tre60grader+spelare@gmail.com','Målvakt i A-lag Herr')
+  (split_part(mailbox,'@',1)||'+tranare@'||split_part(mailbox,'@',2),'Huvudtränare i P2012'),
+  (split_part(mailbox,'@',1)||'+lagledare@'||split_part(mailbox,'@',2),'Lagledare i P2012'),
+  (split_part(mailbox,'@',1)||'+vardnadshavare@'||split_part(mailbox,'@',2),'Vårdnadshavare med barn i F2013 och P2015'),
+  (split_part(mailbox,'@',1)||'+styrelse@'||split_part(mailbox,'@',2),'Ordförande i styrelsen'),
+  (split_part(mailbox,'@',1)||'+spelare@'||split_part(mailbox,'@',2),'Målvakt i A-lag Herr')
  ) as l(email,role)
  loop
   select u.id into account from auth.users u

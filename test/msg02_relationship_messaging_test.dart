@@ -160,7 +160,7 @@ void main() {
   test('hosted leader application approval is exact and fails closed', () {
     expect(
       crossClubFixture,
-      contains("lower(account.email) = 'coach.emilson+tzexternal@gmail.com'"),
+      matches(RegExp(r"lower\(account\.email\) = '[a-z0-9.]+\+tzexternal@gmail\.com'")),
     );
     expect(crossClubFixture, contains("application.status = 'pending'"));
     expect(crossClubFixture, contains('matching_applications <> 1'));
@@ -188,11 +188,11 @@ void main() {
   test('hosted cross-club leaders are exact, verified and disjoint', () {
     expect(
       crossClubVerificationFixture,
-      contains("lower(account.email) = 'coach.emilson+tzleader@gmail.com'"),
+      matches(RegExp(r"lower\(account\.email\) = '[a-z0-9.]+\+tzleader@gmail\.com'")),
     );
     expect(
       crossClubVerificationFixture,
-      contains("lower(account.email) = 'coach.emilson+tzexternal@gmail.com'"),
+      matches(RegExp(r"lower\(account\.email\) = '[a-z0-9.]+\+tzexternal@gmail\.com'")),
     );
     expect(
       crossClubVerificationFixture,
@@ -267,7 +267,7 @@ void main() {
   test('direct thread title identifies the other participant', () {
     expect(
       counterpartyNameMigration,
-      contains("lower(account.email) = 'coach.emilson+tzleader@gmail.com'"),
+      matches(RegExp(r"lower\(account\.email\) = '[a-z0-9.]+\+tzleader@gmail\.com'")),
     );
     expect(counterpartyNameMigration, contains("'Thomas-ledare'"));
     expect(

@@ -45,7 +45,7 @@ development-plan foundation or explicit fail-closed API contracts.
 - Flutter analyze is clean, 35/35 tests pass, and the debug APK built and
   installed successfully on Xiaomi Mi9 (`7243fa4b`).
 - After explicit user approval, `development.manage` was granted only to the
-  active team-leader assignment for `coach.emilson@gmail.com`. A hosted
+  active team-leader assignment for `<brevlåda>`. A hosted
   transaction verified deterministic preview, create-plan/add-action replay,
   stale-revision rejection and denial for the ungranted Thomas account; all
   matrix test writes were rolled back.

@@ -1,10 +1,12 @@
 \set ON_ERROR_STOP on
+-- The test account's address is not stored here. Set the mailbox first,
+-- for example: PGOPTIONS="-c test.mailbox=name@example.com" psql -f <this file>
 begin;
 set local role postgres;
 
 select set_config(
   'test.actor_id',
-  (select id::text from auth.users where lower(email)='coach.emilson@gmail.com'),
+  (select id::text from auth.users where lower(email)=lower(current_setting('test.mailbox'))),
   true
 );
 

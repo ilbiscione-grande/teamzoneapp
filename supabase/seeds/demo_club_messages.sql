@@ -3,17 +3,27 @@
 --
 -- Run after demo_club.sql, demo_club_events.sql and demo_club_logins.sql
 -- (and migration 20261011090000, which lets players and guardians answer),
--- once, in the Supabase SQL editor. Everything runs in one atomic DO block
--- and stops if the demo club already has messages.
+-- once. Everything runs in one atomic DO block and stops if the demo club
+-- already has messages.
+--
+--   The addresses are not in Git: give the mailbox at run time. In the SQL
+--   editor, put these lines first and run everything together:
+--     select set_config('demo.mailbox', 'name@example.com', false);
+--     select set_config('demo.admin_email', 'admin@example.com', false);
+--   With the CLI (bash, the values set in the shell only):
+--     { echo "select set_config('demo.mailbox', '$MAILBOX', false);"; echo "select set_config('demo.admin_email', '$ADMIN', false);"; cat supabase/seeds/demo_club_messages.sql; } > "$TMP/demo.sql"
+--     npx supabase db query --remote=<project> --yes -f "$TMP/demo.sql"
+--   name@example.com gives name+tranare@example.com and so on.
+--   demo.admin_email is the club administrator's own account.
 --
 -- Only people with an account can take part in a conversation, so the
 -- conversations are between the linked demo logins:
---   coach    Hugo Olofsson   – huvudtränare P2012 (tre60grader+tranare)
---   manager  Alva Lundberg   – lagledare P2012 (tre60grader+lagledare)
---   guardian Milo Lindqvist  – vårdnadshavare F2013/P2015 (tre60grader+vardnadshavare)
---   chair    Benjamin Jonsson – ordförande (tre60grader+styrelse)
---   player   Hugo Lindgren   – målvakt A-lag Herr (tre60grader+spelare)
---   admin    Thomas Emilson  – klubbadministratör (coach.emilson)
+--   coach    Hugo Olofsson   – huvudtränare P2012 (+tranare)
+--   manager  Alva Lundberg   – lagledare P2012 (+lagledare)
+--   guardian Milo Lindqvist  – vårdnadshavare F2013/P2015 (+vardnadshavare)
+--   chair    Benjamin Jonsson – ordförande (+styrelse)
+--   player   Hugo Lindgren   – målvakt A-lag Herr (+spelare)
+--   admin    Thomas Emilson  – klubbadministratör (demo.admin_email)
 --
 -- Players and guardians may only start conversations with leaders but can
 -- answer anyone who writes to them, so their direct conversations are started
@@ -28,6 +38,8 @@
 do $messages$
 declare
  club uuid := (select id from core.clubs where slug='demoklubben-if');
+ mailbox text := lower(nullif(current_setting('demo.mailbox', true), ''));
+ admin_email text := lower(nullif(current_setting('demo.admin_email', true), ''));
  people jsonb := '{}'::jsonb;
  threads jsonb := '{}'::jsonb;
  who record;
@@ -43,18 +55,20 @@ declare
  sent_count integer := 0;
 begin
  if club is null then raise exception 'Run demo_club.sql first: Demoklubben IF does not exist'; end if;
+ if mailbox is null or mailbox not like '%_@_%' then raise exception 'Set demo.mailbox first (see the top of this file)'; end if;
+ if admin_email is null then raise exception 'Set demo.admin_email first (see the top of this file)'; end if;
  if exists(select 1 from core.messages m where m.club_id=club) then
   raise exception 'Demoklubben IF already has messages';
  end if;
 
  -- Demo logins → profile ids.
  for who in select * from (values
-  ('coach','tre60grader+tranare@gmail.com'),
-  ('manager','tre60grader+lagledare@gmail.com'),
-  ('guardian','tre60grader+vardnadshavare@gmail.com'),
-  ('chair','tre60grader+styrelse@gmail.com'),
-  ('player','tre60grader+spelare@gmail.com'),
-  ('admin','coach.emilson@gmail.com')
+  ('coach',split_part(mailbox,'@',1)||'+tranare@'||split_part(mailbox,'@',2)),
+  ('manager',split_part(mailbox,'@',1)||'+lagledare@'||split_part(mailbox,'@',2)),
+  ('guardian',split_part(mailbox,'@',1)||'+vardnadshavare@'||split_part(mailbox,'@',2)),
+  ('chair',split_part(mailbox,'@',1)||'+styrelse@'||split_part(mailbox,'@',2)),
+  ('player',split_part(mailbox,'@',1)||'+spelare@'||split_part(mailbox,'@',2)),
+  ('admin',admin_email)
  ) as w(role,email)
  loop
   select l.profile_id into actor from core.person_account_links l join auth.users u on u.id=l.profile_id
