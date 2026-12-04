@@ -551,7 +551,8 @@ class _ProductShellState extends State<_ProductShell> {
       ),
       GoRoute(
         path: ProductRouteContract.club,
-        builder: (_, _) => _ClubAdminSurface(
+        builder: (_, state) => _ClubAdminSurface(
+          initialAction: state.uri.queryParameters['action'],
           contextValue: widget.contextValue,
           contexts: widget.contexts,
           overview: widget.overview,

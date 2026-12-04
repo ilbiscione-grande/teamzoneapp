@@ -53,6 +53,7 @@ class _ClubAdminSurface extends StatefulWidget {
     required this.onTeamRequestsChanged,
     this.modules,
     this.calendar,
+    this.initialAction,
   });
   final TeamZoneContext contextValue;
   final List<TeamZoneContext> contexts;
@@ -68,6 +69,9 @@ class _ClubAdminSurface extends StatefulWidget {
   /// For Sportansvarig: each team's Säsongsplanering, read-only.
   final ModuleServices? modules;
   final CalendarServices? calendar;
+
+  /// 'support-actions' (from the notification) opens Supportens åtgärder.
+  final String? initialAction;
 
   @override
   State<_ClubAdminSurface> createState() => _ClubAdminSurfaceState();
@@ -97,6 +101,35 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
   void _reload() => setState(() {
     _home = _load();
   });
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialAction == 'support-actions') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openSupportActions();
+      });
+    }
+  }
+
+  /// Supportens åtgärder (decision package 14, ROL-10), for club admins.
+  void _openSupportActions() {
+    final services = widget.overview;
+    final club = _clubContextFor(widget.contextValue, widget.contexts);
+    if (services is! ClubSupportActionServices ||
+        club == null ||
+        !club.can('club.admin')) {
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ClubSupportActionsPage(
+          clubId: club.clubId,
+          services: services as ClubSupportActionServices,
+        ),
+      ),
+    );
+  }
 
   @override
   void didUpdateWidget(covariant _ClubAdminSurface oldWidget) {
@@ -430,6 +463,16 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                         onTap: () => widget.onNavigate(
                           ProductRouteContract.clubPermissions,
                         ),
+                      ),
+                    if (admin && widget.overview is ClubSupportActionServices)
+                      _ClubAdminTile(
+                        key: const ValueKey('club-admin-support-actions'),
+                        icon: Icons.support_agent,
+                        title: strings.feature('Supportens åtgärder'),
+                        subtitle: strings.feature(
+                          'Vad TeamZones support har gjort i klubben, och varför.',
+                        ),
+                        onTap: _openSupportActions,
                       ),
                     if (contextValue.can('club.referees.manage'))
                       _ClubAdminTile(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/support_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/support/support_admin_services.dart';
+import 'package:teamzone_app/src/features/support/support_approvals.dart';
 import 'package:teamzone_app/src/features/support/support_clubs_tab.dart'
     show supportDate;
 
@@ -25,12 +26,16 @@ class SupportAdminsTab extends StatefulWidget {
 
 class _SupportAdminsTabState extends State<SupportAdminsTab> {
   late Future<List<SupportAdmin>> _admins = _load();
+  Key _approvalsKey = UniqueKey();
   bool _saving = false;
 
   Future<List<SupportAdmin>> _load() =>
       widget.services.listSupportAdmins().timeout(const Duration(seconds: 15));
 
-  void _reload() => setState(() => _admins = _load());
+  void _reload() => setState(() {
+    _admins = _load();
+    _approvalsKey = UniqueKey();
+  });
 
   Future<({String email, String reason})?> _askAdd() {
     final strings = SupportStrings.of(context);
@@ -132,12 +137,12 @@ class _SupportAdminsTabState extends State<SupportAdminsTab> {
             (value?.trim().length ?? 0) < 5 ? strings.reasonTooShort : null,
       );
 
-  Future<void> _run(Future<void> Function() change, String done) async {
+  Future<void> _run(Future<String> Function() change) async {
     final strings = SupportStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     try {
-      await change();
+      final done = await change();
       messenger.showSnackBar(SnackBar(content: Text(done)));
       if (mounted) _reload();
     } catch (error) {
@@ -154,11 +159,13 @@ class _SupportAdminsTabState extends State<SupportAdminsTab> {
     final input = await _askAdd();
     if (input == null || !mounted) return;
     await _run(
-      () => widget.services.grantSupportAdmin(
-        email: input.email,
-        reason: input.reason,
-      ),
-      strings.added,
+      () async =>
+          await widget.services.grantSupportAdmin(
+            email: input.email,
+            reason: input.reason,
+          )
+          ? strings.adminRequested
+          : strings.added,
     );
   }
 
@@ -173,7 +180,8 @@ class _SupportAdminsTabState extends State<SupportAdminsTab> {
         reason: reason,
       );
       removed = true;
-    }, strings.removed);
+      return strings.removed;
+    });
     if (removed && admin.isSelf) widget.onSelfRemoved?.call();
   }
 
@@ -255,6 +263,12 @@ class _SupportAdminsTabState extends State<SupportAdminsTab> {
               ),
             ),
             const SizedBox(height: 12),
+            if (widget.services case final SupportApprovalServices approvals)
+              SupportApprovalsSection(
+                key: _approvalsKey,
+                services: approvals,
+                onDecided: _reload,
+              ),
             for (final admin in active) row(admin),
             if (earlier.isNotEmpty) ...[
               Padding(

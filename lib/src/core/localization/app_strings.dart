@@ -1171,6 +1171,20 @@ class AppStrings {
     'Inställd': 'Cancelled',
     'Klubbens roller': 'Club roles',
     'Lagens säsongsplanering': "The teams' season planning",
+    'Supportens åtgärder': "Support's actions",
+    'Vad TeamZones support har gjort i klubben, och varför.':
+        'What TeamZone support has done in the club, and why.',
+    'Supportens åtgärder kunde inte hämtas.':
+        "Support's actions could not be loaded.",
+    'Här ser du vad TeamZones support har gjort i klubben och varför. Klubbadmins får en notis varje gång.':
+        'What TeamZone support has done in the club and why. Club admins get a notification each time.',
+    'Supporten har inte ändrat något i klubben.':
+        'Support has not changed anything in the club.',
+    'Ny klubbadmin': 'New club admin',
+    'Klubbadmin borttagen': 'Club admin removed',
+    'Styrelseändring genomförd': 'Board change applied',
+    'Styrelseändring avbruten': 'Board change cancelled',
+    'Motivering': 'Reason',
     'Läs varje lags plan. Aktiviteterna och närvaron öppnar du i kalendern.':
         "Read each team's plan. Open the activities and attendance in the calendar.",
     // Klubb: the club administrator's page.

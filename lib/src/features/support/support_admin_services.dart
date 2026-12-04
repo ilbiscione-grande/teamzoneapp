@@ -4,7 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// page, part 4). Changes need a reason and are logged on the server.
 abstract interface class SupportAdminServices {
   Future<List<SupportAdmin>> listSupportAdmins();
-  Future<void> grantSupportAdmin({
+
+  /// True when the request waits for a second support administrator
+  /// (decision package 14, ROL-10).
+  Future<bool> grantSupportAdmin({
     required String email,
     required String reason,
   });
@@ -62,16 +65,19 @@ Future<List<SupportAdmin>> fetchSupportAdmins(SupabaseClient client) async {
       .toList(growable: false);
 }
 
-Future<void> sendGrantSupportAdmin(
+Future<bool> sendGrantSupportAdmin(
   SupabaseClient client,
   String email,
   String reason,
-) => client
-    .schema('api')
-    .rpc<Object?>(
-      'grant_support_admin',
-      params: {'target_email': email.trim(), 'reason': reason.trim()},
-    );
+) async {
+  final value = await client
+      .schema('api')
+      .rpc<Object?>(
+        'request_support_admin',
+        params: {'target_email': email.trim(), 'reason': reason.trim()},
+      );
+  return value is Map && value['state'] == 'requested';
+}
 
 Future<void> sendRevokeSupportAdmin(
   SupabaseClient client,
@@ -93,6 +99,7 @@ String? supportAdminRefusal(Object error) {
     'already_support_admin',
     'not_support_admin',
     'reason_required',
+    'already_requested',
   ]) {
     if (text.contains(code)) return code;
   }

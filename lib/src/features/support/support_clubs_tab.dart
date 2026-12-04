@@ -285,12 +285,16 @@ class _SupportClubDetailSheetState extends State<SupportClubDetailSheet> {
     );
     if (reason == null || !mounted) return;
     await _run(() async {
-      await actions.resolveBoardChange(
+      final requested = await actions.resolveBoardChange(
         changeId: change.id,
         apply: apply,
         reason: reason,
       );
-      return apply ? strings.changeApplied : strings.changeCancelled;
+      return requested
+          ? strings.changeRequested
+          : apply
+          ? strings.changeApplied
+          : strings.changeCancelled;
     });
   }
 

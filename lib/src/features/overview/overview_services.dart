@@ -1,6 +1,7 @@
 import 'package:teamzone_app/src/shared/async/booking_command.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:teamzone_app/src/features/overview/overview_models.dart';
+import 'package:teamzone_app/src/features/overview/club_support_actions.dart';
 import 'package:teamzone_app/src/features/messaging/messaging_models.dart';
 import 'package:teamzone_app/src/core/supabase/measured_rpc.dart';
 import '../assistant_coach/assistant_task_feedback.dart';
@@ -145,7 +146,8 @@ class SupabaseOverviewServices
         AssistantTaskPreferencesServices,
         AssistantTaskStateServices,
         AssistantTaskFeedbackServices,
-        AssistantTaskSupportServices {
+        AssistantTaskSupportServices,
+        ClubSupportActionServices {
   SupabaseOverviewServices(this._client);
   final SupabaseClient _client;
   MainSurfacesProjection? _cached;
@@ -484,6 +486,10 @@ class SupabaseOverviewServices
           : {booking.id: booking.revision},
     );
   }
+
+  @override
+  Future<List<ClubSupportAction>> listClubSupportActions(String clubId) =>
+      fetchClubSupportActions(_client, clubId);
 
   @override
   Future<ClubHome> loadClubHome(String contextId) async {

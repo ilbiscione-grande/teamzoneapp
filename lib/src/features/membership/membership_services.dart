@@ -6,6 +6,7 @@ import 'package:teamzone_app/src/features/membership/club_register.dart';
 import 'package:teamzone_app/src/features/membership/club_register_add.dart';
 import 'package:teamzone_app/src/features/membership/membership_models.dart';
 import 'package:teamzone_app/src/features/support/support_admin_services.dart';
+import 'package:teamzone_app/src/features/support/support_approvals.dart';
 import 'package:teamzone_app/src/features/support/support_club_actions.dart';
 import 'package:teamzone_app/src/features/support/support_club_services.dart';
 import 'package:teamzone_app/src/features/support/support_log_services.dart';
@@ -350,6 +351,7 @@ class SupabaseMembershipServices
         SupportClubServices,
         SupportUsageServices,
         SupportAdminServices,
+        SupportApprovalServices,
         SupportClubActionServices,
         SupportUsageDetailServices,
         SupportTacticsboardServices,
@@ -400,10 +402,20 @@ class SupabaseMembershipServices
   Future<List<SupportAdmin>> listSupportAdmins() => fetchSupportAdmins(_client);
 
   @override
-  Future<void> grantSupportAdmin({
+  Future<bool> grantSupportAdmin({
     required String email,
     required String reason,
   }) => sendGrantSupportAdmin(_client, email, reason);
+
+  @override
+  Future<List<SupportApproval>> listSupportApprovals() =>
+      fetchSupportApprovals(_client);
+
+  @override
+  Future<void> decideSupportApproval({
+    required String requestId,
+    required String decision,
+  }) => sendDecideSupportApproval(_client, requestId, decision);
 
   @override
   Future<void> revokeSupportAdmin({
@@ -426,7 +438,7 @@ class SupabaseMembershipServices
   }) => sendSupportRemoveClubAdmin(_client, clubId, personId, reason);
 
   @override
-  Future<void> resolveBoardChange({
+  Future<bool> resolveBoardChange({
     required String changeId,
     required bool apply,
     required String reason,

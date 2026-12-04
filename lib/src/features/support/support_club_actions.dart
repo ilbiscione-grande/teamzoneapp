@@ -20,7 +20,9 @@ abstract interface class SupportClubActionServices {
     required String reason,
   });
 
-  Future<void> resolveBoardChange({
+  /// Applying returns true: it waits for a second support administrator
+  /// (decision package 14, ROL-10). Cancelling is done at once.
+  Future<bool> resolveBoardChange({
     required String changeId,
     required bool apply,
     required String reason,
@@ -63,21 +65,24 @@ Future<bool> sendSupportRemoveClubAdmin(
   return value is Map && value['left_without_admin'] == true;
 }
 
-Future<void> sendSupportResolveBoardChange(
+Future<bool> sendSupportResolveBoardChange(
   SupabaseClient client,
   String changeId,
   bool apply,
   String reason,
-) => client
-    .schema('api')
-    .rpc<Object?>(
-      'support_resolve_board_change',
-      params: {
-        'target_change_id': changeId,
-        'decision': apply ? 'apply' : 'cancel',
-        'reason': reason.trim(),
-      },
-    );
+) async {
+  final value = await client
+      .schema('api')
+      .rpc<Object?>(
+        'support_resolve_board_change',
+        params: {
+          'target_change_id': changeId,
+          'decision': apply ? 'apply' : 'cancel',
+          'reason': reason.trim(),
+        },
+      );
+  return value is Map && value['state'] == 'requested';
+}
 
 /// The server's refusal codes, so the page can explain them.
 String? supportClubActionRefusal(Object error) {
@@ -91,6 +96,7 @@ String? supportClubActionRefusal(Object error) {
     'mandate_target_inactive',
     'mandate_overlap',
     'invalid_state',
+    'already_requested',
   ]) {
     if (text.contains(code)) return code;
   }

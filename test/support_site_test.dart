@@ -42,12 +42,13 @@ class _Admins implements SupportAdminServices {
   Future<List<SupportAdmin>> listSupportAdmins() async => rows;
 
   @override
-  Future<void> grantSupportAdmin({
+  Future<bool> grantSupportAdmin({
     required String email,
     required String reason,
   }) async {
     calls.add('grant $email: $reason');
     if (refuse != null) throw refuse!;
+    return false;
   }
 
   @override

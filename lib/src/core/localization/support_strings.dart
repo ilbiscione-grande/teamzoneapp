@@ -405,7 +405,55 @@ class SupportStrings {
       ? 'Åtgärder kräver motivering och loggas.'
       : 'Actions need a reason and are logged.';
 
+  // Two support administrators (decision package 14, ROL-10).
+  String get adminRequested => isSwedish
+      ? 'Förfrågan är skickad. En annan supportadministratör behöver godkänna den.'
+      : 'The request is sent. Another support administrator needs to approve it.';
+  String get changeRequested => isSwedish
+      ? 'Förfrågan är skickad. En annan supportadministratör behöver godkänna att ändringen verkställs.'
+      : 'The request is sent. Another support administrator needs to approve applying the change.';
+  String get approvalsTitle => isSwedish
+      ? 'Väntar på en andra supportadmin'
+      : 'Waiting for a second support admin';
+  String get approvalsIntro => isSwedish
+      ? 'En ny supportadministratör och en styrelseändring utan styrelsens godkännande kräver två supportadministratörer.'
+      : "A new support administrator and a board change without the board's approval need two support administrators.";
+  String get approvalsFailed => isSwedish
+      ? 'Förfrågningarna kunde inte hämtas.'
+      : 'The requests could not be loaded.';
+  String approvalNewAdmin(String name) => isSwedish
+      ? 'Ny supportadministratör: $name'
+      : 'New support administrator: $name';
+  String approvalAsked(String name, String date) =>
+      isSwedish ? 'Begärd av $name $date' : 'Asked by $name $date';
+  String get approve => isSwedish ? 'Godkänn' : 'Approve';
+  String get decline => isSwedish ? 'Avslå' : 'Decline';
+  String get withdraw => isSwedish ? 'Dra tillbaka' : 'Withdraw';
+  String approvalDecided(String decision) => switch (decision) {
+    'approve' => isSwedish ? 'Godkänt och genomfört.' : 'Approved and done.',
+    'decline' =>
+      isSwedish ? 'Förfrågan är avslagen.' : 'The request is declined.',
+    _ =>
+      isSwedish ? 'Förfrågan är tillbakadragen.' : 'The request is withdrawn.',
+  };
+
   String refusal(String? code) => switch (code) {
+    'already_requested' =>
+      isSwedish
+          ? 'Det finns redan en förfrågan som väntar på godkännande.'
+          : 'A request is already waiting for approval.',
+    'second_admin_required' =>
+      isSwedish
+          ? 'En annan supportadministratör måste godkänna din förfrågan.'
+          : 'Another support administrator must approve your request.',
+    'approval_not_pending' =>
+      isSwedish
+          ? 'Förfrågan väntar inte längre.'
+          : 'The request is no longer waiting.',
+    'not_requester' =>
+      isSwedish
+          ? 'Bara den som begärde kan dra tillbaka.'
+          : 'Only the one who asked can withdraw.',
     'last_support_admin' =>
       isSwedish
           ? 'Den sista supportadministratören kan inte tas bort. Lägg till en annan först.'

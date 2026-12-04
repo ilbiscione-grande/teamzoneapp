@@ -86,13 +86,14 @@ class _Services implements SupportClubServices, SupportClubActionServices {
   }
 
   @override
-  Future<void> resolveBoardChange({
+  Future<bool> resolveBoardChange({
     required String changeId,
     required bool apply,
     required String reason,
   }) async {
     calls.add('${apply ? 'apply' : 'cancel'} $changeId: $reason');
     if (refuse != null) throw refuse!;
+    return apply;
   }
 }
 
