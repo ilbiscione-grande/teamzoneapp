@@ -230,7 +230,7 @@ void main() {
     expect(sql, contains('from core.team_assignments target_assignment'));
     expect(sql, contains("target_assignment.state = 'active'"));
     expect(sql, contains("'team.roster.manage'"));
-    expect(sql, contains("'club.admin'"));
+    expect(sql, contains("'club.memberships.manage'"));
     expect(sql, contains('target_assignment.team_id'));
     expect(sql, contains("message = 'not_found'"));
   });
@@ -244,7 +244,7 @@ void main() {
       expect(sql, contains('vault.create_secret'));
       expect(sql, contains('vault.decrypted_secrets'));
       expect(sql, contains('roster.team_code.reveal.v1'));
-      expect(sql, contains("'club.admin'"));
+      expect(sql, contains("'club.memberships.manage'"));
       expect(sql, contains('revoke all on function'));
       expect(sql, contains('api.reveal_team_join_code'));
     },
@@ -268,7 +268,7 @@ void main() {
     expect(sql, contains('set_guardian_requirement_for_actor'));
     expect(sql, contains('child_assignment.team_id'));
     expect(sql, contains("child.safeguarding_required"));
-    expect(sql, contains("'club.admin'"));
+    expect(sql, contains("'club.memberships.manage'"));
     expect(sql, contains('roster.person.guardian_requirement.set.v1'));
   });
 }

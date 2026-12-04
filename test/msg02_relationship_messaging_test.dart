@@ -178,7 +178,9 @@ void main() {
     );
     expect(
       crossClubFixture,
-      contains("grant_row.capability in ('club.admin','team.roster.manage')"),
+      contains(
+        "grant_row.capability in ('club.memberships.manage','team.roster.manage')",
+      ),
     );
     expect(
       crossClubFixture,
