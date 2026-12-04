@@ -106,7 +106,12 @@ const _permissionTemplates = <String, Set<String>>{
     'match.live',
     'publication.manage',
   },
-  'specialist_coach': {'event.attendance.manage', 'training.plan'},
+  // Same lists as internal.leader_template_capabilities on the server.
+  'specialist_coach': {
+    'event.attendance.manage',
+    'training.plan',
+    'development.manage',
+  },
   'standard': {
     'team.roster.manage',
     'event.manage',
@@ -133,7 +138,9 @@ String _permissionTemplateLabel(AppStrings strings, String? template) =>
     ? strings.feature(template == null ? 'Ledare (standard)' : 'Anpassad')
     : strings.feature(_permissionTemplateLabels[template] ?? 'Anpassad');
 
-/// The template a title suggests; never applied without confirmation.
+/// The template a title points to. The server applies it when the titles
+/// change (ROL-02); the panel still suggests it where that did not happen
+/// (customised permissions, or set by someone without all the rights).
 String? _suggestedPermissionTemplate(TeamRole role) {
   for (final (title, template) in const [
     ('head_coach', 'head_coach'),

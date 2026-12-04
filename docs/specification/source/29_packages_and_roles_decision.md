@@ -216,7 +216,7 @@ Supportadministratör: att utse en ny supportadmin och att verkställa utan styr
 ## Ordning
 
 1. PRD-04 och teknisk följd B4.1–2 (liten, rättar BED-05-felet). **Klart 2026-12-04:** migration `20270514090000_economy_package_in_catalog.sql` på test och live, appens ekonomisida skrivskyddad efter avslut (inte driftsatt).
-2. ROL-02 och ROL-05 (små, tar bort de vanligaste "jag kan inte"-felen).
+2. ROL-02 och ROL-05 (små, tar bort de vanligaste "jag kan inte"-felen). **Klart 2026-12-04:** migration `20270515090000_title_template_and_match_report.sql` på test och live. När titlarna ändras får ledaren mallen titeln pekar på (ingen malltitel = standard), om behörigheterna inte är anpassade och den som ändrar själv har de rättigheter ändringen rör; annars föreslår panelen mallen som förut. Specialisttränarmallen fick `development.manage` (D2). Engångsrättning: ledare vars titel pekade på en mall som bara lägger till rättigheter fick den (2 huvudtränare på test, 2 på live); ändringar som tar bort rättigheter väntar till nästa titeländring. Matchrapporten publiceras med `match.live`. Test: `supabase/tests/title_template.local.mjs`. Appens texter ändrade, inte driftsatt.
 3. ROL-01 med flytt av lagbundna funktionärer.
 4. PRD-02 + ROL-04 (Spelarutveckling och känsliga uppgifter, byggs ihop).
 5. ROL-06, ROL-07, ROL-09 (sidan Klubbens roller).

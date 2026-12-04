@@ -510,8 +510,12 @@ class _TeamPersonDetailsEditorState extends State<_TeamPersonDetailsEditor> {
                 ),
                 const SizedBox(height: 4),
                 Text(
+                  // Since decision package 14 (ROL-02) a leader title gives
+                  // its permission template, unless they are customised.
                   strings.feature(
-                    'Gäller i detta lag och ändrar inte personens behörigheter.',
+                    _isLeader
+                        ? 'Gäller i detta lag. Titeln ger behörigheter enligt sin mall, om de inte är anpassade.'
+                        : 'Gäller i detta lag och ändrar inte personens behörigheter.',
                   ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

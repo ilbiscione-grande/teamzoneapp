@@ -3165,6 +3165,8 @@ class AppStrings {
     'Position': 'Position',
     'Gäller i detta lag och ändrar inte personens behörigheter.':
         'Applies to this team and doesn\'t change the person\'s permissions.',
+    'Gäller i detta lag. Titeln ger behörigheter enligt sin mall, om de inte är anpassade.':
+        'Applies to this team. The title gives permissions from its template, unless they are customised.',
     'Egen titel': 'Own title',
     'Egen position': 'Own position',
     'detaljerat': 'detailed',
