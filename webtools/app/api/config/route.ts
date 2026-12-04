@@ -1,5 +1,6 @@
 // The browser's account configuration, read at run time so one build serves
 // any environment. Only the publishable key is ever handed out.
+import { metaPixelId, metaTestMode } from "../../../lib/marketing/environment.ts";
 export const dynamic = "force-dynamic";
 
 /** "off" hides the link: production has no TeamZone app of its own yet. */
@@ -21,5 +22,7 @@ export function GET() {
     siteUrl: process.env.TEAMZONE_SITE_URL ?? "https://teamzoneapp.se",
     appUrl: teamzoneAppUrl(),
     tacticsboardOnly: process.env.WEBTOOLS_SCOPE === "tacticsboard",
+    metaPixelId: metaPixelId(process.env),
+    metaTestMode: metaTestMode(process.env),
   });
 }

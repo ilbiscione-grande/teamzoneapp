@@ -22,6 +22,7 @@ import {
   withCorrelation,
 } from "../_shared/observability.ts";
 import { withdraw, withdrawalStatus } from "./withdrawal.ts";
+import { readCheckoutValue, recordCheckoutEvent } from "./marketing.ts";
 
 const origins = allowedWebOrigins(
   Deno.env.get("TEAMZONE_EXTRA_WEB_ORIGINS"),
@@ -157,6 +158,8 @@ Deno.serve(async (request) => {
     if (claimError || !claimed?.provider_price_ref) {
       throw new Error("claim_failed");
     }
+    // For Meta's InitiateCheckout, read beside the session (marketing.ts).
+    const value = readCheckoutValue(stripe, claimed.provider_price_ref, claimed.provider_coupon_ref ?? null);
     const session = await stripe.checkout.sessions.create(
       checkoutSessionParams(
         claimed as ClaimedCheckout,
@@ -169,7 +172,14 @@ Deno.serve(async (request) => {
     );
     if (!session.url) throw new Error("no_session_url");
     await recordCriticalFlowOutcome(admin, flow, "succeeded", requestId);
-    return respond(json(200, { url: session.url }, headers));
+    const metaValue = await value;
+    const metaEventId = await recordCheckoutEvent(
+      admin, request, prepared.checkout_request_id, metaValue, origin, livemode,
+    );
+    // The pixel's half of InitiateCheckout gets the same id and value.
+    return respond(json(200, metaEventId && metaValue
+      ? { url: session.url, metaEventId, metaValue: metaValue.value, metaCurrency: metaValue.currency }
+      : { url: session.url }, headers));
   } catch (error) {
     await recordCriticalFlowOutcome(admin, flow, "failed", requestId);
     // Our own errors carry a short code; Stripe's are logged by type only.

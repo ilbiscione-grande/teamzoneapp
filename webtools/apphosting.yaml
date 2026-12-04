@@ -32,3 +32,18 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  # Meta Pixel (docs/implementation/meta-conversions.md): the test dataset
+  # "Teamzone Web - Test", never production's (Webtools refuses
+  # 1165728329270371 outside production). The id is public and read at build
+  # time for the CSP. Turned on at A7, off while the per-account event keys
+  # were fixed, and on again for the retest on the owner's yes (all 2026-11-29).
+  # The pixel always needs a test session of a listed test account (metaTestMode).
+  - variable: META_PIXEL_ID
+    value: "2734767356957604"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: META_TRACKING_ENABLED
+    value: "true"
+    availability:
+      - RUNTIME

@@ -5,6 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAccount } from "../account";
+import { ProductViewTracker } from "../marketing/marketing.tsx";
 
 export function TacticsProductPage({ children }: { children: React.ReactNode }) {
   const { session } = useAccount();
@@ -12,5 +13,5 @@ export function TacticsProductPage({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (session) router.replace("/tacticsboard");
   }, [session, router]);
-  return <>{children}</>;
+  return <><ProductViewTracker />{children}</>;
 }

@@ -2,6 +2,7 @@ import { Barlow_Condensed, Inter } from "next/font/google";
 import "./globals.css";
 import { AccountProvider } from "../components/account";
 import { LanguageProvider } from "../components/language";
+import { MarketingProvider } from "../components/marketing/marketing.tsx";
 import { Footer, Header } from "../components/shell";
 import { UsageTracker } from "../components/usage-tracker";
 import { englishOpen, serverLocale, serverT } from "../lib/i18n/server";
@@ -26,12 +27,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <LanguageProvider locale={locale} switchable={englishOpen()}>
           <AccountProvider>
-            <UsageTracker />
-            <div className="wt-shell">
-              <Header />
-              <main className="wt-main">{children}</main>
-              <Footer />
-            </div>
+            <MarketingProvider>
+              <UsageTracker />
+              <div className="wt-shell">
+                <Header />
+                <main className="wt-main">{children}</main>
+                <Footer />
+              </div>
+            </MarketingProvider>
           </AccountProvider>
         </LanguageProvider>
       </body>

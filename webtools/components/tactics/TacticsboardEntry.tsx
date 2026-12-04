@@ -7,6 +7,7 @@
 // before that, and sees "Laddar…" instead of the product page flashing by.
 import { useAccount } from "../account";
 import { useT } from "../language";
+import { ProductViewTracker } from "../marketing/marketing.tsx";
 
 const remembersSignIn = `try{if(localStorage.getItem("teamzone-webtools"))document.documentElement.dataset.tbSignedIn="1"}catch(e){}`;
 
@@ -18,6 +19,7 @@ export function TacticsboardEntry({ product, children }: { product: React.ReactN
     <div className="tb-entry" data-pending={!ready}>
       {!ready && <script dangerouslySetInnerHTML={{ __html: remembersSignIn }} />}
       <p className="wt-wrap wt-section wt-status tb-entry-wait">{t("Laddar…")}</p>
+      <ProductViewTracker />
       {product}
     </div>
   );

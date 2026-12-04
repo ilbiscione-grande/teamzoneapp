@@ -44,6 +44,7 @@ export const account: Record<string, string> = {
   "Logga in eller skapa konto": "Sign in or create an account",
   "Skapa ett konto": "Create an account",
   "Din e-postadress är bekräftad. Logga in för att fortsätta.": "Your email address is confirmed. Sign in to continue.",
+  "Bekräftelselänken gick inte att använda. Den kan ha gått ut eller redan använts. Har du bekräftat adressen tidigare loggar du in här. Annars skapar du kontot igen med samma e-postadress, så får du en ny länk.": "The confirmation link could not be used. It may have expired or already been used. If you have confirmed your address before, sign in here. Otherwise, create the account again with the same email address and you will get a new link.",
   "Vi har skickat ett mejl till {value}. Klicka på länken i mejlet för att bekräfta adressen, så kommer du tillbaka hit.": "We have sent an email to {value}. Click the link in it to confirm your address, and you will come back here.",
   "E-post": "Email",
   "Lösenord": "Password",

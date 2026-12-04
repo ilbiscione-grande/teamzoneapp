@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useAccount } from "./account";
 import { LanguageSwitch, useT } from "./language";
 import { NotificationBell } from "./notifications";
+import { CookieSettingsLink } from "./marketing/consent-banner.tsx";
+import { useMarketing } from "./marketing/marketing.tsx";
 import { supportEmail } from "../lib/support";
 
 export function Header() {
@@ -44,6 +46,7 @@ export function Header() {
 
 export function Footer() {
   const { links } = useAccount();
+  const marketing = useMarketing();
   const t = useT();
   return (
     <footer className="wt-footer">
@@ -54,6 +57,7 @@ export function Footer() {
           {links.appUrl && <li><a href={links.appUrl}>{t("TeamZone-appen")}</a></li>}
           <li><a href={`${links.siteUrl}/integritet`}>{t("Integritetspolicy")}</a></li>
           <li><a href={`${links.siteUrl}/villkor`}>{t("Användarvillkor")}</a></li>
+          {marketing.enabled && <li><CookieSettingsLink onOpen={marketing.openSettings} /></li>}
           <li><a href={`mailto:${supportEmail}`}>{t("Support")}</a></li>
           <li><LanguageSwitch /></li>
         </ul>

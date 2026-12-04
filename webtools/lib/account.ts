@@ -107,3 +107,15 @@ export function accountDeletionErrorText(code: string): string {
   if (code === "not_signed_in") return "Logga in igen och försök på nytt.";
   return "Kontot går inte att avsluta just nu. Försök igen om en stund.";
 }
+
+/**
+ * Whether the mail's link came back with an error: an expired or used link
+ * sends the person here with error_code in the query (PKCE) or the fragment.
+ * Then "konto=bekraftat" in the same address does not mean confirmed.
+ */
+export function linkFailed(search: string, hash: string): boolean {
+  return [search, hash].some(part => {
+    const params = new URLSearchParams(part.replace(/^[?#]/, ""));
+    return params.has("error_code") || params.has("error");
+  });
+}

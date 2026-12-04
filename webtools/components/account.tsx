@@ -6,7 +6,9 @@ import type { Connection, LegalStatus } from "../lib/account";
 import { requiresAcceptance } from "../lib/account";
 import { useLanguage } from "./language";
 
-type Links = { siteUrl: string; appUrl: string | null; tacticsboardOnly: boolean };
+/** metaPixelId: set only while Meta tracking is turned on (docs/implementation/meta-conversions.md). */
+/** metaTestMode: outside production the pixel needs a test session (lib/marketing/test-session.ts). */
+type Links = { siteUrl: string; appUrl: string | null; tacticsboardOnly: boolean; metaPixelId: string | null; metaTestMode: boolean };
 
 type Account = {
   /** The signed-in Supabase client for the apps' own API calls. */
@@ -31,7 +33,7 @@ type Account = {
   updatePassword: (password: string) => Promise<string | null>;
 };
 
-const defaultLinks: Links = { siteUrl: "https://teamzoneapp.se", appUrl: null, tacticsboardOnly: true };
+const defaultLinks: Links = { siteUrl: "https://teamzoneapp.se", appUrl: null, tacticsboardOnly: true, metaPixelId: null, metaTestMode: true };
 const Context = createContext<Account | null>(null);
 
 export function AccountProvider({ children }: { children: React.ReactNode }) {
@@ -53,7 +55,10 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       const config = await response.json().catch(() => ({ available: false }));
       if (disposed) return;
       if (!config.available) { setReady(true); return; }
-      setLinks({ siteUrl: config.siteUrl, appUrl: config.appUrl, tacticsboardOnly: config.tacticsboardOnly === true });
+      setLinks({ siteUrl: config.siteUrl, appUrl: config.appUrl, tacticsboardOnly: config.tacticsboardOnly === true,
+        metaPixelId: typeof config.metaPixelId === "string" && /^\d{5,20}$/.test(config.metaPixelId) ? config.metaPixelId : null,
+        // Missing counts as test mode: the restriction fails closed.
+        metaTestMode: config.metaTestMode !== false });
       const authClient = createClient(config.url, config.publishableKey, {
         // Its own storage key: the session is Webtools' own sign-in.
         auth: { storageKey: "teamzone-webtools", detectSessionInUrl: true, flowType: "pkce" },
@@ -114,7 +119,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     const { error: signUpError } = await client.auth.signUp({
       email: email.trim(),
       password,
-      options: { emailRedirectTo: `${window.location.origin}/logga-in?konto=bekraftat`, data: { locale } },
+      // signup_app: a Webtools (Tacticsboard) sign-up, the only kind reported to Meta.
+      options: { emailRedirectTo: `${window.location.origin}/logga-in?konto=bekraftat`, data: { locale, signup_app: "webtools" } },
     });
     return signUpError ? t("Kontot kunde inte skapas. Kontrollera adressen eller logga in om du redan har ett konto.") : null;
   }, [client, t, locale]);

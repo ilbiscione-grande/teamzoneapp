@@ -41,3 +41,20 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  # Meta Pixel (docs/implementation/meta-conversions.md): production's dataset
+  # "Teamzone Web", only here. The id is public and read at build time for
+  # the CSP. Tracking stays off until the owner says yes.
+  - variable: WEBTOOLS_ENV
+    value: production
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: META_PIXEL_ID
+    value: "1165728329270371"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: META_TRACKING_ENABLED
+    value: "false"
+    availability:
+      - RUNTIME

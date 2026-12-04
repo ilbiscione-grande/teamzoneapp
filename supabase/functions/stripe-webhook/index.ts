@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import Stripe from "npm:stripe@22.0.0";
 import { billingRuntimeEnabled, json } from "../_shared/billing_http.ts";
 import { isTacticsboardEvent } from "../_shared/tacticsboard_billing.ts";
+import { recordTacticsboardInvoice, tacticsboardInvoice } from "../_shared/meta_stripe.ts";
 import {
   correlationId,
   sanitizedLog,
@@ -52,6 +53,14 @@ Deno.serve(async (request) => {
     return respond(json(503, { error: "billing_unavailable" }));
   }
   const client = createClient(url, secret, { auth: { persistSession: false } });
+  // Tacticsboard's paid invoices are only for Meta (Subscribe, Purchase): they
+  // never change access. Only the outbox is written here, never Meta itself;
+  // a database error is retried by Stripe for a day (marketing.ts).
+  const invoice = tacticsboardInvoice(event);
+  if (invoice) {
+    const retry = await recordTacticsboardInvoice(client, invoice, event.livemode, requestId, event.created);
+    return respond(retry ? json(500, { error: "retry_required" }) : json(200, { received: true }));
+  }
   // Tacticsboard's per-person events carry the product in their metadata;
   // everything else is the clubs' S10A flow.
   const ingest = isTacticsboardEvent(event) ? "ingest_tacticsboard_stripe_event" : "ingest_stripe_event";

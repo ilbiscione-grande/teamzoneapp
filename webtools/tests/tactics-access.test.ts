@@ -69,6 +69,16 @@ test("the account page: subscription, cancelled, failed payment, trial, never tr
   assert.deepEqual([trialOver.subscribe, trialOver.manage], [true, null]);
 });
 
+test("a date in another year says which year, in Swedish time", () => {
+  const yearly = { ...base, source: "subscription" as const, subscription_state: "active" as const,
+    billing_interval: "year" as const, current_period_ends_at: "2027-11-29T19:03:54Z" };
+  assert.equal(subscriptionSummary(yearly, Date.parse("2026-11-30T12:00:00Z")).lines[1], "Nästa betalning 29 november 2027.");
+  assert.equal(subscriptionSummary(yearly, Date.parse("2027-01-15T12:00:00Z")).lines[1], "Nästa betalning 29 november.");
+  // 31 December 23:30 UTC is already New Year's Day in Sweden.
+  const newYear = { ...yearly, current_period_ends_at: "2026-12-31T23:30:00Z" };
+  assert.equal(subscriptionSummary(newYear, Date.parse("2026-12-31T12:00:00Z")).lines[1], "Nästa betalning 1 januari 2027.");
+});
+
 test("errors", () => {
   assert.equal(isLockedError("tacticsboard_locked"), true);
   assert.equal(isLockedError("not_found"), false);

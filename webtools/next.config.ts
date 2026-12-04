@@ -6,6 +6,12 @@ import type { NextConfig } from "next";
 const accountApiOrigin = process.env.SUPABASE_URL && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(process.env.SUPABASE_URL)
   ? process.env.SUPABASE_URL : "";
 const realtimeOrigin = accountApiOrigin.replace(/^https:/, "wss:");
+// The Meta Pixel (docs/implementation/meta-conversions.md), allowed only when
+// its id is set at build time. It still loads only after consent.
+const meta = /^\d{5,20}$/.test(process.env.META_PIXEL_ID ?? "");
+const metaScript = meta ? " https://connect.facebook.net" : "";
+const metaImage = meta ? " https://www.facebook.com" : "";
+const metaConnect = meta ? " https://www.facebook.com https://connect.facebook.net" : "";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -17,7 +23,7 @@ const securityHeaders = [
   {
     key: "Content-Security-Policy",
     // Development needs eval for React's debugging; production never does.
-    value: `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}; connect-src 'self' ${accountApiOrigin} ${realtimeOrigin}${process.env.NODE_ENV === "production" ? "" : " ws:"}`,
+    value: `default-src 'self'; img-src 'self' data:${metaImage}; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'${metaScript}${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}; connect-src 'self' ${accountApiOrigin} ${realtimeOrigin}${metaConnect}${process.env.NODE_ENV === "production" ? "" : " ws:"}`,
   },
 ];
 

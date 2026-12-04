@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { passwordRule, validCredentials } from "../lib/account";
+import { useEffect, useRef, useState } from "react";
+import { linkFailed, passwordRule, validCredentials } from "../lib/account";
 import { safeReturnTo } from "../lib/apps";
 import { useAccount } from "./account";
 import { Bold, useT } from "./language";
 import { ForgotPassword, NewPasswordForm } from "./password";
+import { useMarketing } from "./marketing/marketing.tsx";
 
 export function SignIn() {
   const { ready, available, session, signIn, signUp } = useAccount();
@@ -14,7 +15,12 @@ export function SignIn() {
   const params = useSearchParams();
   const router = useRouter();
   const returnTo = safeReturnTo(params.get("returnTo"));
-  const confirmed = params.get("konto") === "bekraftat";
+  // An expired or used link also comes back with konto=bekraftat, but with
+  // an error beside it (in the query or the fragment): then nothing was confirmed.
+  // Read once on arrival, before the account client tidies the address.
+  const [failedLink, setFailedLink] = useState(false);
+  useEffect(() => { setFailedLink(linkFailed(window.location.search, window.location.hash)); }, []);
+  const confirmed = params.get("konto") === "bekraftat" && !failedLink && !params.has("error_code");
   // Come from the mail's link for a new password: signed in by it, the password is chosen here.
   const recovering = params.get("losenord") === "nytt";
   const [mode, setMode] = useState<"in" | "up" | "forgot">(params.get("skapa") === "1" ? "up" : "in");
@@ -25,7 +31,15 @@ export function SignIn() {
   const [sent, setSent] = useState(false);
 
   // Signed in (also straight from the confirmation link): on to the page.
-  useEffect(() => { if (session && !recovering) router.replace(returnTo); }, [session, recovering, returnTo, router]);
+  // From the confirmation link, the sign-up is complete: the server checks
+  // that before Meta hears of it, and only with consent.
+  const { claim } = useMarketing();
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (!session || recovering) return;
+    if (confirmed && !claimed.current) { claimed.current = true; claim("registration"); }
+    router.replace(returnTo);
+  }, [session, recovering, confirmed, claim, returnTo, router]);
 
   if (!ready) return <p className="wt-status">{t("Laddar…")}</p>;
   if (!available) return <p className="wt-status" role="alert">{t("Inloggningen är inte tillgänglig just nu. Försök igen senare.")}</p>;
@@ -67,6 +81,7 @@ export function SignIn() {
       </div>
       <h1 id="signin-title">{mode === "in" ? t("Logga in") : t("Skapa ett konto")}</h1>
       {confirmed && mode === "in" && <p className="wt-note">{t("Din e-postadress är bekräftad. Logga in för att fortsätta.")}</p>}
+      {failedLink && <p className="wt-note" role="alert">{t("Bekräftelselänken gick inte att använda. Den kan ha gått ut eller redan använts. Har du bekräftat adressen tidigare loggar du in här. Annars skapar du kontot igen med samma e-postadress, så får du en ny länk.")}</p>}
       {sent ? (
         <p className="wt-note" role="status">
           <Bold text={t("Vi har skickat ett mejl till {value}. Klicka på länken i mejlet för att bekräfta adressen, så kommer du tillbaka hit.")} value={email.trim()} />

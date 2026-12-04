@@ -36,8 +36,15 @@ export function daysLeft(until: string | null, now = Date.now()): number {
   return Math.max(0, Math.ceil((Date.parse(until) - now) / 86_400_000));
 }
 
-const longDate = (value: string, intl: string) =>
-  new Date(value).toLocaleDateString(intl, { day: "numeric", month: "long", timeZone: "Europe/Stockholm" });
+const stockholmYear = (at: number) =>
+  new Date(at).toLocaleDateString("en", { year: "numeric", timeZone: "Europe/Stockholm" });
+
+/** "29 november", with the year when it is not this year: "29 november 2027". */
+const longDate = (value: string, intl: string, now: number) => {
+  const at = Date.parse(value);
+  const year = stockholmYear(at) === stockholmYear(now) ? {} : { year: "numeric" as const };
+  return new Date(at).toLocaleDateString(intl, { day: "numeric", month: "long", ...year, timeZone: "Europe/Stockholm" });
+};
 
 /** The line above Tacticsboard while it is open; empty when nothing needs saying. */
 export function accessNote(access: TacticsAccess, now = Date.now(), { t, intl }: Language = swedishLanguage): string {
@@ -46,10 +53,10 @@ export function accessNote(access: TacticsAccess, now = Date.now(), { t, intl }:
     return days <= 1 ? t("Sista dagen av provperioden.") : t("{days} dagar kvar av provperioden.", { days });
   }
   if (access.source === "grace" && access.grace_ends_at) {
-    return t("Betalningen gick inte igenom. Uppdatera kortet senast {date} så fortsätter allt att fungera.", { date: longDate(access.grace_ends_at, intl) });
+    return t("Betalningen gick inte igenom. Uppdatera kortet senast {date} så fortsätter allt att fungera.", { date: longDate(access.grace_ends_at, intl, now) });
   }
   if (access.source === "subscription" && access.cancel_at_period_end && access.current_period_ends_at) {
-    return t("Prenumerationen avslutas {date}.", { date: longDate(access.current_period_ends_at, intl) });
+    return t("Prenumerationen avslutas {date}.", { date: longDate(access.current_period_ends_at, intl, now) });
   }
   return "";
 }
@@ -75,7 +82,7 @@ export function subscriptionSummary(access: TacticsAccess, now = Date.now(), lan
   const interval = t(access.billing_interval === "year" ? "Årsabonnemang" : "Månadsabonnemang");
   const price = t(access.billing_interval === "year" ? prices.year.label : prices.month.label);
   if (access.source === "subscription") {
-    const end = access.current_period_ends_at ? longDate(access.current_period_ends_at, intl) : null;
+    const end = access.current_period_ends_at ? longDate(access.current_period_ends_at, intl, now) : null;
     return {
       lines: [`${interval}, ${price}.`,
         access.cancel_at_period_end
@@ -89,7 +96,7 @@ export function subscriptionSummary(access: TacticsAccess, now = Date.now(), lan
   }
   if (access.source === "trial") {
     const trial = access.trial_ends_at
-      ? t("Provperiod (till och med {date})", { date: longDate(access.trial_ends_at, intl) })
+      ? t("Provperiod (till och med {date})", { date: longDate(access.trial_ends_at, intl, now) })
       : t("Provperiod");
     return { lines: [`${trial}. ${accessNote(access, now, language)}`], subscribe: true, manage: null, tryIt: false };
   }

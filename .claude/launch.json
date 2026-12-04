@@ -51,6 +51,15 @@
       "port": 3101
     },
     {
+      "name": "webtools-meta-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "Object.assign(process.env,{META_PIXEL_ID:'10000000000000',META_TRACKING_ENABLED:'true',WEBTOOLS_SCOPE:'tacticsboard',TEAMZONE_APP_URL:'off',SUPABASE_URL:'https://hgcshgunvooyudvrcpig.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_lOnfOqPc-jBxRE28IXmEhQ_sRKFNw8O'});require('child_process').spawn('npx',['next','dev','-p','3102'],{cwd:'webtools',stdio:'inherit',shell:true}).on('exit',c=>process.exit(c??0))"
+      ],
+      "port": 3102
+    },
+    {
       "name": "public-site-launch",
       "runtimeExecutable": "node",
       "runtimeArgs": [
