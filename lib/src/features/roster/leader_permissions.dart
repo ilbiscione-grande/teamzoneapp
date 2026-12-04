@@ -62,6 +62,11 @@ const _permissionGroups = <(String, List<(String, String, String)>)>[
         'Matchläge och resultat',
         'Klocka, mål, resultat och matchrapport',
       ),
+      (
+        'match.analysis',
+        'Taktisk liveanalys',
+        'Observationer, mönster och taktiska beslut under match',
+      ),
     ],
   ),
   (
@@ -94,6 +99,7 @@ const _permissionTemplates = <String, Set<String>>{
     'training.plan',
     'match.plan',
     'match.live',
+    'match.analysis',
     'development.manage',
     'publication.manage',
     'player.sensitive',
@@ -104,6 +110,7 @@ const _permissionTemplates = <String, Set<String>>{
     'training.plan',
     'match.plan',
     'match.live',
+    'match.analysis',
     'development.manage',
   },
   'team_manager': {
@@ -132,6 +139,7 @@ const _permissionTemplates = <String, Set<String>>{
     'training.plan',
     'match.plan',
     'match.live',
+    'match.analysis',
   },
 };
 

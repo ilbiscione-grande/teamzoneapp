@@ -1,0 +1,420 @@
+# Live Analysis – implementationsplan
+
+Status: **steg 1a klart på test-DB** (2026-12-04): migration
+`20270521090000_match_live_analysis.sql`, test
+`supabase/tests/match_live_analysis.local.mjs`, `match.analysis` i
+`leader_permissions.dart`. Inte på live-DB, inte committat. Underlag: kravspecifikationen
+"TeamZone – Live Match Analysis" och en genomgång av den faktiska
+kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
+
+---
+
+## 1. Befintlig arkitektur (det som påverkar Live Analysis)
+
+### Match-modulen
+- Modulen `module.match_workspace` (beslutspaket 11) öppnas från
+  `lib/src/features/match_workspace/match_module.dart`. En match är
+  `_MatchPage` (`match_page.dart`) med tre faser i appbaren:
+  **Förberedelse** (Uppställning | Matchplan), **Live** och **Efteranalys**.
+- Live = `_MatchLiveView` (`match_live_view.dart`, 1 223 rader) med
+  Planläge (`match_live_pitch_mode.dart`), egna knappar och Min vy
+  (`match_live_counters.dart`), publik liverapportering
+  (`match_live_public.dart`).
+- Efteranalys = `_MatchAnalysisView` + `match_analysis_models.dart`
+  (spelminuter, lagtotaler – allt härlett ur fakta, inget lagras två gånger).
+- Händelsens gamla Matchläge (`features/match/match_mode_page.dart`,
+  2 180 rader) använder samma backend.
+
+### Match Space v2 (backend)
+- Tabeller `core.match_workspaces`, `core.match_facts`,
+  `core.match_projections`, `audit.match_commands`,
+  `audit.match_fact_versions` (migration `20260815074741…` m.fl.). Ingen
+  direktläsning (RLS `using(false)`); allt via `api.*`-RPC:er som anropar
+  `internal.*_for_actor` (security definer).
+- **Kommandomönster**: klienten skapar `p_command_id` (UUID) före anropet;
+  `internal.register_match_command` gör omsändning idempotent,
+  `pg_advisory_xact_lock` per event serialiserar skrivningar.
+- **Matchklocka**: i workspace (`started_at`, `paused_at`,
+  `paused_seconds`, `period_minutes`, `current_period`) plus
+  `period_end`-fakta som ankare. `MatchSnapshot.elapsedNow()` räknar tid
+  med `server_now`-offset så alla enheter visar samma matchtid.
+- **Snapshot** `api.get_match_v2_snapshot` kräver bara
+  `actor_can_read_event` – **spelare kan läsa alla `match_facts`**.
+- **Publik live** (`20261207…public_live_match*.sql`) visar en vitlista av
+  faktatyper (`goal, shot, save, penalty, card, substitution, injury`).
+
+### Realtid
+- Privat broadcast-topic `event:live:<event_id>`, endast
+  "invalidate"-signaler utan data (`20260928150000_event_preparations_v1.sql`).
+  Klienten debouncar 300 ms och hämtar om snapshot. RLS på topic:
+  `actor_can_read_event` – alltså även spelare.
+- Tacticsboard live använder egna privata topics med `realtime.send`.
+
+### Behörigheter
+- Händelsekapabiliteter via ledarmallar
+  (`internal.leader_template_capabilities`): `match.plan` (förbereda),
+  `match.live` (köra matchen), `match.unlock`. Huvudtränare har allt,
+  assisterande `match.plan + match.live`, lagledare `match.live`.
+- Modulgrind: `internal.module_allows_read/_write(club, 'module.match_workspace')`.
+- Hela behörighetsområdet ska ses över senare
+  (`docs/implementation/permissions-review.md`).
+
+### Offline
+- **Ingen offlinekö finns.** `shared/async/mutation_policy.dart` har en
+  `queue`-policy som ingen använder; alla mutationer är `retryExplicitly`.
+  Lokal lagring = `shared_preferences` (fungerar även på webb).
+- Idempotenta kommando-id:n finns redan – en kö kan bygga på dem.
+
+### Internationalisering
+- `AppStrings.of(context).feature('Svensk text')` slår upp engelska i en
+  map; egna strängfiler per område (`board_strings.dart`,
+  `economy_strings.dart`).
+
+### Spelidé, formationer, Tacticsboard
+- **Spelidé** finns i Säsongsplanering: `TeamPrinciple` med
+  `PrincipleArea` (SvFF:s åtta spelfaser i par med/utan boll) –
+  `team_development_models.dart`.
+- **Formationer per spelform** (3v3–11v11) i `match_formations.dart`.
+- **Tacticsboard**: matchplanen har redan tavlreferenser
+  (`MatchPlanBoard` med förhandsbild, öppnas via kortlänk i delad vy),
+  `tactics_board_preview.dart` ritar en ram.
+
+### Tester
+- Flutter-widget/modelltester i `test/` (`match_live_test.dart`,
+  `match_analysis_test.dart` …), SQL-scenarier i `supabase/tests/*.local.mjs`.
+
+---
+
+## 2. Integration i Match-modulen
+
+**Förslag:** Live-fasen får två delar, på samma sätt som Förberedelse har
+Uppställning | Matchplan:
+
+```
+[Förberedelse] [Live] [Efteranalys]
+            Live: [Rapportering] [Analys]
+```
+
+- *Rapportering* = dagens Live, oförändrad.
+- *Analys* = ny vy. Matchhuvudet (resultat, matchtid, period, status)
+  återanvänds från samma `MatchSnapshot` – ingen egen klocka.
+- Ledare A kan stå i Rapportering och ledare B i Analys på var sin enhet.
+  På surfplatta i liggande läge kan Analys visa en kompakt
+  resultatrad med mål-knappar, men full rapportering stannar i sin del.
+- Efteranalys får en ny sektion **Taktisk analys** (sammanfattning,
+  tidslinje, slutsatser) bredvid dagens statistik.
+- Delen visas bara för den som har analysbehörighet (avsnitt 4). Spelare
+  ser den aldrig.
+- Händelsens gamla Matchläge (`match_mode_page.dart`) rörs inte.
+
+All ny kod i egna filer under `lib/src/features/match_workspace/analysis_*`
+(och en `analysis_strings.dart`). `match_live_view.dart` får bara den lilla
+växeln – den är redan för stor.
+
+---
+
+## 3. Datamodell
+
+### Grundprincip
+Analysdata lagras **inte** i `core.match_facts`: snapshoten är läsbar för
+spelare och publika sidor bygger på fakta. Egen lagring med egen
+behörighet, kopplad till samma `event_id`.
+
+### Tabeller (konceptuella entiteter → tabeller)
+
+| Tabell | Innehåll | Entiteter i specen |
+|---|---|---|
+| `core.match_analysis_items` | En rad per registrering, append-först: `kind` = `observation`, `structure`, `insight` (möjlighet/hot), `adjustment`, `evaluation`, `pattern_review`, `window`, `summary` | MatchObservation, OpponentStructure, TacticalOpportunity/Threat, TacticalAdjustment, AdjustmentEvaluation, DetectedPattern (manuellt beslut), ObservationWindow, AnalysisSummary |
+| `audit.match_analysis_item_versions` | Varje ändring/annullering, som `match_fact_versions` | Spårbarhet |
+| `core.team_analysis_profiles` | Lagets profil: grundformation, formationer per skede, egna observationer, favoriter, egna responser, kommandon, trösklar, `revision` | AnalysisProfile, egna ObservationDefinition/TacticalResponse |
+| `core.club_analysis_responses` (etapp 2b) | Klubbens responsbank | TacticalResponse (klubbnivå) |
+
+`MatchAnalysis`/`AnalysisSession` behövs inte som egna tabeller: matchens
+analys = alla items för `event_id`; vem som registrerat står på varje item.
+
+### `core.match_analysis_items` (kolumner)
+- `id uuid primary key` – **skapas av klienten**; insert `on conflict do
+  nothing` ⇒ omsändning ger aldrig dubbletter.
+- `event_id`, `team_id`, `club_id`, `kind`, `phase` (stabil nyckel, t.ex.
+  `opp_build_up`), `definition_key` (t.ex. `press.first_line_two`),
+  `definition_snapshot jsonb` (etikett sv/en + version vid
+  registreringen – historiken ändras aldrig retroaktivt).
+- Tid: `period`, `elapsed_seconds`, `display_minute` (text, "45+2"),
+  `clock_source` (`match_clock` | `manual` | `device`), `recorded_at`
+  (enhetens tid), `received_at` (serverns).
+- `detail jsonb` – valfria fält (spelarnummer, position, sida
+  vänster/centralt/höger, zon `{x,y}` 0–1 sett från vår anfallsriktning som
+  `factLocation`, utfall, anteckning ≤ 280 tecken, prioritet, säkerhet).
+  Valideras i SQL per `kind`.
+- `related_ids uuid[]` – kopplar justering → observationer/insikt,
+  utvärdering → justering, struktur → ersatt struktur.
+- `status` (för justeringar: föreslagen → beslutad → kommunicerad →
+  aktiv → utvärderad → avslutad/ersatt), `revision`, `state`
+  (`active`/`voided`), `created_by`, `updated_by`.
+- Index: `(event_id, received_at)`, `(team_id, kind)` för framtida
+  motståndardatabas.
+
+### Observations- och responsbanker
+- **Generell bank i appen** som Dart-konstanter med stabila nycklar och
+  version (som `liveEventKinds`), texter sv/en i `analysis_strings.dart`.
+  Fungerar offline utan nedladdning. Varje item sparar ändå
+  `definition_snapshot`, så att historik är oberoende av senare ändringar.
+- **Lag/klubb**: egna definitioner i profil/klubbtabell med egna id:n;
+  "kopiera generell" skapar en ny post med `source_key`, originalet ändras
+  aldrig.
+- **Regel** (TacticalResponseRule): `{triggers: [keys], min_count,
+  combination: all|any, phase, window_minutes}` på responsen.
+
+### Formationer
+Lista per spelform (återanvänder `match_formations.dart` och lagets
+format); 11v11-listan utökas med specens formationer, fri text tillåts.
+
+### Integritet
+Motståndarspelare anges bara med **tröjnummer**, aldrig namn.
+
+---
+
+## 4. Behörighetsmodell
+
+Ny händelsekapabilitet **`match.analysis`** (beslut 2026-12-04), tillagd
+på samma sätt som `player.sensitive` (`20270517090000`): i
+`internal.leader_permission_catalog()`, i mallarna och i appens
+`roster/leader_permissions.dart`. Mallar: huvudtränare (hela katalogen),
+assisterande tränare och standard får den; lagledare och
+specialisttränare får den inte. Befintliga ledare får den om de i dag har
+`match.plan` (migrationen lägger till den), "Anpassad" lämnas orörd.
+
+| Handling | Kräver |
+|---|---|
+| Läsa analysen | `match.analysis` + modulens läsrätt |
+| Registrera/ändra observationer, strukturer | `match.analysis` + modulens skrivrätt |
+| Besluta justering, halvtidsbudskap, egna slutsatser | `match.analysis` **och** `match.plan` |
+| Ändra lagets analysprofil/responser | `match.analysis` **och** `match.plan` |
+| Klubbens responsbank | `club.admin` |
+
+Skäl: analysen är känslig och kan senare brytas ut till en egen modul
+(Taktik & Analys); en egen kapabilitet gör att t.ex. en lagledare kan
+rapportera resultat (`match.live`) utan att se taktiken, och att en
+analytiker kan få analysen utan rätt att köra matchen.
+
+- Kontroll i `internal.*_for_actor` (security definer), aldrig bara i UI.
+  `api.get_match_analysis` kräver kapabilitet – **inte**
+  `actor_can_read_event`, så spelare och vårdnadshavare får `not_found`.
+- Publika sidor läser aldrig analystabellerna.
+- Klubb- och lagisolering via `event.owning_team_id/club_id`.
+- Ändra annans observation: tillåtet för samma behörighet (rätta
+  felregistreringar), loggas i audit.
+
+---
+
+## 5. Realtid och offline
+
+### Realtid
+- **Eget privat topic** `match:analysis:<event_id>` med RLS =
+  analysbehörighet. Skäl: `event:live` är läsbart för spelare – även tomma
+  signaler avslöjar att analys pågår och får spelarnas klienter att hämta
+  om i onödan.
+- Trigger på `match_analysis_items` skickar "invalidate"; klienten hämtar
+  **bara nya items** (`since`-markör = senaste `received_at`/id), inte hela
+  analysen.
+- Analysvyn lyssnar även på `event:live` för klocka och resultat
+  (befintlig snapshot).
+
+### Samtidighet
+- Nya items kan aldrig skriva över varandra (egna id:n).
+- Ändringar skickar `expected_revision`; konflikt ⇒ `PT409`
+  (**inte** 40001/`serialization_failure` – PostgREST loopar, se
+  CPU-larmet 2026-11-07. Obs: `save_match_buttons` använder fortfarande
+  `serialization_failure`).
+- Dubbletter: samma id = omsändning (ignoreras). Två ledare som
+  registrerar samma beteende samma minut = två items; vyn kan **visa**
+  "möjlig dubblett (2 ledare, minut 23)" och låta ledaren slå ihop, men
+  inget raderas automatiskt.
+
+### Offline (grundskydd redan i etapp 1)
+- **Utkorg** per event i `shared_preferences`: varje kommando sparas
+  lokalt *före* nätverksanropet, med sitt id. Skickas i ordning vid
+  återanslutning/app-resume; tas bort först när servern svarat.
+  Idempotens på servern gör omsändning ofarlig.
+- **Optimistiskt UI**: knappens räknare och matchloggen uppdateras direkt
+  från utkorgen + senaste snapshot.
+- **Lokal cache** av senaste analys, profil och matchklocka. Matchtid
+  offline räknas från cachad klocka + serveroffset; saknas klocka används
+  manuell minut eller enhetstid (`clock_source` sparas).
+- **Synkstatus** i analyshuvudet: "Synkat" / "3 väntar" / "Offline".
+- Mönsterregler körs lokalt i Dart ⇒ fungerar offline.
+- Ny infrastruktur: utkorgen byggs generellt nog (`analysis_outbox.dart`)
+  för att kunna återanvändas, men används bara av analysen nu.
+- Utloggning tömmer utkorg och cache (samma princip som övrig session).
+
+---
+
+## 6. UI och användarflöden
+
+### Analys (mobil, stående)
+```
+┌ 1–0  ·  34'  ·  1:a halvlek  ·  ● Synkat ┐
+│ [Observera] [Matchbild] [Taktik] [Logg]   │  ← en yta i taget
+├───────────────────────────────────────────┤
+│ Skede: (Deras uppspel)(Deras anfall)(Press)…  ← horisontell rad
+│ Struktur: 4-4-2 ▸                          │
+│ ★ Favoriter                                │
+│ ┌─────────────┐ ┌─────────────┐           │
+│ │ Två i första│ │ Manorienterad│           │  stora knappar
+│ │ presslinjen │ │ press     3  │           │  med räknare
+│ └─────────────┘ └─────────────┘           │
+│ …                                          │
+└ [Ångra: "Manorienterad press" 34'] ───────┘
+```
+- **Ett tryck** registrerar (minut från matchklockan, observatör = jag).
+  Snackbar med *Ångra* och *Lägg till detaljer* (progressiv visning: ett
+  bottenark med nummer, sida, zon, utfall, anteckning, prioritet,
+  säkerhet – allt valfritt).
+- Långtryck på knapp = detaljer direkt. Svep/redigera i Logg.
+- **Struktur**: tryck på formationen ⇒ väljare med lagets format;
+  "ändrades nu" skapar ny struktur som ersätter den gamla (historik kvar).
+  Flera strukturer per skede tillåts ("Varierar").
+- Skedenamn alltid ur vårt perspektiv med motståndaren som subjekt:
+  *Deras press (vårt uppspel)*, *Deras försvar (vårt anfall)*, *Deras
+  uppspel/anfall (vårt försvar)*, *Efter vår bollvinst*, *Efter vår
+  bollförlust*, *Fasta – deras*, *Fasta – våra*.
+- **Matchbild**: aktuella strukturer per skede, prioriterade
+  observationer, bekräftade mönster.
+- **Taktik**: möjligheter/hot, förslag (märkta *Förslag – ej verifierat*),
+  aktiva instruktioner med status och snabb utvärdering
+  (Fungerar / Delvis / Inte / För tidigt).
+- **Logg**: kronologisk, filtrerbar per typ och ledare.
+- **Sammanfattning** (etapp 3) nås från Taktik och i halvtid
+  automatiskt erbjuden när perioden avslutas.
+
+### Surfplatta, liggande
+Tre paneler: Observera | Matchbild + mönster | Taktik + aktiva
+instruktioner. Två paneler i stående läge. Samma widgets, annan
+layout (`LayoutBuilder`-brytpunkter som resten av appen).
+
+### Läsbarhet utomhus
+Hög kontrast, minst 56 px knapphöjd (som fasväljaren), räknare i fet stil,
+inga animationer som kräver uppmärksamhet. Inga notiser – nya förslag
+visas som en diskret prick på fliken Taktik.
+
+---
+
+## 7. Återanvändbart
+
+| Behov | Återanvänds |
+|---|---|
+| Klocka, period, resultat, status | `MatchSnapshot`, `get_match_v2_snapshot`, `event:live` |
+| Kommando-id/idempotens | `_newUuid()`, mönstret i `register_match_command` |
+| Planzon `{x,y}` | `factLocation`/`locationDetail`, `match_pitch.dart`, `match_location_pitch.dart` |
+| Formationer | `match_formations.dart`, lagets spelform |
+| Spelidé | `TeamPrinciple`/`PrincipleArea` (koppling respons → princip) |
+| Tacticsboard | `MatchPlanBoard`, `TacticsBoardChoice`, `tactics_board_preview.dart`, kortlänk till delad vy |
+| Egna knappar/Min vy | mönstret i `team_match_buttons`/`match_button_views` för favoriter |
+| Behörighet | `match_plan_event`, `actor_has_event_capability`, `module_allows_*` |
+| i18n | `AppStrings.feature` + egen strängfil |
+
+---
+
+## 8. Risker och arkitekturproblem
+
+1. **Snapshot och `event:live` läsbara för spelare** – löses med egen
+   lagring och eget topic (avsnitt 3, 5). Kritiskt; testas i SQL-scenario.
+2. **Ingen offline-infrastruktur** – utkorgen är ny för appen. Avgränsas
+   till analysen; webben har begränsad lagring men räcker för en match.
+3. **Stora filer**: `match_live_view.dart` (1 223) och
+   `match_mode_page.dart` (2 180) – ingen ny logik där.
+4. **Klocka offline/tilläggstid**: `currentMinute` fortsätter förbi 45;
+   visad minut "45+2" måste härledas från period + periodlängd.
+   Item sparar både sekunder och visad minut.
+5. **Spelformer**: specen utgår från 11v11; ungdomslag spelar 5v5–9v9.
+   Banker och formationer filtreras per format.
+6. **Mönster ≠ fakta**: UI och datamodell skiljer `observation` (fakta),
+   `pattern` (beräknat, lagras inte), `pattern_review` (ledarens beslut),
+   `insight`/`adjustment` (bedömning/beslut).
+7. **Procent** visas bara inom ett avslutat systematiskt fönster
+   (`window`) med registrerad nämnare; annars bara antal och tider.
+8. **Före/efter-jämförelse** visas med period, antal och texten "samband,
+   inte bevisad orsak".
+9. **Behörighetsöversyn pågår** – ny kapabilitet nu kan krocka med den.
+10. **Realtidslast**: en signal per registrering; debounce + inkrementell
+    hämtning håller läsningarna nere.
+11. **Migrationsnummer**: kontrollera att numret är ledigt (senaste nu
+    `20270520090000`).
+
+---
+
+## 9. Etapper
+
+Varje steg = en commit med tester; SQL körs på test-DB och verifieras
+innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
+
+### Etapp 1 – Grundläggande liveanalys
+- **1a Backend**: tabeller, audit, `api.get_match_analysis(event, since)`,
+  `api.record_match_analysis_item`, `api.update_…`, `api.void_…`, profil
+  get/save, topic + RLS, trigger. SQL-scenario: behörig ledare,
+  spelare nekas, annan klubb nekas, publik sida opåverkad, omsändning
+  ger ingen dubblett, `PT409` vid gammal revision.
+  *Accept: krav 17, 18, 7 (server).*
+- **1b Modeller + bank + utkorg**: Dart-modeller, generell
+  observationsbank (alla specens observationer, sv/en), formationer,
+  utkorg + cache + synkstatus. Enhetstester för utkorg
+  (offline → online, omsändning, ordning).
+  *Accept: krav 20, 7 (klient).*
+- **1c Observera + Logg**: delväxeln i Live, skedesrad, knappar med
+  räknare, favoriter, senast använda, ångra, detaljark, redigera/annullera,
+  struktur med historik, egna observationer. Widgettester.
+  *Accept: krav 1, 2, 3, 8, 9.*
+- **1d Realtid + layout**: eget topic, inkrementell hämtning, två-/
+  trepanelslayout, verifiering med två enheter (rapportering på en,
+  analys på en annan). Regressionskörning av befintliga matchtester.
+  *Accept: krav 4, 5, 6, 19, 21.*
+
+### Etapp 2 – Taktiskt beslutsstöd
+- **2a Mönstermotor** (ren Dart, lokal): upprepning, trösklar 1/2/3 från
+  profilen, tidsfönster, kombinationer, bekräfta/avfärda/inaktuellt.
+  *Accept: krav 10, 11.*
+- **2b Responsbank**: generella responser (specens tabell + fler),
+  lagets egna, klubbens (`club_analysis_responses`), kopiera-och-anpassa,
+  regelmatchning, prioritering, tystnad för redan visade/hanterade.
+  *Accept: krav 12, 16.*
+- **2c Justeringar + utvärdering**: från observation/mönster/förslag/bank/
+  manuellt, statusflöde, aktiva instruktioner, snabbutvärdering.
+  *Accept: krav 13.*
+
+### Etapp 3 – Komplett matcharbetsflöde
+- **3a Halvtid**: sammanställning för vald period, tre budskap
+  (Fortsätt med / Korrigera / Utnyttja) som `summary`-item, även vid
+  valfri tidpunkt. *Accept: krav 14.*
+- **3b Efteranalys**: sektion i Efteranalys, halvleksjämförelse,
+  strukturtidslinje, slutsatser, A4-utskrift/PDF.
+- **3c Systematiska fönster och före/efter**. *Accept: krav 15.*
+- **3d Analysprofiler** (grundformation, skeden, kommandon, pressfällor,
+  koppling till `TeamPrinciple`). Eksjö-profilen läggs upp som lagdata,
+  inte som standard.
+
+### Etapp 4 – Utökad analys
+Planmarkering (zoner, ytor, löpningar på `match_pitch`),
+Tacticsboard-referens på respons (samma kortlänk som matchplanen),
+motståndardatabas (kräver motståndaridentitet – i dag bara fritext
+`opponent_name`), jämförelser mellan matcher, videoreferenser, AI
+(server-funktion som läser items + profil; aldrig krav för grundflödet,
+jfr `tacticsboard-ai.md`).
+
+### Praktiskt test
+Efter 1d och 2c: simulerad match (två enheter, 20 min speltid,
+nätverk av/på) där tiden per registrering mäts mot målet ≤ 2 s.
+
+---
+
+## 10. Beslut (2026-12-04)
+
+1. **Placering**: *Analys* är en del inom Live.
+2. **Behörighet**: ny kapabilitet `match.analysis` (avsnitt 4).
+3. **Paket**: ingår i Match-modulen (`module.match_workspace`). Kan senare
+   brytas ut till en modul *Taktik & Analys* – därför egen kapabilitet,
+   egna tabeller och egna filer (`analysis_*`), så att en utbrytning bara
+   byter modulgrind.
+4. **Vem besluter**: alla med `match.plan` (och `match.analysis`).
+5. **Eksjö-profilen**: läggs upp på IF Eksjö Fotbolls A-lag i steg 3d.
+6. **Motståndaridentitet**: fritext (`opponent_name`) nu,
+   motståndardatabas i etapp 4.

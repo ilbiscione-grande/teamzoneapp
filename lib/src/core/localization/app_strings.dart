@@ -3389,6 +3389,9 @@ class AppStrings {
     'Matchläge och resultat': 'Match mode and result',
     'Klocka, mål, resultat och matchrapport':
         'Clock, goals, result and match report',
+    'Taktisk liveanalys': 'Tactical live analysis',
+    'Observationer, mönster och taktiska beslut under match':
+        'Observations, patterns and tactical decisions during the match',
     'Spelarutveckling': 'Player development',
     'Utvecklingsplaner': 'Development plans',
     'Nyheter och lagets publika sida': 'News and the team\'s public page',
