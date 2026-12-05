@@ -108,6 +108,17 @@ class _TrainingSessionPageState extends State<_TrainingSessionPage> {
   Future<void> _linkBoard(int index) async {
     final passes = _passes;
     if (passes == null) return;
+    // Linking a board needs Tacticsboard (decision package 14, PRD-06); the
+    // server refuses it too. A failed check lets the server decide.
+    final allowed = await passes.hasTacticsboard().catchError((Object error) {
+      AppErrors.caught('training_session._linkBoard', error);
+      return true;
+    });
+    if (!mounted) return;
+    if (!allowed) {
+      await showTacticsboardLockedDialog(context);
+      return;
+    }
     final board = await showDialog<TrainingBoardLink>(
       context: context,
       builder: (_) => _TrainingPassPicker(services: passes, board: true),
@@ -464,9 +475,18 @@ class _TrainingSessionPageState extends State<_TrainingSessionPage> {
       );
       await _load();
     } catch (error) {
-      AppErrors.caught('training_session._save', error);
+      final locked = error.toString().contains('tacticsboard_locked');
+      if (!locked) AppErrors.caught('training_session._save', error);
       messenger.showSnackBar(
-        SnackBar(content: Text(strings.feature('Passet kunde inte sparas.'))),
+        SnackBar(
+          content: Text(
+            locked
+                ? strings.feature(
+                    'Passet sparades inte: att länka en tavla kräver Tacticsboard. Ta bort den nya tavlan och spara igen.',
+                  )
+                : strings.feature('Passet kunde inte sparas.'),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _busy = false);

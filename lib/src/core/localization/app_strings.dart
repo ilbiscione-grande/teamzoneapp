@@ -1559,6 +1559,8 @@ class AppStrings {
     'Passet har ändrats av någon annan. Det senaste visas nu, gör dina ändringar igen.':
         'Someone else changed the session. The latest version is now shown; make your changes again.',
     'Passet kunde inte sparas.': 'The session could not be saved.',
+    'Passet sparades inte: att länka en tavla kräver Tacticsboard. Ta bort den nya tavlan och spara igen.':
+        'The session was not saved: linking a board needs Tacticsboard. Remove the new board and save again.',
     'Lämna utan att spara?': 'Leave without saving?',
     'Dina ändringar i passet sparas inte.':
         'Your changes to the session will not be saved.',

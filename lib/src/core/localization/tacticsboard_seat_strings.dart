@@ -63,6 +63,18 @@ class TacticsboardSeatStrings {
   String get noTeams =>
       _pick('Klubben har inga lag.', 'The club has no teams.');
 
+  String get lockedTitle =>
+      _pick('Tavlor från Tacticsboard', 'Boards from Tacticsboard');
+  String get lockedText => _pick(
+    'Att länka en tavla kräver Tacticsboard: ett eget abonnemang, eller att '
+        'du är ledare i ett lag som klubben gett en lagplats. Fråga klubbens '
+        'admin om en lagplats, eller läs mer på webtools.teamzoneapp.se.',
+    'Linking a board needs Tacticsboard: a subscription of your own, or '
+        'being a leader in a team the club has given a team seat. Ask your '
+        'club admin for a seat, or read more at webtools.teamzoneapp.se.',
+  );
+  String get ok => 'OK';
+
   // Support.
   String get supportHeading => _pick('Tacticsboard', 'Tacticsboard');
   String supportSeats(int seats, int used) => _pick(

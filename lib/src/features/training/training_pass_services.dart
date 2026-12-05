@@ -145,6 +145,10 @@ abstract interface class TrainingPassServices {
   /// The picture Tacticsboard saved of a saved block's linked board, or
   /// null when it has none (yet).
   Future<TrainingBoardPicture?> blockBoardPicture(String blockId);
+
+  /// Whether you may link a board: you have Tacticsboard, of your own or as
+  /// a leader in a team with a team seat (decision package 14, PRD-06).
+  Future<bool> hasTacticsboard();
 }
 
 /// Training services that also handle passes.
@@ -169,6 +173,12 @@ class SupabaseTrainingPassServices implements TrainingPassServices {
       throw const FormatException('Invalid training pass.');
     }
     return TrainingPass.fromJson(value);
+  }
+
+  @override
+  Future<bool> hasTacticsboard() async {
+    final value = await _rpc('get_my_tacticsboard_access', const {});
+    return value is Map && value['access_mode'] == 'write';
   }
 
   @override

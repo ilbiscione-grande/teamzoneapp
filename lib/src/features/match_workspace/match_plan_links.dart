@@ -366,8 +366,12 @@ class _MatchPlanBoards extends StatelessWidget {
         visible: visible,
       );
       await onChanged();
-    } catch (_) {
+    } catch (error) {
       if (!context.mounted) return;
+      if (error.toString().contains('tacticsboard_locked')) {
+        await showTacticsboardLockedDialog(context);
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

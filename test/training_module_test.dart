@@ -574,6 +574,18 @@ void main() {
     await tester.tap(find.text('Rondo'));
     await tester.pumpAndSettle();
     expect(find.text('Tom tavla'), findsOneWidget);
+    // Without Tacticsboard the board cannot be linked, and it says why.
+    sessions.passes.tacticsboard = false;
+    await tester.tap(find.byKey(const Key('training-board-link')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tacticsboard-locked-dialog')),
+      findsOneWidget,
+    );
+    expect(find.text('Länka en tavla'), findsNothing);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    sessions.passes.tacticsboard = true;
     await tester.tap(find.byKey(const Key('training-board-link')));
     await tester.pumpAndSettle();
     expect(find.text('Länka en tavla'), findsOneWidget);
@@ -976,6 +988,12 @@ class _Passes implements TrainingPassServices {
   TrainingPassState? state;
   ({String title, bool club, bool link})? lastSave;
   String? copied, openedBoard;
+
+  /// Whether the leader has Tacticsboard, which linking a board needs.
+  bool tacticsboard = true;
+
+  @override
+  Future<bool> hasTacticsboard() async => tacticsboard;
 
   static TrainingPass _pass(String source, String id, String title) =>
       TrainingPass.fromJson({
