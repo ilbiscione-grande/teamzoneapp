@@ -52,6 +52,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
 
   @override
   String get _eventId => widget.eventId;
+
   /// The server's facts and the events still waiting to be sent.
   @override
   List<Map<String, dynamic>> get _facts =>

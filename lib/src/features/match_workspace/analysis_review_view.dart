@@ -173,6 +173,7 @@ class _TacticalReviewState extends State<_TacticalReview> {
           sync.analysis,
           periods: _periods,
           swedish: swedish,
+          nowSeconds: analysisTimeNow(snapshot).elapsedSeconds,
         ),
         emptyText: strings.pick(
           'Ingen taktisk analys registrerad i matchen.',
@@ -300,6 +301,15 @@ class _TacticalReviewState extends State<_TacticalReview> {
                 strings.pick('Perioderna jämförda', 'The periods compared'),
               ),
               _ReviewComparison(comparison: comparison, swedish: swedish),
+            ],
+            if (windowsOf(analysis).isNotEmpty) ...[
+              heading(
+                strings.pick('Systematiska fönster', 'Systematic windows'),
+              ),
+              _AnalysisWindowResults(
+                analysis: analysis,
+                nowSeconds: analysisTimeNow(widget.snapshot).elapsedSeconds,
+              ),
             ],
             if (timeline.isNotEmpty) ...[
               heading(

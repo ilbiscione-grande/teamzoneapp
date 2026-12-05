@@ -12,6 +12,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_bank.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_patterns.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_summary.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_windows.dart';
 
 /// One observation (or phase) counted per period.
 class PeriodRow {
@@ -371,6 +372,7 @@ List<ReviewSection> reviewSections(
   MatchAnalysis analysis, {
   required int periods,
   required bool swedish,
+  int? nowSeconds,
 }) {
   String t(String sv, String en) => swedish ? sv : en;
   final comparison = comparePeriods(analysis, periods: periods);
@@ -409,6 +411,25 @@ List<ReviewSection> reviewSections(
               '${comparison.withoutPeriod} observations have no period and '
                   'are not counted here.',
             ),
+        ],
+      ),
+    );
+  }
+  final windows = windowsOf(analysis);
+  if (windows.isNotEmpty) {
+    sections.add(
+      ReviewSection(
+        t('Systematiska fönster', 'Systematic windows'),
+        lines: [
+          for (final window in windows)
+            '${_phaseLabel(window.phase, swedish: swedish)} '
+                '${windowSpan(window, swedish: swedish)}: '
+                '${windowResultLine(windowResult(analysis, window, nowSeconds: nowSeconds), swedish: swedish)}',
+          for (final view in adjustmentsOf(analysis))
+            if (compareWindows(analysis, view, nowSeconds: nowSeconds)
+                case final comparison?)
+              '${view.instruction} – '
+                  '${windowComparisonLine(comparison, swedish: swedish)}',
         ],
       ),
     );

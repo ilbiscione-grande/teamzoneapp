@@ -55,6 +55,12 @@ class _AdjustmentCard extends StatelessWidget {
             triggers: triggers,
           )
         : null;
+    // Windows counting the same before and after: shares, as a correlation.
+    final windows = compareWindows(
+      analysis,
+      view,
+      nowSeconds: analysisTimeNow(match()).elapsedSeconds,
+    );
     final lines = [
       if (item.detail['positions'] case final String text)
         strings.pick('Berörda: $text', 'Who: $text'),
@@ -180,6 +186,16 @@ class _AdjustmentCard extends StatelessWidget {
                       ),
                   ].join(' · '),
                   key: Key('analysis-adjustment-compare-$id'),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            if (windows != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${strings.pick('Fönster före/efter', 'Windows before/after')}: '
+                  '${windowComparisonLine(windows, swedish: swedish)}',
+                  key: Key('analysis-adjustment-windows-$id'),
                   style: theme.textTheme.bodySmall,
                 ),
               ),

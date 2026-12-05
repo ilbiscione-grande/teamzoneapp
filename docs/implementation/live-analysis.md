@@ -9,7 +9,8 @@ driftsatt 2026-12-05). **Steg 2a klart** (commit 805848f). **Steg 2b klart**
 (commit 75a577e): migration `20270524090000` körd på test-DB, inte på
 live-DB. 2a och 2b driftsatta i testmiljön 2026-12-05. **Steg 2c klart**
 (commit 970f078), ingen migration. **Steg 3a klart** (2026-12-05), ingen
-migration. **Steg 3b klart** (2026-12-05), ingen migration. Se avsnitt 9. Underlag: kravspecifikationen
+migration. **Steg 3b klart** (2026-12-05, commit 406acb0), ingen migration. **Steg 3c
+klart** (2026-12-05), ingen migration. Se avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -698,6 +699,46 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
   - Utskrift sker via PDF-filen (skrivs ut från telefonens eller datorns
     PDF-visare); ingen egen utskriftsdialog.
 - **3c Systematiska fönster och före/efter**. *Accept: krav 15.*
+
+  **Byggt 2026-12-05** (ingen migration; `window` med status
+  open/closed fanns från 1a):
+  - `analysis_windows.dart` (ren Dart): ett fönster är en `window`-
+    registrering i ett skede med 2–4 alternativ (observationsnycklar och
+    deras etiketter i `detail`), längd 5, 10 eller 15 minuter och
+    valfritt den justering det följer upp (`adjustment_id`, även i
+    `related_ids`). Situationerna är vanliga observationer; fönstret
+    räknar dem efter skede, nyckel och matchtid, så inget registreras två
+    gånger och mönstren ser dem som förut.
+  - Fönstret slutar när tiden har gått eller när någon trycker Avsluta
+    (status `closed`, `ended_seconds`; aldrig senare än planerat). Andelar
+    i procent visas **bara** för ett avslutat fönster med minst en
+    situation; under fönstret bara antal. Färre än sex situationer märks
+    "få situationer, osäkert" (risk 7).
+  - Före/efter: för en justering jämförs det senaste avslutade fönstret
+    som slutade innan justeringen började med det första avslutade efter
+    den (ett som öppnats för justeringen går först), om de räknar samma
+    sak (samma skede, minst ett gemensamt alternativ). Andelarna visas
+    med antal situationer och texten "samband, inte bevisad orsak"
+    (risk 8).
+  - `analysis_window_view.dart`: i Observera startas ett fönster i det
+    visade skedet (Systematiskt fönster → välj alternativ, längd,
+    justering). Ett pågående fönster visas överst med sina alternativ som
+    stora knappar, antal, tid kvar och Avsluta; i ett annat skede finns
+    Visa skedet. Matchbild har avsnittet Systematiska fönster; korten för
+    justeringar visar Fönster före/efter; Taktisk analys i Efteranalys och
+    PDF:en har fönstren och jämförelserna.
+  - Rättigheter: den som analyserar startar, registrerar och avslutar
+    fönster (backenden kräver inte `match.plan` för `window`).
+  - Tester: `test/match_live_analysis_windows_test.dart` (sex
+    enhetstester: registreringen, räkning och andelar, avslut för hand,
+    före/efter, olika saker jämförs inte, Efteranalys) och ett UI-test
+    (starta, tre tryck, avsluta, andelar i Matchbild).
+
+  **Avvikelser:**
+  - Ett fönster startas bara när matchklockan går (inte i efterhand).
+  - Bara ett pågående fönster per skede; i olika skeden kan flera pågå.
+  - Före/efter-jämförelsen med räkning på 15 minuter (2c) finns kvar
+    bredvid; fönstren ger andelar när de finns.
 - **3d Analysprofiler** (grundformation, skeden, kommandon, pressfällor,
   koppling till `TeamPrinciple`). Eksjö-profilen läggs upp som lagdata,
   inte som standard.

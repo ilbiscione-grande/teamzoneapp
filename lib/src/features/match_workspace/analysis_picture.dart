@@ -127,6 +127,16 @@ class _AnalysisPicture extends StatelessWidget {
           ),
           cards(recurring),
         ],
+        if (windowsOf(analysis).isNotEmpty) ...[
+          _AnalysisSectionTitle(
+            icon: Icons.timer_outlined,
+            text: strings.pick('Systematiska fönster', 'Systematic windows'),
+          ),
+          _AnalysisWindowResults(
+            analysis: analysis,
+            nowSeconds: analysisTimeNow(match()).elapsedSeconds,
+          ),
+        ],
         if (setAside.isNotEmpty)
           ExpansionTile(
             key: const Key('analysis-patterns-set-aside'),
@@ -144,10 +154,12 @@ class _AnalysisPicture extends StatelessWidget {
           strings.pick(
             'Mönster räknas fram ur registreringarna och är samband, inte '
                 'bevis. Antal och tider visas, inga andelar, eftersom inte '
-                'alla situationer registreras.',
+                'alla situationer registreras. Andelar visas bara för ett '
+                'avslutat systematiskt fönster.',
             'Patterns are worked out from the registrations and are '
                 'connections, not proof. Counts and times are shown, no '
-                'shares, since not every situation is registered.',
+                'shares, since not every situation is registered. Shares '
+                'show only for a systematic window that has ended.',
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),

@@ -207,6 +207,14 @@ class _AnalysisObserveState extends State<_AnalysisObserve> {
                   current: _analysis.currentStructures[structure] ?? const [],
                   onTap: _canEdit ? () => _pickStructure(structure) : null,
                 ),
+              _AnalysisWindows(
+                sync: _sync,
+                match: widget.match,
+                phase: _phase,
+                alternatives: all,
+                onObserve: (definition) => unawaited(_observe(definition)),
+                onPhase: (phase) => setState(() => _phase = phase),
+              ),
               if (favorites.isNotEmpty) ...[
                 _AnalysisSectionTitle(
                   icon: Icons.star,

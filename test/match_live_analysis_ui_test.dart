@@ -653,6 +653,76 @@ void main() {
     expect(find.byKey(const Key('analysis-summary-offer')), findsNothing);
   });
 
+  testWidgets('a systematic window counts every situation; shares at its end', (
+    tester,
+  ) async {
+    const zonal = 'opp_press.zonal';
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await tester.tap(find.byKey(const Key('analysis-window-start')));
+    await tester.pumpAndSettle();
+    final go = find.byKey(const Key('analysis-window-go'));
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('analysis-window-pick-$press')));
+    await tester.tap(find.byKey(const Key('analysis-window-pick-$zonal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5 min'));
+    await tester.pumpAndSettle();
+    await tester.tap(go);
+    await tester.pumpAndSettle();
+
+    final window = server.items.values.singleWhere(
+      (item) => item['kind'] == 'window',
+    );
+    final id = window['id'] as String;
+    expect(window['status'], 'open');
+    expect((window['detail'] as Map)['keys'], [press, zonal]);
+    expect((window['detail'] as Map)['minutes'], 5);
+    expect(find.byKey(const Key('analysis-window-start')), findsNothing);
+    expect(find.textContaining('5:00 kvar'), findsOneWidget);
+
+    // Every situation is one tap on the window's own buttons.
+    for (final key in [press, press, zonal]) {
+      await tester.tap(find.byKey(Key('analysis-window-tap-$key')));
+      await tester.pumpAndSettle();
+    }
+    expect(
+      server.items.values.where((item) => item['kind'] == 'observation'),
+      hasLength(3),
+    );
+    expect(find.textContaining('3 situationer'), findsOneWidget);
+
+    await tester.tap(find.byKey(Key('analysis-window-close-$id')));
+    await tester.pumpAndSettle();
+    expect(window['status'], 'closed');
+    expect(find.byKey(Key('analysis-window-$id')), findsNothing);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('analysis-view')),
+        matching: find.text('Matchbild'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final result = find.byKey(Key('analysis-window-result-$id'));
+    await tester.scrollUntilVisible(
+      result,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('analysis-picture')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(
+      tester.widget<Text>(result).data,
+      'Manorienterad press 2 (67 %) · Zonorienterad press 1 (33 %) · '
+      '3 situationer · få situationer, osäkert',
+    );
+  });
+
   testWidgets('an analyst reads the summary; the head coach saves it', (
     tester,
   ) async {
