@@ -113,15 +113,23 @@ List<String> analysisFormationsFor(String? format) =>
 
 /// One observation a leader can register with a tap.
 class ObservationDefinition {
-  const ObservationDefinition(this.key, this.phase, this.label);
+  const ObservationDefinition(
+    this.key,
+    this.phase,
+    this.label, {
+    this.source = 'general',
+  });
   final String key, phase;
   final AnalysisLabel label;
+
+  /// `general` (this bank) or `team` (the team's own, in its profile).
+  final String source;
 
   /// Stored with each registration, so history keeps today's text.
   Map<String, dynamic> snapshot() => {
     'sv': label.sv,
     'en': label.en,
-    'source': 'general',
+    'source': source,
     'version': analysisBankVersion,
   };
 }

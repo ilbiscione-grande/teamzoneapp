@@ -4,7 +4,8 @@ Status: **steg 1a klart på test-DB** (2026-12-04, commit ddd733c):
 migration `20270521090000_match_live_analysis.sql`, test
 `supabase/tests/match_live_analysis.local.mjs`, `match.analysis` i
 `leader_permissions.dart`. Inte på live-DB. **Steg 1b klart** (2026-12-04,
-bara klientkod, inte committat): se 1b i avsnitt 9. Underlag: kravspecifikationen
+commit 5de01ad). **Steg 1c klart** (2026-12-04) och **steg 1d klart** (2026-12-05),
+inte committade: se 1b–1d i avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -395,10 +396,76 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
   räknare, favoriter, senast använda, ångra, detaljark, redigera/annullera,
   struktur med historik, egna observationer. Widgettester.
   *Accept: krav 1, 2, 3, 8, 9.*
+
+  **Byggt 2026-12-04** (delfiler till `teamzone_app.dart`):
+  - `analysis_live_phase.dart`: Live = Rapportering | Analys. Växeln visas
+    bara när servern (eller cachen) gett analysen, aldrig för spelare,
+    lagledare eller den som saknar `match.analysis`. Båda delarna lever
+    kvar (IndexedStack), så klockan och det som skrivs i Rapportering
+    påverkas inte. Tjänsten nås via `MatchAnalysisProvider` på
+    `SupabaseCalendarServices`, så kalenderns testattrapper inte behöver
+    ändras.
+  - `analysis_live_view.dart`: huvudet (resultat · minut · period ·
+    Synkat/väntar/Offline, tryck = försök igen) och Observera | Logg.
+    Matchklockan är samma snapshot som Rapportering använder; analysen läses
+    om när `event:live` signalerar och när appen återupptas.
+  - `analysis_observe.dart`: skedesrad, motståndarens struktur per skede,
+    Favoriter, Senast använda, alla observationer som stora knappar
+    (minst 64 px) med räknare. Ett tryck registrerar, långtryck öppnar
+    detaljerna först. Raden längst ned har Detaljer och Ångra.
+  - `analysis_sheets.dart`: detaljark (tröjnummer 0–99, sida, utfall,
+    prioritet, säkerhet, typ av fast situation, minut och period,
+    anteckning ≤ 280), formationsväljare (formatets formationer, fri text,
+    "Varierar"), textdialog för egna observationer.
+  - `analysis_log.dart`: allt nyast först, filter per typ och ledare;
+    tryck = rätta, ångra-knapp. Ångrade och ersatta står kvar överstrukna.
+  - `analysis_profile.dart`: lagets favoriter och egna observationer i
+    `team_analysis_profiles.profile`; övriga nycklar lämnas orörda.
+  - Test: `test/match_live_analysis_ui_test.dart` (6 tester: ett tryck med
+    matchtid 30+3 och ångra, detaljer med egen minut, strukturbyte med
+    historik i loggen, egen observation, ingen Analys utan rätt,
+    profilens regler).
+
+  **Avvikelser och avgränsningar:**
+  - Bara Observera och Logg. Matchbild och Taktik kommer i etapp 2.
+  - Favoriter och egna observationer gäller laget och kräver `match.plan`
+    (de sparas i lagets profil, som kräver beslutsrätt) och anslutning.
+  - "Senast använda" = de senaste olika observationerna i skedet i den här
+    matchen, av alla ledare. Ingen lagring per enhet behövs.
+  - Zon `{x,y}` på planen finns inte i detaljarket än.
+  - Växeln döljs i Rapporteringens Planläge (som tar hela skärmen).
+  - Matchklockan offline: senaste snapshoten hålls kvar så länge vyn är
+    öppen; den sparas inte mellan omstarter.
 - **1d Realtid + layout**: eget topic, inkrementell hämtning, två-/
   trepanelslayout, verifiering med två enheter (rapportering på en,
   analys på en annan). Regressionskörning av befintliga matchtester.
   *Accept: krav 4, 5, 6, 19, 21.*
+
+  **Byggt 2026-12-05:**
+  - `MatchAnalysisServices.watch(event)`: den privata kanalen
+    `match:analysis:<event>` (samma mönster som `event:live`; signal även vid
+    (åter)anslutning, eftersom signaler kan ha missats). Bara den med
+    analysrätt kan lyssna (RLS från 1a).
+  - `AnalysisSync` lyssnar efter `open()`, samlar en skur signaler (400 ms)
+    till en läsning av bara det som ändrats sedan markören, och skickar
+    väntande registreringar när en signal visar att servern nås igen.
+    Analysvyn läser inte längre om analysen på `event:live`, som nu bara
+    ger klockan och resultatet.
+  - Bred skärm (från 900 px, surfplatta liggande, dator): Observera och
+    Logg sida vid sida; vyerna behåller sitt läge när skärmen vrids.
+    Tre paneler (Matchbild, Taktik) kommer med etapp 2.
+  - **Rättat**: växeln Rapportering | Analys doldes när Rapportering tog
+    hela skärmen. Det gäller en telefon under pågående match (Planläge) och
+    en liggande surfplatta, så Analys gick inte att nå där. Växeln syns nu
+    alltid, kompaktare i det läget.
+  - Tester: två enheter mot samma server (en registrering och en ångring
+    syns på den andra utan att den frågar, en skur ger högst två
+    läsningar), en signal skickar det som väntat offline, bred layout,
+    telefon i Planläge.
+
+  **Kvar att verifiera av användaren:** två riktiga enheter mot test-DB
+  (rapportering på en, analys på en annan). Det kräver inloggning, som jag
+  inte gör.
 
 ### Etapp 2 – Taktiskt beslutsstöd
 - **2a Mönstermotor** (ren Dart, lokal): upprepning, trösklar 1/2/3 från

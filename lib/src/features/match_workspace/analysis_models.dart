@@ -334,6 +334,18 @@ class MatchAnalysis {
     profileRevision: profileRevision,
   );
 
+  MatchAnalysis withProfile(Map<String, dynamic> next, int revision) =>
+      MatchAnalysis(
+        eventId: eventId,
+        teamId: teamId,
+        canEdit: canEdit,
+        canDecide: canDecide,
+        cursor: cursor,
+        items: items,
+        profile: next,
+        profileRevision: revision,
+      );
+
   /// All registrations in match order (time, then when they arrived).
   List<AnalysisItem> get timeline {
     final list = items.values.toList();

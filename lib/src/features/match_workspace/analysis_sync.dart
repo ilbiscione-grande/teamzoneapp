@@ -40,6 +40,7 @@ class AnalysisSync extends ChangeNotifier {
     String Function()? newId,
     DateTime Function()? now,
     this.retryEvery = const Duration(seconds: 15),
+    this.watchDebounce = const Duration(milliseconds: 400),
   }) : _store = store,
        _outbox = Outbox(store, 'outbox.$eventId'),
        _newId = newId ?? newAnalysisId,
@@ -56,11 +57,16 @@ class AnalysisSync extends ChangeNotifier {
   /// asked ([retry]).
   final Duration? retryEvery;
 
+  /// How long a burst of change signals is gathered before one read.
+  final Duration watchDebounce;
+
   MatchAnalysis? _server;
   late MatchAnalysis _view = MatchAnalysis(eventId: eventId);
-  bool _offline = false, _disposed = false, _opened = false;
+  bool _offline = false, _disposed = false, _opened = false, _denied = false;
   String? _problem;
   Timer? _retryTimer;
+  StreamSubscription<void>? _watch;
+  Timer? _watchDebounce;
   Future<void>? _flushing;
 
   String get _cacheKey => 'cache.$eventId';
@@ -71,6 +77,10 @@ class AnalysisSync extends ChangeNotifier {
 
   /// Whether the server (or the cache) has answered at all.
   bool get loaded => _server != null;
+
+  /// The analysis can be shown: read from the server or the cache, and the
+  /// server has not said this person may not see it.
+  bool get available => loaded && !_denied;
   int get pendingCount => _outbox.length;
 
   /// The server's last "no" (`not_allowed`, `stale_revision` …), shown
@@ -102,6 +112,22 @@ class AnalysisSync extends ChangeNotifier {
     _changed();
     await refresh();
     await flush();
+    _startWatching();
+  }
+
+  /// Another leader's registration (or this device's, echoed back)
+  /// arrives as a signal; a burst of them is read once, and only what
+  /// changed since the cursor. Waiting registrations get another try,
+  /// since a signal means the server can be reached.
+  void _startWatching() {
+    if (_disposed || _watch != null) return;
+    _watch = _services.watch(eventId).listen((_) {
+      _watchDebounce?.cancel();
+      _watchDebounce = Timer(watchDebounce, () {
+        if (_disposed) return;
+        unawaited(pendingCount > 0 ? retry() : refresh());
+      });
+    }, onError: (Object _) {});
   }
 
   /// Reads what changed on the server since the last read.
@@ -110,13 +136,43 @@ class AnalysisSync extends ChangeNotifier {
       final fresh = await _services.get(eventId, since: _server?.cursor);
       _server = _server?.merge(fresh) ?? fresh;
       _offline = false;
+      _denied = false;
       await _saveCache();
     } on AnalysisRejected catch (error) {
-      _problem = error.reason;
+      // No right (or no longer): not a problem to show, just no analysis.
+      if (const {'not_found', 'unauthenticated'}.contains(error.reason)) {
+        _denied = true;
+      } else {
+        _problem = error.reason;
+      }
     } catch (_) {
       _offline = true;
     }
     _changed();
+  }
+
+  /// Saves the team's profile (favourites, own observations). Needs the
+  /// connection and the deciding right; a conflict reads it again and
+  /// throws [AnalysisConflict].
+  Future<void> saveProfile(Map<String, dynamic> profile) async {
+    final server = _server;
+    final teamId = server?.teamId;
+    if (server == null || teamId == null) {
+      throw const AnalysisRejected('not_loaded');
+    }
+    try {
+      final revision = await _services.saveProfile(
+        teamId,
+        profile,
+        server.profileRevision,
+      );
+      _server = (_server ?? server).withProfile(profile, revision);
+      await _saveCache();
+      _changed();
+    } on AnalysisConflict {
+      await refresh();
+      rethrow;
+    }
   }
 
   /// Sends what waits, then reads again if the server's answer may have
@@ -377,6 +433,8 @@ class AnalysisSync extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _retryTimer?.cancel();
+    _watchDebounce?.cancel();
+    unawaited(_watch?.cancel());
     super.dispose();
   }
 }

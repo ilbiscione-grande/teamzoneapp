@@ -1,0 +1,288 @@
+part of '../../app/teamzone_app.dart';
+
+/// Analys in Live: the match header (score, match time, period and whether
+/// everything has reached the server) over Observera and Logg. The time
+/// comes from the same match clock as Rapportering, so a registration gets
+/// the minute every leader sees.
+class _MatchAnalysisLive extends StatefulWidget {
+  const _MatchAnalysisLive({
+    required this.sync,
+    required this.eventId,
+    required this.calendar,
+    required this.match,
+  });
+  final AnalysisSync sync;
+  final String eventId;
+  final CalendarServices calendar;
+  final MatchServices match;
+
+  @override
+  State<_MatchAnalysisLive> createState() => _MatchAnalysisLiveState();
+}
+
+class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
+  /// The last match snapshot read. Kept while the connection is gone, so
+  /// the clock goes on (with the server's offset) offline.
+  MatchSnapshot? _match;
+  String? _format;
+  bool _log = false;
+  late final Timer _ticker;
+  StreamSubscription<void>? _live;
+  Timer? _liveDebounce;
+
+  AnalysisSync get _sync => widget.sync;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync.addListener(_changed);
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && (_match?.isRunning ?? false)) setState(() {});
+    });
+    _live = widget.calendar.preparation.watchEventLive(widget.eventId).listen((
+      _,
+    ) {
+      _liveDebounce?.cancel();
+      _liveDebounce = Timer(const Duration(milliseconds: 300), () {
+        // The analysis has its own topic (AnalysisSync); this is the clock
+        // and the score.
+        unawaited(_loadMatch());
+      });
+    });
+    unawaited(_loadMatch());
+    unawaited(_loadFormat());
+  }
+
+  @override
+  void dispose() {
+    _sync.removeListener(_changed);
+    _ticker.cancel();
+    _liveDebounce?.cancel();
+    unawaited(_live?.cancel());
+    super.dispose();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    final problem = _sync.problem;
+    if (problem != null) {
+      _sync.clearProblem();
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(_problemText(problem, AppStrings.of(context)))),
+      );
+    }
+    setState(() {});
+  }
+
+  Future<void> _loadMatch() async {
+    try {
+      final match = await widget.match.getSnapshot(widget.eventId);
+      if (mounted && match != null) setState(() => _match = match);
+    } catch (error) {
+      AppErrors.caught('analysis_live_view._loadMatch', error);
+    }
+  }
+
+  /// The team's format (7v7 …), for the formations to offer.
+  Future<void> _loadFormat() async {
+    try {
+      final lineup = await widget.calendar.matchPlans.getLineup(widget.eventId);
+      if (mounted) setState(() => _format = lineup?.matchFormat);
+    } catch (error) {
+      AppErrors.caught('analysis_live_view._loadFormat', error);
+    }
+  }
+
+  static String _problemText(
+    String problem,
+    AppStrings strings,
+  ) => switch (problem) {
+    'stale_revision' => strings.pick(
+      'Någon annan ändrade samtidigt. Den senaste versionen visas nu.',
+      'Someone else changed it at the same time. The latest version is shown.',
+    ),
+    'read_only' => strings.pick(
+      'Matchen kan inte längre ändras.',
+      'The match can no longer be changed.',
+    ),
+    'not_allowed' => strings.pick(
+      'Du saknar rätt att göra det.',
+      'You do not have the right to do that.',
+    ),
+    _ => strings.pick(
+      'Registreringen kunde inte sparas.',
+      'The registration could not be saved.',
+    ),
+  };
+
+  /// The two views keep their state when the layout changes (a tablet
+  /// turned), since they move between one panel and two.
+  final _observeKey = GlobalKey(debugLabel: 'analysis-observe');
+  final _logKey = GlobalKey(debugLabel: 'analysis-log');
+
+  /// From this width Observera and Logg stand side by side (tablet in
+  /// landscape, desktop); below it one is shown at a time.
+  static const _wideFrom = 900.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final analysis = _sync.analysis;
+    final observe = _AnalysisObserve(
+      key: _observeKey,
+      sync: _sync,
+      match: () => _match,
+      format: _format,
+    );
+    final log = _AnalysisLog(key: _logKey, sync: _sync, match: () => _match);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= _wideFrom;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _AnalysisHeader(match: _match, sync: _sync),
+            if (!wide)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: SegmentedButton<bool>(
+                  key: const Key('analysis-view'),
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      icon: const Icon(Icons.touch_app_outlined),
+                      label: Text(strings.pick('Observera', 'Observe')),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: const Icon(Icons.list_alt_outlined),
+                      label: Text(strings.pick('Logg', 'Log')),
+                    ),
+                  ],
+                  selected: {_log},
+                  onSelectionChanged: (value) =>
+                      setState(() => _log = value.first),
+                ),
+              ),
+            if (!analysis.canEdit && _sync.loaded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  strings.pick(
+                    'Analysen kan bara läsas för den här matchen.',
+                    'The analysis can only be read for this match.',
+                  ),
+                  key: const Key('analysis-read-only'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            Expanded(
+              child: wide
+                  ? Row(
+                      key: const Key('analysis-panels'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 3, child: observe),
+                        const VerticalDivider(width: 1),
+                        Expanded(flex: 2, child: log),
+                      ],
+                    )
+                  : IndexedStack(index: _log ? 1 : 0, children: [observe, log]),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 1–0 · 34' · 1:a halvlek · Synkat: what the leader needs at a glance,
+/// large and plain for reading outdoors.
+class _AnalysisHeader extends StatelessWidget {
+  const _AnalysisHeader({required this.match, required this.sync});
+  final MatchSnapshot? match;
+  final AnalysisSync sync;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final match = this.match;
+    final time = analysisTimeNow(match);
+    final parts = [
+      if (match != null) '${match.scoreUs}–${match.scoreOpponent}',
+      if (time.displayMinute != null) "${time.displayMinute}'",
+      if (match != null && time.period != null)
+        _LiveScoreboard._period(
+          time.period!,
+          match.periodMinutes.length,
+          strings,
+        ),
+      if (match == null || match.state == 'planning')
+        strings.pick('Inte startad', 'Not started'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              parts.join('  ·  '),
+              key: const Key('analysis-header'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          _AnalysisSyncChip(sync: sync),
+        ],
+      ),
+    );
+  }
+}
+
+/// Synkat / 3 väntar / Offline.
+class _AnalysisSyncChip extends StatelessWidget {
+  const _AnalysisSyncChip({required this.sync});
+  final AnalysisSync sync;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final waiting = sync.pendingCount;
+    final (icon, text, color) = switch (sync.state) {
+      AnalysisSyncState.synced => (
+        Icons.cloud_done_outlined,
+        strings.pick('Synkat', 'Synced'),
+        scheme.primary,
+      ),
+      AnalysisSyncState.pending => (
+        Icons.cloud_upload_outlined,
+        strings.pick('$waiting väntar', '$waiting waiting'),
+        scheme.tertiary,
+      ),
+      AnalysisSyncState.offline => (
+        Icons.cloud_off_outlined,
+        waiting > 0
+            ? strings.pick(
+                'Offline · $waiting väntar',
+                'Offline · $waiting waiting',
+              )
+            : strings.pick('Offline', 'Offline'),
+        scheme.error,
+      ),
+    };
+    return Semantics(
+      label: text,
+      child: TextButton.icon(
+        key: const Key('analysis-sync'),
+        onPressed: sync.state == AnalysisSyncState.synced
+            ? null
+            : () => unawaited(sync.retry()),
+        icon: Icon(icon, color: color),
+        label: Text(text, style: TextStyle(color: color)),
+      ),
+    );
+  }
+}

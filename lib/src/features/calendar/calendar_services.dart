@@ -8,6 +8,7 @@ import 'package:teamzone_app/src/features/calendar/calendar_models.dart';
 import 'package:teamzone_app/src/features/calendar/preparation_services.dart';
 import 'package:teamzone_app/src/features/calendar/referee_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_plan_services.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_services.dart';
 import 'package:teamzone_app/src/features/training/training_services.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/tournaments/tournaments.dart';
@@ -516,7 +517,8 @@ class SupabaseCalendarServices
         CalendarServices,
         EventBookingServices,
         TournamentServices,
-        BookingManagementServices {
+        BookingManagementServices,
+        MatchAnalysisProvider {
   @override
   String? get accountEmail => _client.auth.currentUser?.email;
 
@@ -734,6 +736,7 @@ class SupabaseCalendarServices
   SupabaseCalendarServices(this._client)
     : preparation = SupabaseEventPreparationServices(_client),
       matchPlans = SupabaseMatchPlanServices(_client),
+      matchAnalysis = SupabaseMatchAnalysisServices(_client),
       trainingSessions = SupabaseTrainingServices(_client),
       referees = SupabaseRefereeServices(_client);
   final SupabaseClient _client;
@@ -741,6 +744,8 @@ class SupabaseCalendarServices
   final EventPreparationServices preparation;
   @override
   final MatchPlanServices matchPlans;
+  @override
+  final MatchAnalysisServices matchAnalysis;
   @override
   final TrainingServices trainingSessions;
   @override

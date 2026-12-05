@@ -99,7 +99,7 @@ class _MatchPageState extends State<_MatchPage> {
           eventId: eventId,
           calendar: widget.calendar,
         ),
-        _MatchPhase.live => _MatchLiveView(
+        _MatchPhase.live => _MatchLivePhase(
           key: ValueKey('match-live-$eventId'),
           eventId: eventId,
           calendar: widget.calendar,

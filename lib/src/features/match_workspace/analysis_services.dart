@@ -2,7 +2,10 @@
 /// migration 20270521090000).
 library;
 
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 
 /// The server answered no: the call will never succeed as it is (no right,
@@ -21,9 +24,25 @@ class AnalysisConflict extends AnalysisRejected {
   const AnalysisConflict() : super('stale_revision');
 }
 
+/// Services that offer tactical live analysis. Optional, so the many
+/// stand-ins for the calendar's services need not know about it.
+abstract interface class MatchAnalysisProvider {
+  MatchAnalysisServices get matchAnalysis;
+}
+
+/// The analysis services behind [services], or null where there are none.
+MatchAnalysisServices? matchAnalysisOf(Object services) =>
+    services is MatchAnalysisProvider ? services.matchAnalysis : null;
+
 abstract interface class MatchAnalysisServices {
   /// Everything, or only what changed since [since] (a previous cursor).
   Future<MatchAnalysis> get(String eventId, {DateTime? since});
+
+  /// A signal each time the match's analysis changed on the server (the
+  /// private topic `match:analysis:<event>`, readable only with the analysis
+  /// right), and once when (re)connected, since a reconnect may have
+  /// missed some. Read what changed with [get] and a cursor.
+  Stream<void> watch(String eventId);
 
   /// Records [item] under the id it was made with; the same id again
   /// returns the saved item.
@@ -67,6 +86,48 @@ class SupabaseMatchAnalysisServices implements MatchAnalysisServices {
       if (isServerAnswer(error)) throw AnalysisRejected(error.message);
       rethrow;
     }
+  }
+
+  @override
+  Stream<void> watch(String eventId) {
+    RealtimeChannel? channel;
+    late final StreamController<void> controller;
+    controller = StreamController<void>.broadcast(
+      onListen: () async {
+        try {
+          await _client.realtime.setAuth(
+            _client.auth.currentSession?.accessToken,
+          );
+          if (controller.isClosed) return;
+          channel = _client.channel(
+            'match:analysis:$eventId',
+            opts: const RealtimeChannelConfig(private: true),
+          );
+          channel!
+              .onBroadcast(
+                event: 'invalidate',
+                callback: (_) {
+                  if (!controller.isClosed) controller.add(null);
+                },
+              )
+              .subscribe((status, _) {
+                if (status == RealtimeSubscribeStatus.subscribed &&
+                    !controller.isClosed) {
+                  controller.add(null);
+                }
+              });
+        } catch (error) {
+          // Realtime only saves reads; refreshing still works without it.
+          AppErrors.caught('analysis_services.watch', error);
+        }
+      },
+      onCancel: () async {
+        final current = channel;
+        channel = null;
+        if (current != null) await _client.removeChannel(current);
+      },
+    );
+    return controller.stream;
   }
 
   AnalysisItem _item(Object? value) =>

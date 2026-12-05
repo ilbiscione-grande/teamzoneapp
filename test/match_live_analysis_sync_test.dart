@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +16,22 @@ class FakeAnalysisServer implements MatchAnalysisServices {
   final calls = <String>[];
   bool online = true;
   String? rejectWith;
+  bool canDecide = false, canEdit = true, denied = false;
+  Map<String, dynamic> profile = {};
+  int profileRevision = 0;
   int _tick = 0;
+
+  /// The private topic: a signal after every write, to every device.
+  final _signals = StreamController<void>.broadcast();
+  int watchers = 0;
+
+  @override
+  Stream<void> watch(String eventId) {
+    watchers++;
+    return _signals.stream;
+  }
+
+  void _signal() => _signals.add(null);
 
   void _gate(String call) {
     calls.add(call);
@@ -34,6 +50,7 @@ class FakeAnalysisServer implements MatchAnalysisServices {
   @override
   Future<MatchAnalysis> get(String eventId, {DateTime? since}) async {
     _gate('get');
+    if (denied) throw const AnalysisRejected('not_found');
     final list = items.values
         .where(
           (item) =>
@@ -45,8 +62,11 @@ class FakeAnalysisServer implements MatchAnalysisServices {
         .toList();
     return MatchAnalysis.fromJson({
       'event_id': eventId,
-      'can_edit': true,
-      'can_decide': false,
+      'team_id': 'team',
+      'can_edit': canEdit,
+      'can_decide': canDecide,
+      'profile': profile,
+      'profile_revision': profileRevision,
       'cursor': items.isEmpty
           ? since?.toIso8601String()
           : items.values
@@ -67,6 +87,7 @@ class FakeAnalysisServer implements MatchAnalysisServices {
       ..['updated_at'] = _stamp();
     json['received_at'] = json['updated_at'];
     items[item.id] = json;
+    _signal();
     if (item.kind == AnalysisKind.structure) {
       for (final id in item.relatedIds) {
         items[id]
@@ -90,6 +111,7 @@ class FakeAnalysisServer implements MatchAnalysisServices {
       ..addAll(changes)
       ..['revision'] = expectedRevision + 1
       ..['updated_at'] = _stamp();
+    _signal();
     return AnalysisItem.fromJson(item);
   }
 
@@ -102,12 +124,23 @@ class FakeAnalysisServer implements MatchAnalysisServices {
         ..['state'] = 'voided'
         ..['revision'] = (item['revision'] as int) + 1
         ..['updated_at'] = _stamp();
+      _signal();
     }
     return AnalysisItem.fromJson(item);
   }
 
   @override
-  Future<int> saveProfile(String a, Map<String, dynamic> b, int c) async => 1;
+  Future<int> saveProfile(
+    String teamId,
+    Map<String, dynamic> next,
+    int expectedRevision,
+  ) async {
+    _gate('profile');
+    if (!canDecide) throw const AnalysisRejected('not_allowed');
+    if (expectedRevision != profileRevision) throw const AnalysisConflict();
+    profile = next;
+    return ++profileRevision;
+  }
 }
 
 void main() {
@@ -124,6 +157,7 @@ void main() {
         '00000000-0000-4000-8000-${(++ids).toString().padLeft(12, '0')}',
     now: () => DateTime.utc(2026, 12, 4, 18, 30),
     retryEvery: null,
+    watchDebounce: Duration.zero,
   );
 
   setUp(() {
@@ -431,6 +465,50 @@ void main() {
         sync.dispose();
       },
     );
+
+    test('a second device sees a registration without asking', () async {
+      final coach = newSync();
+      final analyst = newSync();
+      await coach.open();
+      await analyst.open();
+      expect(server.watchers, 2);
+      final reads = server.calls.where((call) => call == 'get').length;
+      final item = await coach.observe(press);
+      await coach.flush();
+      // A burst of signals is read once, and only what changed.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(analyst.analysis.items[item.id]?.pending, isFalse);
+      expect(analyst.analysis.observationCounts(), {press.key: 1});
+      expect(
+        server.calls.where((call) => call == 'get').length - reads,
+        lessThanOrEqualTo(2),
+      );
+      // The analyst undoes it; the coach sees that too.
+      await analyst.voidItem(analyst.analysis.items[item.id]!);
+      await analyst.flush();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(coach.analysis.items[item.id]!.isActive, isFalse);
+      coach.dispose();
+      analyst.dispose();
+    });
+
+    test('a signal sends what waited offline', () async {
+      final sync = newSync();
+      await sync.open();
+      server.online = false;
+      await sync.observe(press);
+      await sync.flush();
+      expect(sync.state, AnalysisSyncState.offline);
+      server.online = true;
+      // Another device's write shows the server is back.
+      await server.record(
+        eventId,
+        sync.analysis.items.values.single.asPending(),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(sync.state, AnalysisSyncState.synced);
+      sync.dispose();
+    });
 
     test('sign-out clears every match on the device', () async {
       final sync = newSync();
