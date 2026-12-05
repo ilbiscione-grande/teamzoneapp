@@ -35,6 +35,9 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
   /// the dot only marks something new.
   final _seenSuggestions = <String>{};
 
+  /// Periods whose summary offer was set aside.
+  final _offerDismissed = <int>{};
+
   AnalysisSync get _sync => widget.sync;
 
   @override
@@ -251,6 +254,18 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _AnalysisHeader(match: _match, sync: _sync),
+            if (_offerPeriod(analysis) case final period?)
+              _SummaryOffer(
+                period: period,
+                periods: _match?.periodMinutes.length ?? 2,
+                onOpen: () => _showAnalysisSummary(
+                  context,
+                  _sync,
+                  () => _match,
+                  scope: SummaryScope.period(period),
+                ),
+                onDismiss: () => setState(() => _offerDismissed.add(period)),
+              ),
             if (!wide)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -310,6 +325,23 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
         );
       },
     );
+  }
+}
+
+/// The period whose summary to offer: one that has just ended (at a break
+/// or after the match), not yet summarised and not set aside.
+extension on _MatchAnalysisLiveState {
+  int? _offerPeriod(MatchAnalysis analysis) {
+    final match = _match;
+    if (match == null || !_sync.loaded) return null;
+    final ended = match.currentPeriodEnded || match.state == 'completed'
+        ? match.currentPeriod
+        : null;
+    if (ended == null || _offerDismissed.contains(ended)) return null;
+    if (savedSummary(analysis, SummaryScope.period(ended)) != null) {
+      return null;
+    }
+    return ended;
   }
 }
 

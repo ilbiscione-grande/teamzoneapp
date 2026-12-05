@@ -8,7 +8,8 @@ commit 5de01ad). **Steg 1c och 1d klara** (commit 3b4c77c, testmiljön
 driftsatt 2026-12-05). **Steg 2a klart** (commit 805848f). **Steg 2b klart**
 (commit 75a577e): migration `20270524090000` körd på test-DB, inte på
 live-DB. 2a och 2b driftsatta i testmiljön 2026-12-05. **Steg 2c klart**
-(2026-12-05), ingen migration. Se avsnitt 9. Underlag: kravspecifikationen
+(commit 970f078), ingen migration. **Steg 3a klart** (2026-12-05), ingen
+migration. Se avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -623,6 +624,41 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
 - **3a Halvtid**: sammanställning för vald period, tre budskap
   (Fortsätt med / Korrigera / Utnyttja) som `summary`-item, även vid
   valfri tidpunkt. *Accept: krav 14.*
+
+  **Byggt 2026-12-05** (ingen migration; `summary` fanns från 1a):
+  - `analysis_summary.dart` (ren Dart, offline, inget externt anrop):
+    `buildDigest` sammanställer en vald period (eller matchen hittills)
+    i specens ordning: motståndarens struktur, återkommande beteenden,
+    möjligheter, hot, justeringar i perioden med utvärdering och de
+    instruktioner som gäller nu. Observationer, strukturer och justeringar
+    räknas bara från perioden (krav 14). Ledarnas bedömningar (avfärdat,
+    inte nu) gäller oavsett när de gjordes.
+  - `suggestMessages` föreslår texter till de tre budskapen: Fortsätt med
+    (justeringar som fungerar, instruktioner som gäller), Korrigera
+    (justeringar som inte fungerar, hot), Utnyttja (möjligheter).
+    Huvudtränaren väljer med ett tryck, skriver om och sparar.
+  - Sparas som `summary` med nyckeln `summary:period_<n>` eller
+    `summary:so_far`, en per period; en ny sparning ändrar den befintliga.
+    Att spara kräver `match.plan` (backenden); den som bara analyserar
+    läser.
+  - Vyn "Sammanställning" nås från Taktik och öppnas på perioden som just
+    slutat, annars "Hittills". Stor text, korta rader, för omklädningsrummet.
+  - När en period slutar (paus efter periodslut, eller matchen klar) visar
+    Analys ett diskret kort med "Öppna" tills sammanställningen sparats
+    eller satts åt sidan.
+  - **Rättat**: helskärmsdialogerna (sammanställningen och redigeraren för
+    responser från 2b) saknade stängknapp. Båda har nu ett kryss.
+  - Tester: fem enhetstester (rätt period, struktur och justeringar,
+    föreslagna budskap, bortvalt hålls utanför, sparning per period), två
+    UI-tester (halvtidskortet, tre budskap sparas och ändras; analytikern
+    läser) och SQL-fall för sammanställningen i appens form.
+
+  **Avvikelser:**
+  - Strukturer visas som de gäller nu, begränsat till perioden. En struktur
+    som ersattes senare i matchen visas därför som ersatt även i första
+    halvlekens bild.
+  - Budskapen prioriteras genom val och omskrivning; deras ordning (1–3)
+    är fast enligt specen.
 - **3b Efteranalys**: sektion i Efteranalys, halvleksjämförelse,
   strukturtidslinje, slutsatser, A4-utskrift/PDF.
 - **3c Systematiska fönster och före/efter**. *Accept: krav 15.*

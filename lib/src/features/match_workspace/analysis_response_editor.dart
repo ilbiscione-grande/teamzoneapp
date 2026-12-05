@@ -412,6 +412,7 @@ class _ResponseEditorState extends State<_ResponseEditor> {
     );
     return Scaffold(
       appBar: AppBar(
+        leading: const CloseButton(key: Key('analysis-response-close')),
         title: Text(title),
         actions: [
           TextButton(

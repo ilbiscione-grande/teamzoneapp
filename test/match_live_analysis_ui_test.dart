@@ -588,6 +588,82 @@ void main() {
     expect(adjustment['definition_key'], press);
     expect(find.textContaining('Justering · Föreslagen'), findsOneWidget);
   });
+
+  testWidgets('at half-time the first half is offered; three messages saved', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer()..canDecide = true;
+    await openLive(tester, server, match: _HalfTime());
+    await openAnalysis(tester);
+    await tapPress(tester, 2);
+    expect(find.byKey(const Key('analysis-summary-offer')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('analysis-summary-offer-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('Halvtid'), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('analysis-summary-header')))
+          .data,
+      contains('1:a halvlek · 2 observationer'),
+    );
+    expect(
+      find.byKey(const Key('analysis-summary-behaviour-0')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('analysis-summary-pick-exploit-0')));
+    await tester.enterText(
+      find.byKey(const Key('analysis-summary-keep')),
+      'Tålamod i uppspelet',
+    );
+    await tester.tap(find.byKey(const Key('analysis-summary-save')));
+    await tester.pumpAndSettle();
+    final summary = server.items.values.singleWhere(
+      (item) => item['kind'] == 'summary',
+    );
+    expect(summary['definition_key'], 'summary:period_1');
+    final detail = summary['detail'] as Map;
+    expect(detail['keep'], 'Tålamod i uppspelet');
+    expect(detail['exploit'], startsWith('Använd rotationer'));
+    expect(detail['period'], 1);
+    expect(find.byKey(const Key('analysis-summary-saved')), findsOneWidget);
+
+    // Saved: changed in place, and no longer offered.
+    await tester.enterText(
+      find.byKey(const Key('analysis-summary-fix')),
+      'Kortare avstånd',
+    );
+    await tester.tap(find.byKey(const Key('analysis-summary-save')));
+    await tester.pumpAndSettle();
+    expect(
+      server.items.values.where((item) => item['kind'] == 'summary'),
+      hasLength(1),
+    );
+    expect((summary['detail'] as Map)['fix'], 'Kortare avstånd');
+    await tester.tap(find.byKey(const Key('analysis-summary-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('analysis-summary-offer')), findsNothing);
+  });
+
+  testWidgets('an analyst reads the summary; the head coach saves it', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await showPart(tester, 'Taktik');
+    await tester.tap(find.byKey(const Key('analysis-summary-open')));
+    await tester.pumpAndSettle();
+    // Not at a break: the match so far.
+    expect(find.text('Sammanställning hittills'), findsOneWidget);
+    expect(find.byKey(const Key('analysis-summary-empty')), findsOneWidget);
+    expect(find.byKey(const Key('analysis-summary-save')), findsNothing);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('analysis-summary-keep')))
+          .enabled,
+      isFalse,
+    );
+  });
 }
 
 class _Match extends UnconfiguredMatchServices {
@@ -616,6 +692,35 @@ class _Match extends UnconfiguredMatchServices {
 }
 
 /// No answer from the server until [online]; remembers each command id.
+/// The first half has just ended: paused, with its period end.
+class _HalfTime extends _Match {
+  @override
+  Future<MatchSnapshot> getSnapshot(String eventId) async {
+    final match = await super.getSnapshot(eventId);
+    return MatchSnapshot(
+      eventId: match.eventId,
+      state: match.state,
+      revision: match.revision,
+      rosterRevision: match.rosterRevision,
+      scoreUs: match.scoreUs,
+      scoreOpponent: match.scoreOpponent,
+      cursor: match.cursor,
+      clock: match.clock,
+      canManage: match.canManage,
+      roster: match.roster,
+      people: match.people,
+      facts: const [
+        {
+          'id': 'f1',
+          'fact_type': 'period_end',
+          'state': 'active',
+          'detail': {'period': 1},
+        },
+      ],
+    );
+  }
+}
+
 class _OfflineMatch extends _Match {
   bool online = false;
   final sent = <String>[];

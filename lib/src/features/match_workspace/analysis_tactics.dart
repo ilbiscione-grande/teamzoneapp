@@ -89,6 +89,12 @@ class _AnalysisTactics extends StatelessWidget {
                 label: Text(strings.pick('Ny justering', 'New adjustment')),
               ),
             TextButton.icon(
+              key: const Key('analysis-summary-open'),
+              onPressed: () => _showAnalysisSummary(context, sync, match),
+              icon: const Icon(Icons.summarize_outlined),
+              label: Text(strings.pick('Sammanställning', 'Summary')),
+            ),
+            TextButton.icon(
               key: const Key('analysis-response-bank-open'),
               onPressed: () => _showResponseBank(context, sync, match: match),
               icon: const Icon(Icons.library_books_outlined),

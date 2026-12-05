@@ -197,6 +197,17 @@ await assert.rejects(record(X, { id: id(7, 13), kind: 'evaluation', ...at(), rel
 await record(H, { ...given, id: id(7, 14), related_ids: [first.id, given.id], detail: { instruction: 'Rotera och vänd' } });
 assert.equal((await update(H, given.id, 1, { status: 'replaced' })).status, 'replaced');
 
+// Step 3a, as the app makes it: the head coach's half-time messages for
+// period 1, saved once and changed in place; an analyst may not.
+const half = { id: id(7, 20), kind: 'summary', definition_key: 'summary:period_1',
+  definition_snapshot: { sv: 'Halvtid', en: 'Half-time' }, ...at(),
+  detail: { keep: 'Tålamod', exploit: 'Bakom ytterbacken', period: 1, observations: 7 } };
+await assert.rejects(record(X, { ...half, id: id(7, 21) }), /not_allowed/);
+const saved = await record(H, half);
+assert.equal(saved.definition_key, 'summary:period_1');
+assert.equal((await update(H, half.id, 1, { detail: { ...half.detail, fix: 'Avstånd' } })).detail.fix, 'Avstånd');
+await assert.rejects(update(X, half.id, 2, { detail: {} }), /not_allowed/);
+
 // A pattern verdict (step 2a): any analyst may judge, with the
 // observations behind it; a key and status the app makes are accepted.
 const verdict = await record(X, { id: id(8, 1), kind: 'pattern_review', phase: 'opp_press',
