@@ -11,7 +11,8 @@ live-DB. 2a och 2b driftsatta i testmiljön 2026-12-05. **Steg 2c klart**
 (commit 970f078), ingen migration. **Steg 3a klart** (2026-12-05), ingen
 migration. **Steg 3b klart** (2026-12-05, commit 406acb0), ingen migration. **Steg 3c
 klart** (2026-12-05, commit dd8dc04), ingen migration. **Steg 3d klart**
-(2026-12-05), ingen migration; Eksjö-profilen på test-DB, inte live-DB. Se avsnitt 9. Underlag: kravspecifikationen
+(2026-12-05), ingen migration; Eksjö-profilen på test-DB, inte live-DB. **Steg 3e (guidad matchstart) klart** (2026-12-05), ingen
+migration. Se avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -785,6 +786,79 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
   - Positionsroller och offensiva/defensiva principer per skede finns som
     fritext (formation + "så spelar vi", principer med område), inte som
     egna strukturerade fält.
+
+- **Steg 3e – Guidad matchstart** (planerad 2026-12-05, efter praktiskt
+  test: hela Analys är för avancerad att sköta under match).
+  - **Mål:** de första 20–30 minuterna går ledaren systematiskt igenom
+    motståndaren, **en fråga i taget**, med 2–4 stora svarsknappar. Inget
+    rutnät, inga flikar att välja mellan.
+  - **Var:** överst i Analys, standardläge i period 1 tills guiden är klar
+    eller ledaren väljer **Fri registrering** (val per enhet; guiden går att
+    öppna igen). Efter period 1 visas den inte av sig själv.
+  - **Frågor** (ordning = spelets naturliga följd; svar registrerar
+    befintliga bankobservationer/strukturer, så mönster, förslag,
+    halvtidssammanfattning och efteranalys fungerar oförändrat):
+
+    | # | Fråga | Svar → registrering |
+    |---|-------|---------------------|
+    | 1 | Deras formation i uppspel? | formationsväljare (formatets lista, vanligaste först) → struktur `opp_build_up` |
+    | 2 | Spelar de kort eller långt från målvakten? | `opp_attack.short_build_up` / `long_build_up` |
+    | 3 | Vem söker de i uppspelet? | `seeks_holding_mid` / `seeks_striker` / `seeks_full_back` / `seeks_winger` |
+    | 4 | Hur många pressar högt? | `opp_press.first_line_one` … `first_line_four` |
+    | 5 | Hur pressar de? | `opp_press.aggressive` / `passive`, därefter `man_oriented` / `zonal` |
+    | 6 | Vart styr pressen? | `opp_press.forces_wide` / `forces_inside` |
+    | 7 | Var står deras försvar? | struktur `opp_high_press` / `opp_mid_block` / `opp_low_block` med formationen från fråga 1 som förval + `opp_defence.narrow_compact` / `wide` |
+    | 8 | När de vinner bollen? | `after_our_loss.counter_central` / `counter_wide` / `keeps_ball` |
+    | 9 | När de tappar bollen? | `after_our_win.counter_press` / `quick_retreat` |
+
+  - **Per fråga:** **Vet inte än** (frågan läggs sist och kommer tillbaka),
+    **Hoppa över** (inte relevant), föreslagen minut ("ca 5–10 min") och
+    "Fråga 3 av 9". Ett svar kan bekräftas igen senare med ett tryck
+    (**Igen**), vilket ger upprepning och mönster i stället för en enstaka
+    bild. Ångra som vanligt (makulera).
+  - **Avslut:** när alla frågor är besvarade eller hoppade visas
+    **Motståndarbilden** – en kort sammanfattning ur samma `buildDigest`
+    som halvtid – med knappar *Fri registrering* och *Föreslå justering*
+    (öppnar justeringen med lagets kommandon).
+  - **Princip:** selektiv observation som förval (spec avsnitt 7), inga
+    procent, ingen ny datamodell eller migration. Frågorna är ren Dart
+    (`analysis_guide.dart`) + en vy (`analysis_guide_view.dart`, part).
+  - **Tester:** enhetstest för frågeordning, Vet inte än och vilka
+    registreringar ett svar ger; UI-test att guiden syns i period 1, att
+    ett svar ger rätt item, att Fri registrering stänger guiden och att
+    Motståndarbilden visas på slutet.
+  - **Inte nu:** egna frågor per lag, guidade frågor för andra halvlek och
+    för vårt eget lag.
+
+  **Byggt 2026-12-05** (användarens krav vid start: tydliga val, så lite
+  text som möjligt – det ska gå att sköta samtidigt som byten och allt
+  annat):
+  - `analysis_guide.dart` (frågor, framsteg, Vet inte än, Motståndarbilden)
+    och `analysis_guide_view.dart`. Analys visar guiden i stället för
+    flikarna i period 1 (och före avspark) för den som får registrera.
+    **Fri registrering** stänger den på enheten för matchen
+    (`SharedPreferences`); en ikon i huvudraden öppnar den igen. Efter
+    period 1, i paus och för den som bara läser visas den inte.
+  - Varje fråga är en rubrik på 1–3 ord och 2–4 svar på högst 16 tecken,
+    i stora knappar. Framsteg som stapel och "3/11". Ett svar registreras
+    direkt och nästa fråga kommer; **Ångra** tar tillbaka det. Svar från en
+    annan enhet räknas också.
+  - Motståndarbilden: varje besvarad fråga med sina svar (`Zon ×2`); ett
+    tryck på ett svar registrerar det igen. Knappar *Fri registrering* och
+    *Sammanfatta* (samma sammanfattning som halvtid, "hittills").
+  - Tester: `test/match_live_analysis_guide_test.dart` (fyra enhetstester)
+    och ett UI-test i `match_live_analysis_ui_test.dart`. Övriga UI-tester
+    går via Fri registrering.
+
+  **Avvikelser från planen ovan:**
+  - Elva frågor i stället för nio. Fråga 5 och 7 är delade i två
+    ("Pressen" och "Presstyp", "Backlinje" och "Försvaret"), så att varje
+    fråga har ett enda val.
+  - "Var står deras försvar" registrerar backlinjen som observation
+    (Hög/Låg) i stället för struktur per block: en struktur kräver
+    formationen i det blocket, och det blir en fråga till.
+  - Ingen föreslagen minut per fråga och ingen *Föreslå justering* på
+    slutet: det blir mindre text (justering finns kvar på Taktik).
 
 ### Etapp 4 – Utökad analys
 Planmarkering (zoner, ytor, löpningar på `match_pitch`),

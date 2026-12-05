@@ -38,6 +38,13 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
   /// Periods whose summary offer was set aside.
   final _offerDismissed = <int>{};
 
+  /// Fri registrering chosen on this device for this match (null while
+  /// read): the guided start is then no longer shown by itself.
+  bool? _guideOff;
+  final _guideMemory = _GuideMemory();
+
+  String get _guideKey => 'analysis_guide_off_${widget.eventId}';
+
   AnalysisSync get _sync => widget.sync;
 
   @override
@@ -59,6 +66,40 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
     });
     unawaited(_loadMatch());
     unawaited(_loadFormat());
+    unawaited(_loadGuide());
+  }
+
+  Future<void> _loadGuide() async {
+    var off = false;
+    try {
+      off = (await SharedPreferences.getInstance()).getBool(_guideKey) ?? false;
+    } catch (error) {
+      AppErrors.caught('analysis_live_view._loadGuide', error);
+    }
+    if (mounted) setState(() => _guideOff = off);
+  }
+
+  void _setGuideOff(bool off) {
+    setState(() => _guideOff = off);
+    unawaited(
+      SharedPreferences.getInstance()
+          .then((prefs) => prefs.setBool(_guideKey, off))
+          .catchError((Object error) {
+            AppErrors.caught('analysis_live_view._setGuideOff', error);
+            return false;
+          }),
+    );
+  }
+
+  /// The guided start belongs to the first period (and before kick-off),
+  /// for a leader who registers.
+  bool get _guideTime {
+    final match = _match;
+    if (!_sync.loaded || !_sync.analysis.canEdit) return false;
+    if (match == null) return true;
+    if (match.state == 'completed' || match.currentPeriodEnded) return false;
+    final period = analysisTimeNow(match).period;
+    return period == null || period <= 1;
   }
 
   @override
@@ -211,6 +252,7 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= _wideFrom;
+        final guide = _guideTime && _guideOff == false;
         // Wide, Observera always shows: the right panel is Matchbild or Logg.
         final shown = wide && _part == _AnalysisPart.observe
             ? _AnalysisPart.picture
@@ -253,7 +295,13 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _AnalysisHeader(match: _match, sync: _sync),
+            _AnalysisHeader(
+              match: _match,
+              sync: _sync,
+              onGuide: _guideTime && _guideOff == true
+                  ? () => _setGuideOff(false)
+                  : null,
+            ),
             if (_offerPeriod(analysis) case final period?)
               _SummaryOffer(
                 period: period,
@@ -266,7 +314,17 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
                 ),
                 onDismiss: () => setState(() => _offerDismissed.add(period)),
               ),
-            if (!wide)
+            if (guide)
+              Expanded(
+                child: _AnalysisGuide(
+                  sync: _sync,
+                  match: () => _match,
+                  format: _format,
+                  onFree: () => _setGuideOff(true),
+                  memory: _guideMemory,
+                ),
+              ),
+            if (!wide && !guide)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                 child: switcher,
@@ -283,44 +341,45 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-            Expanded(
-              child: wide
-                  ? Row(
-                      key: const Key('analysis-panels'),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(flex: 3, child: observe),
-                        const VerticalDivider(width: 1),
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  4,
-                                  12,
-                                  0,
+            if (!guide)
+              Expanded(
+                child: wide
+                    ? Row(
+                        key: const Key('analysis-panels'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 3, child: observe),
+                          const VerticalDivider(width: 1),
+                          Expanded(
+                            flex: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    4,
+                                    12,
+                                    0,
+                                  ),
+                                  child: switcher,
                                 ),
-                                child: switcher,
-                              ),
-                              Expanded(
-                                child: IndexedStack(
-                                  index: parts.indexOf(shown),
-                                  children: [picture, tactics, log],
+                                Expanded(
+                                  child: IndexedStack(
+                                    index: parts.indexOf(shown),
+                                    children: [picture, tactics, log],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : IndexedStack(
-                      index: shown.index,
-                      children: [observe, picture, tactics, log],
-                    ),
-            ),
+                        ],
+                      )
+                    : IndexedStack(
+                        index: shown.index,
+                        children: [observe, picture, tactics, log],
+                      ),
+              ),
           ],
         );
       },
@@ -351,9 +410,16 @@ enum _AnalysisPart { observe, picture, tactics, log }
 /// 1–0 · 34' · 1:a halvlek · Synkat: what the leader needs at a glance,
 /// large and plain for reading outdoors.
 class _AnalysisHeader extends StatelessWidget {
-  const _AnalysisHeader({required this.match, required this.sync});
+  const _AnalysisHeader({
+    required this.match,
+    required this.sync,
+    this.onGuide,
+  });
   final MatchSnapshot? match;
   final AnalysisSync sync;
+
+  /// Opens the guided start again (after Fri registrering).
+  final VoidCallback? onGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -386,6 +452,13 @@ class _AnalysisHeader extends StatelessWidget {
               ),
             ),
           ),
+          if (onGuide != null)
+            IconButton(
+              key: const Key('analysis-guide-open'),
+              tooltip: strings.pick('Guidad start', 'Guided start'),
+              onPressed: onGuide,
+              icon: const Icon(Icons.checklist),
+            ),
           _AnalysisSyncChip(sync: sync),
         ],
       ),

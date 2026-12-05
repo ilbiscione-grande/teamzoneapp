@@ -67,7 +67,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openAnalysis(WidgetTester tester) async {
+  /// Opens Analys. In the first period the guided start comes first; the
+  /// tests of the full Analys go on to Fri registrering.
+  Future<void> openAnalysis(WidgetTester tester, {bool guide = false}) async {
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('match-live-part')),
@@ -75,7 +77,95 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final free = find.byKey(const Key('analysis-guide-free'));
+    if (!guide && free.evaluate().isNotEmpty) {
+      await tester.tap(free);
+      await tester.pumpAndSettle();
+    }
   }
+
+  testWidgets('the guided start: one question, one tap, then the picture', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    await openAnalysis(tester, guide: true);
+    expect(find.byKey(const Key('analysis-guide')), findsOneWidget);
+    expect(find.byKey(const Key('analysis-view')), findsNothing);
+    expect(find.text('Deras formation'), findsOneWidget);
+    expect(find.text('0/11'), findsOneWidget);
+
+    // A formation is the opponent's structure in build-up.
+    await tester.tap(find.byKey(const Key('analysis-guide-answer-4-3-3')));
+    await tester.pumpAndSettle();
+    final structure = server.items.values.single;
+    expect(structure['kind'], 'structure');
+    expect(structure['phase'], 'opp_build_up');
+    expect(structure['detail'], {'formation': '4-3-3'});
+    expect(find.text('Uppspel'), findsOneWidget);
+
+    // Vet inte än: it comes back after the others.
+    await tester.tap(find.byKey(const Key('analysis-guide-later')));
+    await tester.pumpAndSettle();
+    expect(find.text('De söker'), findsOneWidget);
+
+    // Ångra takes the answer back, and the question with it.
+    await tester.tap(
+      find.byKey(const Key('analysis-guide-answer-opp_attack.seeks_winger')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pressar högt'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('analysis-guide-undo')));
+    await tester.pumpAndSettle();
+    expect(find.text('De söker'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const Key('analysis-guide-answer-opp_attack.seeks_winger')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      server.items.values.where((item) => item['state'] == 'active').length,
+      2,
+    );
+
+    // The rest: press first line answered, the others skipped; Uppspel
+    // comes back last.
+    await tester.tap(
+      find.byKey(const Key('analysis-guide-answer-opp_press.first_line_two')),
+    );
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 7; i++) {
+      await tester.tap(find.byKey(const Key('analysis-guide-skip')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Uppspel'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const Key('analysis-guide-answer-opp_attack.short_build_up')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('analysis-guide-picture')), findsOneWidget);
+    expect(find.text('11/11'), findsOneWidget);
+    expect(find.text('4-3-3'), findsOneWidget);
+    // A tap on an answer sees it again.
+    await tester.tap(
+      find.byKey(const Key('analysis-guide-again-opp_press.first_line_two')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 ×2'), findsOneWidget);
+
+    // Fri registrering: the full Analys, and the guide can come back.
+    await tester.tap(find.byKey(const Key('analysis-guide-done')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('analysis-guide')), findsNothing);
+    expect(find.byKey(const Key('analysis-view')), findsOneWidget);
+    expect(
+      find.byKey(const Key('analysis-observe-count-opp_press.first_line_two')),
+      findsOneWidget, // The guide registered as Observera does.
+    );
+    await tester.tap(find.byKey(const Key('analysis-guide-open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('analysis-guide-picture')), findsOneWidget);
+  });
 
   const press = 'opp_press.man_oriented';
 
