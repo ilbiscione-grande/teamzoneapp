@@ -175,6 +175,32 @@ class AnalysisSync extends ChangeNotifier {
     }
   }
 
+  /// Saves one of the club's responses (club admins, online only), then
+  /// reads the analysis again so the bank shows it. A conflict reads it
+  /// again and throws [AnalysisConflict].
+  Future<void> saveClubResponse(
+    String id,
+    Map<String, dynamic> response,
+    int expectedRevision,
+  ) async {
+    final clubId = _server?.clubId;
+    if (clubId == null) throw const AnalysisRejected('not_loaded');
+    try {
+      await _services.saveClubResponse(clubId, id, response, expectedRevision);
+    } finally {
+      await refresh();
+    }
+  }
+
+  /// Takes one of the club's responses out of its bank.
+  Future<void> archiveClubResponse(String id) async {
+    try {
+      await _services.archiveClubResponse(id);
+    } finally {
+      await refresh();
+    }
+  }
+
   /// Sends what waits, then reads again if the server's answer may have
   /// changed other items.
   /// One flush at a time: a call while one runs waits for it, and the

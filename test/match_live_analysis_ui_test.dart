@@ -359,6 +359,115 @@ void main() {
     expect(profile.favorites, [press]);
     expect(profile.json['rest'], 1);
   });
+
+  Future<void> showPart(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('analysis-view')),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapPress(WidgetTester tester, int times) async {
+    for (var i = 0; i < times; i++) {
+      await tester.tap(find.byKey(const Key('analysis-observe-$press')));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  const general = 'resp.press_man';
+
+  testWidgets('a repeat gives a suggestion on Taktik; Inte nu sets it aside', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await tapPress(tester, 2);
+    // A quiet dot on Taktik, no notice.
+    expect(find.byKey(const Key('analysis-tactics-dot')), findsOneWidget);
+    await showPart(tester, 'Taktik');
+    expect(find.byKey(const Key('analysis-response-$general')), findsOneWidget);
+    expect(find.textContaining('Förslag – ej verifierat'), findsOneWidget);
+    expect(find.textContaining('2× Manorienterad press'), findsOneWidget);
+    expect(find.byKey(const Key('analysis-tactics-dot')), findsNothing);
+
+    await tester.tap(
+      find.byKey(const Key('analysis-response-dismiss-$general')),
+    );
+    await tester.pumpAndSettle();
+    final verdict = server.items.values.singleWhere(
+      (item) => item['kind'] == 'insight',
+    );
+    expect(verdict['definition_key'], 'response:$general');
+    expect(verdict['status'], 'dismissed');
+    expect(verdict['related_ids'], hasLength(2));
+    expect(find.byKey(const Key('analysis-suggestions-none')), findsOneWidget);
+    expect(find.text('Inte nu (1)'), findsOneWidget);
+  });
+
+  testWidgets('a leader adapts a general response for the team', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer()..canDecide = true;
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await tapPress(tester, 2);
+    await showPart(tester, 'Taktik');
+    await tester.tap(find.byKey(const Key('analysis-response-adapt-$general')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('analysis-response-field-name')),
+      'Vår rotation',
+    );
+    await tester.tap(find.byKey(const Key('analysis-response-save')));
+    await tester.pumpAndSettle();
+    final saved = (server.profile['responses'] as List).single as Map;
+    expect(saved['name'], 'Vår rotation');
+    expect(saved['source_key'], general);
+    expect(saved['triggers'], [press]);
+    expect(saved['key'], startsWith('team:'));
+    // The copy is used in its place; the original is not changed.
+    expect(find.byKey(const Key('analysis-response-$general')), findsNothing);
+    expect(find.text('Vår rotation'), findsOneWidget);
+    expect(find.textContaining('Lagets'), findsOneWidget);
+  });
+
+  testWidgets('a club admin adds a response to the club bank', (tester) async {
+    final server = FakeAnalysisServer()..clubAdmin = true;
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await showPart(tester, 'Taktik');
+    await tester.tap(find.byKey(const Key('analysis-response-bank-open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('analysis-bank-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('analysis-response-field-name')),
+      'Klubbens rotation',
+    );
+    await tester.enterText(
+      find.byKey(const Key('analysis-response-field-action')),
+      'Byt plats med åttan.',
+    );
+    await tester.tap(find.byKey(const Key('analysis-response-triggers')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('analysis-trigger-$press')));
+    await tester.tap(find.byKey(const Key('analysis-trigger-done')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('analysis-response-save')));
+    await tester.pumpAndSettle();
+    final saved = server.clubResponses.values.single;
+    expect(saved['name'], 'Klubbens rotation');
+    expect(saved['triggers'], [press]);
+    expect(saved['phase'], 'opp_press');
+    expect(
+      find.byKey(Key('analysis-bank-club:${saved['id']}')),
+      findsOneWidget,
+    );
+  });
 }
 
 class _Match extends UnconfiguredMatchServices {

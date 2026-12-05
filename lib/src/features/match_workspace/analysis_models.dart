@@ -252,17 +252,21 @@ class MatchAnalysis {
   const MatchAnalysis({
     required this.eventId,
     this.teamId,
+    this.clubId,
     this.canEdit = false,
     this.canDecide = false,
     this.cursor,
     this.items = const {},
     this.profile = const {},
     this.profileRevision = 0,
+    this.clubResponses = const [],
+    this.canManageClubResponses = false,
   });
 
   factory MatchAnalysis.fromJson(Map<String, dynamic> json) => MatchAnalysis(
     eventId: json['event_id'] as String,
     teamId: json['team_id'] as String?,
+    clubId: json['club_id'] as String?,
     canEdit: json['can_edit'] == true,
     canDecide: json['can_decide'] == true,
     cursor: DateTime.tryParse(json['cursor'] as String? ?? ''),
@@ -275,11 +279,21 @@ class MatchAnalysis {
     },
     profile: _map(json['profile']),
     profileRevision: (json['profile_revision'] as num?)?.toInt() ?? 0,
+    clubResponses: [
+      for (final item in (json['club_responses'] as List? ?? const []))
+        if (item is Map) Map<String, dynamic>.from(item),
+    ],
+    canManageClubResponses: json['can_manage_club_responses'] == true,
   );
 
   final String eventId;
-  final String? teamId;
+  final String? teamId, clubId;
   final bool canEdit, canDecide;
+
+  /// The club's tactical responses (step 2b), and whether this reader keeps
+  /// them (club admin). Read whole with every read.
+  final List<Map<String, dynamic>> clubResponses;
+  final bool canManageClubResponses;
 
   /// Pass back as `since` to get only what changed after this read.
   final DateTime? cursor;
@@ -290,12 +304,15 @@ class MatchAnalysis {
   Map<String, dynamic> toJson() => {
     'event_id': eventId,
     'team_id': teamId,
+    'club_id': clubId,
     'can_edit': canEdit,
     'can_decide': canDecide,
     'cursor': cursor?.toUtc().toIso8601String(),
     'items': [for (final item in items.values) item.toJson()],
     'profile': profile,
     'profile_revision': profileRevision,
+    'club_responses': clubResponses,
+    'can_manage_club_responses': canManageClubResponses,
   };
 
   /// [newer] read with `since`: its items replace older copies of the same
@@ -314,36 +331,45 @@ class MatchAnalysis {
     return MatchAnalysis(
       eventId: eventId,
       teamId: newer.teamId ?? teamId,
+      clubId: newer.clubId ?? clubId,
       canEdit: newer.canEdit,
       canDecide: newer.canDecide,
       cursor: newer.cursor ?? cursor,
       items: merged,
       profile: newer.profile,
       profileRevision: newer.profileRevision,
+      clubResponses: newer.clubResponses,
+      canManageClubResponses: newer.canManageClubResponses,
     );
   }
 
   MatchAnalysis withItem(AnalysisItem item) => MatchAnalysis(
     eventId: eventId,
     teamId: teamId,
+    clubId: clubId,
     canEdit: canEdit,
     canDecide: canDecide,
     cursor: cursor,
     items: {...items, item.id: item},
     profile: profile,
     profileRevision: profileRevision,
+    clubResponses: clubResponses,
+    canManageClubResponses: canManageClubResponses,
   );
 
   MatchAnalysis withProfile(Map<String, dynamic> next, int revision) =>
       MatchAnalysis(
         eventId: eventId,
         teamId: teamId,
+        clubId: clubId,
         canEdit: canEdit,
         canDecide: canDecide,
         cursor: cursor,
         items: items,
         profile: next,
         profileRevision: revision,
+        clubResponses: clubResponses,
+        canManageClubResponses: canManageClubResponses,
       );
 
   /// All registrations in match order (time, then when they arrived).

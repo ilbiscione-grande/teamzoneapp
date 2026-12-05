@@ -19,6 +19,8 @@ class FakeAnalysisServer implements MatchAnalysisServices {
   bool canDecide = false, canEdit = true, denied = false;
   Map<String, dynamic> profile = {};
   int profileRevision = 0;
+  bool clubAdmin = false;
+  final clubResponses = <String, Map<String, dynamic>>{};
   int _tick = 0;
 
   /// The private topic: a signal after every write, to every device.
@@ -67,6 +69,11 @@ class FakeAnalysisServer implements MatchAnalysisServices {
       'can_decide': canDecide,
       'profile': profile,
       'profile_revision': profileRevision,
+      'club_id': 'club',
+      'club_responses': clubResponses.values
+          .where((item) => item['state'] == 'active')
+          .toList(),
+      'can_manage_club_responses': clubAdmin,
       'cursor': items.isEmpty
           ? since?.toIso8601String()
           : items.values
@@ -140,6 +147,34 @@ class FakeAnalysisServer implements MatchAnalysisServices {
     if (expectedRevision != profileRevision) throw const AnalysisConflict();
     profile = next;
     return ++profileRevision;
+  }
+
+  @override
+  Future<Map<String, dynamic>> saveClubResponse(
+    String clubId,
+    String id,
+    Map<String, dynamic> response,
+    int expectedRevision,
+  ) async {
+    _gate('club_response');
+    if (!clubAdmin) throw const AnalysisRejected('not_allowed');
+    final current = clubResponses[id];
+    if ((current?['revision'] as int? ?? 0) != expectedRevision) {
+      throw const AnalysisConflict();
+    }
+    return clubResponses[id] = {
+      ...response,
+      'id': id,
+      'revision': expectedRevision + 1,
+      'state': 'active',
+    };
+  }
+
+  @override
+  Future<void> archiveClubResponse(String id) async {
+    _gate('archive_club_response');
+    if (!clubAdmin) throw const AnalysisRejected('not_allowed');
+    clubResponses[id]?['state'] = 'archived';
   }
 }
 

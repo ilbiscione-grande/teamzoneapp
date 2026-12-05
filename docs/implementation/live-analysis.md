@@ -5,8 +5,9 @@ migration `20270521090000_match_live_analysis.sql`, test
 `supabase/tests/match_live_analysis.local.mjs`, `match.analysis` i
 `leader_permissions.dart`. Inte på live-DB. **Steg 1b klart** (2026-12-04,
 commit 5de01ad). **Steg 1c och 1d klara** (commit 3b4c77c, testmiljön
-driftsatt 2026-12-05). **Steg 2a klart** (2026-12-05), inte committat: se
-avsnitt 9. Underlag: kravspecifikationen
+driftsatt 2026-12-05). **Steg 2a klart** (commit 805848f). **Steg 2b klart**
+(2026-12-05): migration `20270524090000` körd på test-DB, inte på live-DB.
+Se avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -521,6 +522,56 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
   lagets egna, klubbens (`club_analysis_responses`), kopiera-och-anpassa,
   regelmatchning, prioritering, tystnad för redan visade/hanterade.
   *Accept: krav 12, 16.*
+
+  **Byggt 2026-12-05:**
+  - Migration `20270524090000_club_analysis_responses.sql`: tabellen
+    `core.club_analysis_responses` med klientens id, revision och arkivering
+    i stället för radering. `api.save_club_analysis_response` (ny med
+    revision 0, ändring med lästa revisionen, PT409 vid konflikt) och
+    `api.archive_club_analysis_response` kräver `club.admin`.
+    `get_match_analysis` ger nu också `club_id`, klubbens aktiva
+    responser och `can_manage_club_responses`. Körd och loggad på test-DB
+    (hgcshgunvooyudvrcpig), inte på live-DB.
+  - `analysis_responses.dart` (ren Dart, offline): `TacticalResponse` med
+    namn, kommando, beskrivning, skede, utlösande observationer, regel
+    (alla/någon, minsta antal, valfritt tidsfönster), möjlighet eller hot,
+    åtgärd, berörda, effekt, risker, hur den utvärderas och en plats för
+    spelprincip. `suggestResponses` matchar registreringarna mot banken.
+    En enstaka observation föreslår inget; en upprepning eller två olika
+    som hör ihop gör det. En observation med hög prioritet räcker direkt.
+    Förslag på ett mönster som ledaren avfärdat visas inte; ett bekräftat
+    mönster lyfter förslaget först.
+  - `analysis_response_bank.dart`: 18 generella responser, specens 13
+    exempel och fem till (bland annat specens kombinerade exempel med sexans
+    rörelse). Stabila nycklar `resp.*`, text på svenska och engelska.
+  - Nivåer: TeamZone, klubben, laget. En kopia (`source_key`) ersätter
+    originalet för laget, lagets kopia går före klubbens. Originalet ändras
+    aldrig. Lagets responser ligger i analysprofilen (`responses`) och
+    kräver `match.plan`.
+  - Fliken Taktik: förslagskort märkta "Förslag – ej verifierat", med
+    underlaget (antal per observation, minuter, bekräftat mönster), åtgärden
+    och "Mer" för effekt, risker och utvärdering. "Inte nu" sparas som en
+    `insight`-registrering (`response:<nyckel>`, dismissed) och tystar
+    förslaget tills beteendet upprepas. "Anpassa" öppnar en kopia.
+    Responsbanken nås från Taktik, där man skapar, ändrar, kopierar och tar
+    bort. En diskret prick på Taktik bara för förslag man inte sett.
+  - Historiken: en registrering sparar namnet och åtgärden den gjordes med,
+    så en senare ändring i banken ändrar inte gamla matcher (krav 16).
+  - Tester: tio enhetstester för motorn, tre UI-tester (förslag och Inte
+    nu, anpassa för laget, klubbadmin lägger till i klubbens bank) och
+    SQL-fall för klubbens bank (rättighet, konflikt, validering, annan klubb,
+    arkivering, skrivskyddat).
+
+  **Avvikelser och kvar:**
+  - Matchspecifika responser och hänsyn till tidigare justeringar kommer
+    med justeringarna i 2c.
+  - Responsbanken sparas bara med nät. Förslag och "Inte nu" fungerar
+    offline.
+  - Egna responser skrivs på ett språk, det användaren skriver på.
+  - Två paneler i stället för tre på bred skärm: Observera till vänster,
+    Matchbild, Taktik eller Logg till höger.
+  - Koppling till spelprinciper har en plats (`principle`) men inget val
+    förrän 3d. Tacticsboard-referens kommer i etapp 4.
 - **2c Justeringar + utvärdering**: från observation/mönster/förslag/bank/
   manuellt, statusflöde, aktiva instruktioner, snabbutvärdering.
   *Accept: krav 13.*

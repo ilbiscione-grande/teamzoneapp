@@ -1,11 +1,12 @@
 /// The team's analysis profile (core.team_analysis_profiles.profile): its
-/// favourite observations and its own observations. Read and changed here
-/// so the JSON's shape lives in one place; the rest of the profile (formation
-/// per phase, responses, thresholds) comes in later steps and is kept as it is.
+/// favourite observations, its own observations and its own tactical
+/// responses. Read and changed here so the JSON's shape lives in one place;
+/// the rest of the profile (formation per phase, thresholds) is kept as it is.
 library;
 
 import 'package:teamzone_app/src/features/match_workspace/analysis_bank.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_responses.dart';
 
 class AnalysisProfile {
   const AnalysisProfile(this.json);
@@ -69,6 +70,41 @@ class AnalysisProfile {
       ],
     };
   }
+
+  /// The team's own responses (its copies of general or club ones
+  /// included).
+  List<TacticalResponse> get responses => [
+    for (final item in (json['responses'] as List? ?? const []))
+      if (item is Map && item['key'] is String)
+        TacticalResponse.fromJson(
+          Map<String, dynamic>.from(item),
+          source: ResponseSource.team,
+        ),
+  ];
+
+  /// The profile with [response] (as saved, with its `key`) added, or in
+  /// place of the one with the same key.
+  Map<String, dynamic> withResponse(Map<String, dynamic> response) {
+    final list = [
+      for (final item in (json['responses'] as List? ?? const []))
+        if (item is! Map || item['key'] != response['key']) item,
+    ];
+    final at = (json['responses'] as List? ?? const []).indexWhere(
+      (item) => item is Map && item['key'] == response['key'],
+    );
+    list.insert(at < 0 ? list.length : at, response);
+    return {...json, 'responses': list};
+  }
+
+  /// The profile without the team's response [key] (registrations made
+  /// with it keep their text).
+  Map<String, dynamic> withoutResponse(String key) => {
+    ...json,
+    'responses': [
+      for (final item in (json['responses'] as List? ?? const []))
+        if (item is! Map || item['key'] != key) item,
+    ],
+  };
 
   /// The profile without the own observation [key] (registrations made
   /// with it keep their text) and without it as a favourite.

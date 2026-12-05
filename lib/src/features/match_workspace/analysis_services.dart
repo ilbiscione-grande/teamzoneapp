@@ -60,6 +60,18 @@ abstract interface class MatchAnalysisServices {
     Map<String, dynamic> profile,
     int expectedRevision,
   );
+
+  /// Saves one of the club's responses (club admins): a new one with
+  /// revision 0. Returns it as saved, with its new revision.
+  Future<Map<String, dynamic>> saveClubResponse(
+    String clubId,
+    String id,
+    Map<String, dynamic> response,
+    int expectedRevision,
+  );
+
+  /// Takes a response out of the club's bank (it is kept, archived).
+  Future<void> archiveClubResponse(String id);
 }
 
 /// Whether [error] is the server's answer (as opposed to no answer at
@@ -180,4 +192,25 @@ class SupabaseMatchAnalysisServices implements MatchAnalysisServices {
               }))!
               as num)
           .toInt();
+
+  @override
+  Future<Map<String, dynamic>> saveClubResponse(
+    String clubId,
+    String id,
+    Map<String, dynamic> response,
+    int expectedRevision,
+  ) async => Map<String, dynamic>.from(
+    (await _rpc('save_club_analysis_response', {
+          'p_club_id': clubId,
+          'p_id': id,
+          'p_response': response,
+          'p_expected_revision': expectedRevision,
+        }))!
+        as Map,
+  );
+
+  @override
+  Future<void> archiveClubResponse(String id) async {
+    await _rpc('archive_club_analysis_response', {'p_id': id});
+  }
 }

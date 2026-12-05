@@ -81,6 +81,7 @@ await db.query(`insert into core.event_teams values($1,$2,$3,'primary'),($4,$5,$
 await db.exec(`insert into core.module_access values('module.match_workspace','write')`);
 
 await db.exec(read('supabase/migrations/20270521090000_match_live_analysis.sql'));
+await db.exec(read('supabase/migrations/20270524090000_club_analysis_responses.sql'));
 
 const as = who => db.query("select set_config('request.jwt.claim.sub',$1,false)", [who]);
 const call = async (who, sql, params) => { await as(who); return (await db.query(sql, params)).rows[0]?.v; };
@@ -222,6 +223,45 @@ assert.equal(Number(await save(H, 0)), 1);
 await assert.rejects(save(H, 0), e => e.code === 'PT409');
 assert.deepEqual((await get(X)).profile.favourites, ['press.first_line_two']);
 
+// Step 2b: the club's responses. A club admin keeps them; every leader
+// with match.analysis in the club reads them with the match.
+const A = id('a', 6);
+const aa = await leader(A, 6, club, otherTeam, []);
+await db.query(`insert into core.capability_grants(club_id,assignment_id,capability,scope_type,scope_id) values($1,$2,'club.admin','club',$1)`, [club, aa]);
+const resp = { name: 'Locka och vänd', command: 'Vänd', action: 'Locka fram ytterbacken, attackera ytan bakom.',
+  triggers: ['opp_defence.full_back_steps_out'], combination: 'all', min_count: 2, insight: 'opportunity',
+  phase: 'opp_defence', source_key: 'resp.full_back_steps_out' };
+const saveResp = (who, rid, body, rev, c = club) =>
+  call(who, 'select api.save_club_analysis_response($1,$2,$3,$4) v', [c, rid, body, rev]);
+const r1 = await saveResp(A, id(9, 1), resp, 0);
+assert.equal(r1.revision, 1);
+assert.equal(r1.name, 'Locka och vänd');
+await assert.rejects(saveResp(A, id(9, 1), resp, 0), e => e.code === 'PT409');
+assert.equal((await saveResp(A, id(9, 1), { ...resp, command: 'Bakom', id: 'x', state: 'archived' }, 1)).command, 'Bakom');
+await assert.rejects(saveResp(H, id(9, 2), resp, 0), /not_allowed/);
+await assert.rejects(saveResp(O, id(9, 2), resp, 0), /not_allowed/);
+await assert.rejects(saveResp(A, id(9, 1), resp, 2, otherClub), /not_allowed/);
+for (const bad of [{ ...resp, name: ' ' }, { ...resp, triggers: [] }, { ...resp, triggers: ['Bad Key'] },
+  { ...resp, combination: 'some' }, { ...resp, min_count: 0 }, { ...resp, insight: 'fact' }]) {
+  await assert.rejects(saveResp(A, id(9, 3), bad, 0), /invalid_response/);
+}
+const withClub = await get(X);
+assert.equal(withClub.club_id, club);
+assert.equal(withClub.can_manage_club_responses, false);
+assert.deepEqual(withClub.club_responses.map(r => [r.id, r.command, r.revision]), [[id(9, 1), 'Bakom', 2]]);
+// Another club never sees them.
+await assert.rejects(get(O), /not_found/);
+assert.equal((await call(O, 'select api.get_match_analysis($1,null) v', [otherMatch])).club_responses.length, 0);
+// Archived: out of the bank, kept in the table.
+await assert.rejects(call(H, 'select api.archive_club_analysis_response($1) v', [id(9, 1)]), /not_allowed/);
+assert.equal((await call(A, 'select api.archive_club_analysis_response($1) v', [id(9, 1)])).state, 'archived');
+assert.equal((await get(X)).club_responses.length, 0);
+assert.equal((await db.query('select count(*)::int n from core.club_analysis_responses')).rows[0].n, 1);
+await db.exec(`update core.module_access set access='read_only'`);
+await assert.rejects(saveResp(A, id(9, 4), resp, 0), /read_only/);
+await db.exec(`update core.module_access set access='write'`);
+
 // Nothing here raises 40001.
 assert.ok(!/serialization_failure/.test(read('supabase/migrations/20270521090000_match_live_analysis.sql')));
+assert.ok(!/serialization_failure/.test(read('supabase/migrations/20270524090000_club_analysis_responses.sql')));
 console.log('match live analysis: ok');

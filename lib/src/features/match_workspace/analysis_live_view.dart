@@ -1,7 +1,8 @@
 part of '../../app/teamzone_app.dart';
 
 /// Analys in Live: the match header (score, match time, period and whether
-/// everything has reached the server) over Observera and Logg. The time
+/// everything has reached the server) over Observera, Matchbild, Taktik
+/// and Logg. The time
 /// comes from the same match clock as Rapportering, so a registration gets
 /// the minute every leader sees.
 class _MatchAnalysisLive extends StatefulWidget {
@@ -29,6 +30,10 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
   late final Timer _ticker;
   StreamSubscription<void>? _live;
   Timer? _liveDebounce;
+
+  /// Suggestions already seen on Taktik (with what they were based on), so
+  /// the dot only marks something new.
+  final _seenSuggestions = <String>{};
 
   AnalysisSync get _sync => widget.sync;
 
@@ -120,6 +125,7 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
   final _observeKey = GlobalKey(debugLabel: 'analysis-observe');
   final _pictureKey = GlobalKey(debugLabel: 'analysis-picture');
   final _logKey = GlobalKey(debugLabel: 'analysis-log');
+  final _tacticsKey = GlobalKey(debugLabel: 'analysis-tactics');
 
   /// From this width Observera stands beside Matchbild or Logg (tablet in
   /// landscape, desktop); below it one view is shown at a time.
@@ -129,6 +135,7 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
     _AnalysisPart part,
     AppStrings strings, {
     bool dot = false,
+    bool compact = false,
   }) {
     final (icon, label) = switch (part) {
       _AnalysisPart.observe => (
@@ -139,22 +146,27 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
         Icons.insights_outlined,
         strings.pick('Matchbild', 'Match picture'),
       ),
+      _AnalysisPart.tactics => (
+        Icons.lightbulb_outline,
+        strings.pick('Taktik', 'Tactics'),
+      ),
       _AnalysisPart.log => (
         Icons.list_alt_outlined,
         strings.pick('Logg', 'Log'),
       ),
     };
+    // A quiet dot, no notice: something new to verify or consider.
+    final text = Text(label, maxLines: 1, overflow: TextOverflow.fade);
     return ButtonSegment(
       value: part,
-      // A quiet dot, no notice: something new to verify.
-      icon: dot
+      icon: compact ? null : Icon(icon),
+      label: dot
           ? Badge(
-              key: const Key('analysis-picture-dot'),
+              key: Key('analysis-${part.name}-dot'),
               smallSize: 8,
-              child: Icon(icon),
+              child: text,
             )
-          : Icon(icon),
-      label: Text(label),
+          : text,
     );
   }
 
@@ -162,9 +174,20 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final analysis = _sync.analysis;
-    final toReview = detectPatterns(
-      analysis,
-    ).any((pattern) => pattern.open && pattern.needsReview);
+    final nowSeconds = analysisTimeNow(_match).elapsedSeconds;
+    final patterns = detectPatterns(analysis, nowSeconds: nowSeconds);
+    final toReview = patterns.any(
+      (pattern) => pattern.open && pattern.needsReview,
+    );
+    final suggested = [
+      for (final suggestion in suggestResponses(
+        analysis,
+        responsesFor(analysis),
+        nowSeconds: nowSeconds,
+        patterns: patterns,
+      ))
+        if (suggestion.open) suggestion.seenKey,
+    ];
     final observe = _AnalysisObserve(
       key: _observeKey,
       sync: _sync,
@@ -173,6 +196,11 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
     );
     final picture = _AnalysisPicture(
       key: _pictureKey,
+      sync: _sync,
+      match: () => _match,
+    );
+    final tactics = _AnalysisTactics(
+      key: _tacticsKey,
       sync: _sync,
       match: () => _match,
     );
@@ -185,8 +213,19 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
             ? _AnalysisPart.picture
             : _part;
         final parts = wide
-            ? const [_AnalysisPart.picture, _AnalysisPart.log]
+            ? const [
+                _AnalysisPart.picture,
+                _AnalysisPart.tactics,
+                _AnalysisPart.log,
+              ]
             : _AnalysisPart.values;
+        // What is on Taktik now has been seen.
+        if (shown == _AnalysisPart.tactics) _seenSuggestions.addAll(suggested);
+        final newSuggestion = suggested.any(
+          (key) => !_seenSuggestions.contains(key),
+        );
+        // A phone has room for four short labels, not icons too.
+        final compact = !wide && constraints.maxWidth < 560;
         final switcher = SegmentedButton<_AnalysisPart>(
           key: const Key('analysis-view'),
           segments: [
@@ -194,13 +233,18 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
               _segment(
                 part,
                 strings,
+                compact: compact,
                 dot:
-                    part == _AnalysisPart.picture &&
-                    toReview &&
-                    shown != _AnalysisPart.picture,
+                    part != shown &&
+                    switch (part) {
+                      _AnalysisPart.picture => toReview,
+                      _AnalysisPart.tactics => newSuggestion,
+                      _ => false,
+                    },
               ),
           ],
           selected: {shown},
+          showSelectedIcon: false,
           onSelectionChanged: (value) => setState(() => _part = value.first),
         );
         return Column(
@@ -248,8 +292,8 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
                               ),
                               Expanded(
                                 child: IndexedStack(
-                                  index: shown == _AnalysisPart.log ? 1 : 0,
-                                  children: [picture, log],
+                                  index: parts.indexOf(shown),
+                                  children: [picture, tactics, log],
                                 ),
                               ),
                             ],
@@ -259,7 +303,7 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
                     )
                   : IndexedStack(
                       index: shown.index,
-                      children: [observe, picture, log],
+                      children: [observe, picture, tactics, log],
                     ),
             ),
           ],
@@ -270,7 +314,7 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
 }
 
 /// The views of Analys, in order.
-enum _AnalysisPart { observe, picture, log }
+enum _AnalysisPart { observe, picture, tactics, log }
 
 /// 1–0 · 34' · 1:a halvlek · Synkat: what the leader needs at a glance,
 /// large and plain for reading outdoors.
