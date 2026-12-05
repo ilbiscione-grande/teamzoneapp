@@ -55,6 +55,14 @@ class _AnalysisLogState extends State<_AnalysisLog> {
                   AnalysisKind.structure,
                   strings.pick('Strukturer', 'Structures'),
                 ),
+                (
+                  AnalysisKind.adjustment,
+                  strings.pick('Justeringar', 'Adjustments'),
+                ),
+                (
+                  AnalysisKind.evaluation,
+                  strings.pick('Utvärderingar', 'Evaluations'),
+                ),
               ])
                 ChoiceChip(
                   key: Key('analysis-log-kind-${kind ?? 'all'}'),
@@ -101,12 +109,35 @@ class _AnalysisLogState extends State<_AnalysisLog> {
                   itemBuilder: (context, index) => _AnalysisLogTile(
                     item: shown[index],
                     canEdit: analysis.canEdit,
-                    onEdit: () => _editAnalysisItem(
-                      context,
-                      widget.sync,
-                      shown[index],
-                      widget.match(),
-                    ),
+                    // Observations and structures have details to edit;
+                    // adjustments are handled on Taktik.
+                    onEdit:
+                        shown[index].kind == AnalysisKind.observation ||
+                            shown[index].kind == AnalysisKind.structure
+                        ? () => _editAnalysisItem(
+                            context,
+                            widget.sync,
+                            shown[index],
+                            widget.match(),
+                          )
+                        : null,
+                    onAdjust:
+                        shown[index].kind == AnalysisKind.observation &&
+                            analysis.canEdit
+                        ? () => _newAdjustment(
+                            context,
+                            widget.sync,
+                            widget.match,
+                            _AdjustmentSeed(
+                              origin: AdjustmentOrigin.observation,
+                              phase: shown[index].phase,
+                              definitionKey: shown[index].definitionKey,
+                              relatedIds: [shown[index].id],
+                              highPriority:
+                                  shown[index].detail['priority'] == 'high',
+                            ),
+                          )
+                        : null,
                     onUndo: () => widget.sync.voidItem(shown[index]),
                   ),
                 ),
@@ -122,10 +153,12 @@ class _AnalysisLogTile extends StatelessWidget {
     required this.canEdit,
     required this.onEdit,
     required this.onUndo,
+    this.onAdjust,
   });
   final AnalysisItem item;
   final bool canEdit;
-  final VoidCallback onEdit, onUndo;
+  final VoidCallback? onEdit, onAdjust;
+  final VoidCallback onUndo;
 
   static String _phaseLabel(String? key, bool swedish) {
     for (final phase in [...analysisPhases, ...analysisStructurePhases]) {
@@ -173,6 +206,14 @@ class _AnalysisLogTile extends StatelessWidget {
     final subtitle = [
       if (item.kind == AnalysisKind.observation)
         _phaseLabel(item.phase, swedish),
+      if (item.kind == AnalysisKind.adjustment)
+        strings.pick('Justering', 'Adjustment'),
+      if (item.kind == AnalysisKind.adjustment)
+        AdjustmentStatus.labels[item.status]?.of(swedish: swedish) ?? '',
+      if (item.kind == AnalysisKind.evaluation)
+        strings.pick('Utvärdering', 'Evaluation'),
+      if (item.kind == AnalysisKind.evaluation)
+        EvaluationResult.labels[item.status]?.of(swedish: swedish) ?? '',
       ?item.createdByName,
       if (struck) strings.pick('Ångrad', 'Undone'),
       if (replaced) strings.pick('Ersatt', 'Replaced'),
@@ -212,6 +253,13 @@ class _AnalysisLogTile extends StatelessWidget {
                 'Waiting to be sent',
               ),
               child: const Icon(Icons.cloud_upload_outlined, size: 18),
+            ),
+          if (onAdjust != null && !struck)
+            IconButton(
+              key: Key('analysis-log-adjust-${item.id}'),
+              tooltip: strings.pick('Gör en justering', 'Make an adjustment'),
+              onPressed: onAdjust,
+              icon: const Icon(Icons.flag_outlined),
             ),
           if (canEdit && !struck)
             IconButton(

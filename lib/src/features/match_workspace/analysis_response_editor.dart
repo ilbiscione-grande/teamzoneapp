@@ -4,27 +4,38 @@ part of '../../app/teamzone_app.dart';
 /// Leaders who prepare matches (match.plan) keep the team's; club admins
 /// keep the club's. A general response is copied and adapted, never
 /// changed. Saving needs the connection.
-Future<void> _showResponseBank(BuildContext context, AnalysisSync sync) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.85,
-        maxChildSize: 0.95,
-        builder: (context, controller) => ListenableBuilder(
-          listenable: sync,
-          builder: (context, _) =>
-              _ResponseBankList(sync: sync, controller: controller),
-        ),
+Future<void> _showResponseBank(
+  BuildContext context,
+  AnalysisSync sync, {
+  MatchSnapshot? Function()? match,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (context) => DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.85,
+    maxChildSize: 0.95,
+    builder: (context, controller) => ListenableBuilder(
+      listenable: sync,
+      builder: (context, _) => _ResponseBankList(
+        sync: sync,
+        controller: controller,
+        match: match ?? () => null,
       ),
-    );
+    ),
+  ),
+);
 
 class _ResponseBankList extends StatelessWidget {
-  const _ResponseBankList({required this.sync, required this.controller});
+  const _ResponseBankList({
+    required this.sync,
+    required this.controller,
+    required this.match,
+  });
   final AnalysisSync sync;
   final ScrollController controller;
+  final MatchSnapshot? Function() match;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +54,19 @@ class _ResponseBankList extends StatelessWidget {
       return ListTile(
         key: Key('analysis-bank-${response.key}'),
         contentPadding: EdgeInsets.zero,
+        // A tap uses it: a new adjustment from the bank.
+        onTap: analysis.canEdit
+            ? () => _newAdjustment(
+                context,
+                sync,
+                match,
+                _AdjustmentSeed.fromResponse(
+                  response,
+                  origin: AdjustmentOrigin.bank,
+                  swedish: swedish,
+                ),
+              )
+            : null,
         title: Text(
           [
             response.name.of(swedish: swedish),

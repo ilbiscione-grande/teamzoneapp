@@ -179,6 +179,24 @@ await assert.rejects(record(X, { id: id(7, 2), kind: 'summary', recorded_at: new
 await record(H, { id: id(7, 3), kind: 'summary', detail: { keep: 'Press', fix: 'Avstånd', exploit: 'Bakom' }, recorded_at: new Date().toISOString() });
 await assert.rejects(record(H, { id: id(7, 4), kind: 'adjustment', status: 'maybe', recorded_at: new Date().toISOString() }), /invalid_item/);
 
+// Step 2c, as the app makes them: an adjustment from a suggestion with
+// the observations behind it, given to the players at once by the head
+// coach; any analyst evaluates it; a changed instruction replaces it.
+const at = () => ({ period: 1, elapsed_seconds: 1800, display_minute: '31', clock_source: 'match_clock', recorded_at: new Date().toISOString() });
+const given = { id: id(7, 10), kind: 'adjustment', phase: 'opp_press', definition_key: 'resp.press_man',
+  definition_snapshot: { sv: 'Rotera mer', en: 'Rotera mer', source: 'suggestion', response: 'Rotera', response_source: 'general' },
+  ...at(), detail: { instruction: 'Rotera mer', positions: '8 och 10', responsible: 'Anna', priority: 'high',
+    insight: 'opportunity', started_seconds: 1800, started_minute: '31' },
+  related_ids: [first.id, id(5, 2)], status: 'communicated' };
+await assert.rejects(record(X, { ...given, id: id(7, 11) }), /not_allowed/);
+assert.equal((await record(H, given)).status, 'communicated');
+const evaluation = await record(X, { id: id(7, 12), kind: 'evaluation', phase: 'opp_press', definition_key: 'resp.press_man',
+  ...at(), detail: { note: 'Bättre efter 35', decision: 'change', unwanted: true }, related_ids: [given.id], status: 'partly' });
+assert.deepEqual(evaluation.related_ids, [given.id]);
+await assert.rejects(record(X, { id: id(7, 13), kind: 'evaluation', ...at(), related_ids: [given.id], status: 'great' }), /invalid_item/);
+await record(H, { ...given, id: id(7, 14), related_ids: [first.id, given.id], detail: { instruction: 'Rotera och vänd' } });
+assert.equal((await update(H, given.id, 1, { status: 'replaced' })).status, 'replaced');
+
 // A pattern verdict (step 2a): any analyst may judge, with the
 // observations behind it; a key and status the app makes are accepted.
 const verdict = await record(X, { id: id(8, 1), kind: 'pattern_review', phase: 'opp_press',

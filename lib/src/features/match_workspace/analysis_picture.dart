@@ -60,6 +60,20 @@ class _AnalysisPicture extends StatelessWidget {
             onUndoVerdict: analysis.canEdit && pattern.verdictItem != null
                 ? () => sync.voidItem(pattern.verdictItem!)
                 : null,
+            onAdjust: analysis.canEdit
+                ? () => _newAdjustment(
+                    context,
+                    sync,
+                    match,
+                    _AdjustmentSeed(
+                      origin: AdjustmentOrigin.pattern,
+                      phase: pattern.phase,
+                      definitionKey: pattern.key,
+                      relatedIds: pattern.observationIds,
+                      highPriority: pattern.highPriority,
+                    ),
+                  )
+                : null,
           ),
       ],
     );
@@ -148,11 +162,12 @@ class _PatternCard extends StatelessWidget {
     required this.periods,
     required this.onJudge,
     required this.onUndoVerdict,
+    required this.onAdjust,
   });
   final DetectedPattern pattern;
   final int periods;
   final ValueChanged<String>? onJudge;
-  final VoidCallback? onUndoVerdict;
+  final VoidCallback? onUndoVerdict, onAdjust;
 
   @override
   Widget build(BuildContext context) {
@@ -289,6 +304,13 @@ class _PatternCard extends StatelessWidget {
                           'No longer current',
                         ),
                       ),
+                    ),
+                  if (onAdjust != null && p.open)
+                    TextButton.icon(
+                      key: Key('analysis-pattern-adjust-${p.key}'),
+                      onPressed: onAdjust,
+                      icon: const Icon(Icons.flag_outlined),
+                      label: Text(strings.pick('Justering', 'Adjustment')),
                     ),
                   if (onUndoVerdict != null)
                     TextButton(

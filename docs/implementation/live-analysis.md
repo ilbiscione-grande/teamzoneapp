@@ -6,8 +6,9 @@ migration `20270521090000_match_live_analysis.sql`, test
 `leader_permissions.dart`. Inte på live-DB. **Steg 1b klart** (2026-12-04,
 commit 5de01ad). **Steg 1c och 1d klara** (commit 3b4c77c, testmiljön
 driftsatt 2026-12-05). **Steg 2a klart** (commit 805848f). **Steg 2b klart**
-(2026-12-05): migration `20270524090000` körd på test-DB, inte på live-DB.
-Se avsnitt 9. Underlag: kravspecifikationen
+(commit 75a577e): migration `20270524090000` körd på test-DB, inte på
+live-DB. 2a och 2b driftsatta i testmiljön 2026-12-05. **Steg 2c klart**
+(2026-12-05), ingen migration. Se avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -575,6 +576,48 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
 - **2c Justeringar + utvärdering**: från observation/mönster/förslag/bank/
   manuellt, statusflöde, aktiva instruktioner, snabbutvärdering.
   *Accept: krav 13.*
+
+  **Byggt 2026-12-05** (ingen migration; backenden från 1a räckte):
+  - `analysis_adjustments.dart` (ren Dart): en justering är en
+    `adjustment`-registrering med instruktion, berörda, förväntad effekt,
+    ansvarig ledare, prioritet, möjlighet eller hot, vald respons och de
+    observationer den bygger på (`related_ids`). Status: föreslagen,
+    beslutad, kommunicerad, aktiv, utvärderad, avslutad, ersatt. När den
+    kommuniceras sparas när den började gälla (`started_seconds`), så att
+    tiden då den föreslogs står kvar.
+  - En utvärdering är en egen `evaluation`-registrering kopplad till
+    justeringen: Fungerar, Fungerar delvis, Fungerar inte, För tidigt att
+    bedöma (eller Ej utvärderad), med fritext, oönskade konsekvenser och
+    beslut (fortsätt, ändra, avsluta). "Ändra" öppnar en ny justering som
+    ersätter den gamla. Alla utvärderingar står kvar i historiken.
+  - En justering görs från en observation (flaggan i Logg), ett mönster
+    (Matchbild), ett förslag ("Gör till justering"), responsbanken (tryck på
+    en respons) eller manuellt ("Ny justering").
+  - Taktik visar överst Aktiva instruktioner (kommunicerad, aktiv,
+    utvärderad) med snabbutvärdering i ett tryck, sedan Föreslagna och
+    beslutade, sedan förslagen. Avslutade och ersatta ligger hopfällda.
+  - Rättigheter som i backenden: den som analyserar föreslår och
+    utvärderar. Att besluta, kommunicera och ändra status kräver
+    `match.plan`. Den som bara analyserar ser "Väntar på beslut".
+  - Tidigare justeringar: ett förslag som blivit en justering visas inte
+    längre som förslag. Det kommer tillbaka först om justeringen avslutats
+    eller ersatts och beteendet upprepas.
+  - Före och efter: för en instruktion som gäller räknas samma
+    observationer de 15 minuterna före och lika länge efter (högst 15).
+    Perioderna och antalen visas, och "osäkert" vid kort tid eller få
+    registreringar. Texten säger att jämförelsen inte visar orsak.
+  - Logg: filter för Justeringar och Utvärderingar, med status i raden.
+  - Tester: fem enhetstester, tre UI-tester (förslag blir instruktion som
+    utvärderas och avslutas, analytiker föreslår, observation i loggen blir
+    justering) och SQL-fall i samma form som appen skickar.
+
+  **Avvikelser och kvar:**
+  - Ansvarig ledare är fri text, inte ett val bland lagets ledare.
+  - Jämförelsen räknar bara registreringar; systematiska fönster (3c) ger
+    säkrare underlag.
+  - En statusändring offline som följs av en till på samma justering innan
+    nätet är tillbaka kan ge en konflikt; då visas den senaste versionen.
+  - Den praktiska testmatchen (två enheter, 20 min, nät av och på) återstår.
 
 ### Etapp 3 – Komplett matcharbetsflöde
 - **3a Halvtid**: sammanställning för vald period, tre budskap

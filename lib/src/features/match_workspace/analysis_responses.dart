@@ -187,6 +187,8 @@ class ResponseSuggestion {
     this.verdict,
     this.verdictItem,
     this.newSinceVerdict = 0,
+    this.adjustment,
+    this.newSinceAdjustment = 0,
   });
 
   final TacticalResponse response;
@@ -206,10 +208,21 @@ class ResponseSuggestion {
   final AnalysisItem? verdictItem;
   final int newSinceVerdict;
 
+  /// The latest adjustment made from this response (step 2c), and the
+  /// observations after it started.
+  final AnalysisItem? adjustment;
+  final int newSinceAdjustment;
+
   int get count => observationIds.length;
 
-  /// Shown among the suggestions: not set aside, unless it kept happening.
-  bool get open => verdict != 'dismissed' || newSinceVerdict > 0;
+  /// Shown among the suggestions: not set aside, unless it kept happening,
+  /// and not already an adjustment, unless that was closed or replaced and
+  /// it kept happening.
+  bool get open =>
+      (verdict != 'dismissed' || newSinceVerdict > 0) &&
+      (adjustment == null ||
+          (const {'closed', 'replaced'}.contains(adjustment!.status) &&
+              newSinceAdjustment > 0));
 
   /// How it is ranked: confirmed patterns first, then priority, own
   /// responses before general ones, then how recent and how often.
@@ -263,6 +276,18 @@ List<ResponseSuggestion> suggestResponses(
     }
   }
 
+  // Adjustments made from a response, the latest per response.
+  final adjustments = <String, AnalysisItem>{};
+  for (final item in analysis.timeline) {
+    if (!item.isActive || item.kind != AnalysisKind.adjustment) continue;
+    final key = item.definitionKey;
+    if (key == null) continue;
+    final previous = adjustments[key];
+    if (previous == null || item.recordedAt.isAfter(previous.recordedAt)) {
+      adjustments[key] = item;
+    }
+  }
+
   final suggestions = <ResponseSuggestion>[];
   for (final response in bank) {
     if (response.triggers.isEmpty) continue;
@@ -288,8 +313,7 @@ List<ResponseSuggestion> suggestResponses(
     // A leader said these are not patterns: leave it until they happen
     // again.
     final triggerPatterns = [
-      for (final trigger in response.triggers)
-        ?byPattern['repeat:$trigger'],
+      for (final trigger in response.triggers) ?byPattern['repeat:$trigger'],
     ];
     if (triggerPatterns.isNotEmpty &&
         triggerPatterns.every((pattern) => !pattern.open)) {
@@ -300,6 +324,11 @@ List<ResponseSuggestion> suggestResponses(
     );
     final verdict = verdicts[response.verdictKey];
     final judgedAt = (verdict?.detail['count'] as num?)?.toInt();
+    final adjustment = adjustments[response.key];
+    final adjustedFrom =
+        (adjustment?.detail['started_seconds'] as num?)?.toInt() ??
+        adjustment?.elapsedSeconds ??
+        0;
     suggestions.add(
       ResponseSuggestion(
         response: response,
@@ -331,6 +360,12 @@ List<ResponseSuggestion> suggestResponses(
             ? (items.length - judgedAt).clamp(0, items.length)
             : items
                   .where((item) => item.recordedAt.isAfter(verdict.recordedAt))
+                  .length,
+        adjustment: adjustment,
+        newSinceAdjustment: adjustment == null
+            ? 0
+            : items
+                  .where((item) => (item.elapsedSeconds ?? 0) > adjustedFrom)
                   .length,
       ),
     );

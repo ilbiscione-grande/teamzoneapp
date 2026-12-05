@@ -1,9 +1,10 @@
 part of '../../app/teamzone_app.dart';
 
-/// Taktik: the responses the registrations make relevant now, each marked
-/// as a suggestion with the observations behind it. "Inte nu" sets one
-/// aside until the behaviour keeps happening; the response bank (general,
-/// club, team) is a tap away. Adjustments and their evaluation come in 2c.
+/// Taktik: the instructions that apply now and those proposed (2c), then
+/// the responses the registrations make relevant, each marked as a
+/// suggestion with the observations behind it. "Inte nu" sets one aside
+/// until the behaviour keeps happening; "Gör till justering" makes it an
+/// adjustment. The response bank (general, club, team) is a tap away.
 class _AnalysisTactics extends StatelessWidget {
   const _AnalysisTactics({super.key, required this.sync, required this.match});
   final AnalysisSync sync;
@@ -35,7 +36,9 @@ class _AnalysisTactics extends StatelessWidget {
       nowSeconds: analysisTimeNow(match()).elapsedSeconds,
     );
     final open = suggestions.where((s) => s.open).toList();
-    final setAside = suggestions.where((s) => !s.open).toList();
+    final setAside = suggestions
+        .where((s) => !s.open && s.adjustment == null)
+        .toList();
     final profile = AnalysisProfile(analysis.profile);
     Widget card(ResponseSuggestion suggestion) => _ResponseCard(
       suggestion: suggestion,
@@ -45,6 +48,20 @@ class _AnalysisTactics extends StatelessWidget {
           : null,
       onUndo: analysis.canEdit && suggestion.verdictItem != null
           ? () => sync.voidItem(suggestion.verdictItem!)
+          : null,
+      onAdopt: analysis.canEdit && suggestion.open
+          ? () => _newAdjustment(
+              context,
+              sync,
+              match,
+              _AdjustmentSeed.fromResponse(
+                suggestion.response,
+                origin: AdjustmentOrigin.suggestion,
+                swedish: swedish,
+                relatedIds: suggestion.observationIds,
+                highPriority: suggestion.highPriority,
+              ),
+            )
           : null,
       onAdapt:
           suggestion.response.source != ResponseSource.team &&
@@ -56,21 +73,33 @@ class _AnalysisTactics extends StatelessWidget {
       key: const Key('analysis-tactics'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        Row(
+        Wrap(
+          spacing: 8,
           children: [
-            Expanded(
-              child: _AnalysisSectionTitle(
-                icon: Icons.lightbulb_outline,
-                text: strings.pick('Förslag', 'Suggestions'),
+            if (analysis.canEdit)
+              FilledButton.tonalIcon(
+                key: const Key('analysis-adjustment-new'),
+                onPressed: () => _newAdjustment(
+                  context,
+                  sync,
+                  match,
+                  const _AdjustmentSeed(origin: AdjustmentOrigin.manual),
+                ),
+                icon: const Icon(Icons.add),
+                label: Text(strings.pick('Ny justering', 'New adjustment')),
               ),
-            ),
             TextButton.icon(
               key: const Key('analysis-response-bank-open'),
-              onPressed: () => _showResponseBank(context, sync),
+              onPressed: () => _showResponseBank(context, sync, match: match),
               icon: const Icon(Icons.library_books_outlined),
               label: Text(strings.pick('Responsbank', 'Response bank')),
             ),
           ],
+        ),
+        ..._adjustmentSections(context, sync, match, finished: false),
+        _AnalysisSectionTitle(
+          icon: Icons.lightbulb_outline,
+          text: strings.pick('Förslag', 'Suggestions'),
         ),
         Text(
           strings.pick(
@@ -104,6 +133,7 @@ class _AnalysisTactics extends StatelessWidget {
             ),
             children: [for (final suggestion in setAside) card(suggestion)],
           ),
+        ..._adjustmentSections(context, sync, match, finished: true),
       ],
     );
   }
@@ -123,10 +153,11 @@ class _ResponseCard extends StatelessWidget {
     required this.onNotNow,
     required this.onUndo,
     required this.onAdapt,
+    required this.onAdopt,
   });
   final ResponseSuggestion suggestion;
   final AnalysisProfile profile;
-  final VoidCallback? onNotNow, onUndo, onAdapt;
+  final VoidCallback? onNotNow, onUndo, onAdapt, onAdopt;
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +293,18 @@ class _ResponseCard extends StatelessWidget {
             Wrap(
               spacing: 4,
               children: [
+                if (onAdopt != null)
+                  FilledButton.tonalIcon(
+                    key: Key('analysis-response-adopt-${r.key}'),
+                    onPressed: onAdopt,
+                    icon: const Icon(Icons.flag_outlined),
+                    label: Text(
+                      strings.pick(
+                        'Gör till justering',
+                        'Make it an adjustment',
+                      ),
+                    ),
+                  ),
                 if (onNotNow != null)
                   TextButton.icon(
                     key: Key('analysis-response-dismiss-${r.key}'),

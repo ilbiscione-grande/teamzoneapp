@@ -468,6 +468,126 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('a suggestion becomes an instruction that is evaluated', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer()..canDecide = true;
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await tapPress(tester, 2);
+    await showPart(tester, 'Taktik');
+    expect(find.byKey(const Key('analysis-adjustments-none')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('analysis-response-adopt-$general')));
+    await tester.pumpAndSettle();
+    // The response's action is the instruction to start from.
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const Key('analysis-adjustment-instruction')),
+          )
+          .controller!
+          .text,
+      startsWith('Använd rotationer, positionsbyten'),
+    );
+    await tester.enterText(
+      find.byKey(const Key('analysis-adjustment-responsible')),
+      'Anna',
+    );
+    await tester.tap(find.byKey(const Key('analysis-adjustment-status')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kommunicerad').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('analysis-adjustment-save')));
+    await tester.pumpAndSettle();
+
+    final adjustment = server.items.values.singleWhere(
+      (item) => item['kind'] == 'adjustment',
+    );
+    final id = adjustment['id'] as String;
+    expect(adjustment['status'], 'communicated');
+    expect(adjustment['definition_key'], general);
+    expect(adjustment['related_ids'], hasLength(2));
+    expect((adjustment['detail'] as Map)['responsible'], 'Anna');
+    expect((adjustment['detail'] as Map)['started_minute'], '30+3');
+    // An active instruction now, no longer a suggestion.
+    expect(find.byKey(Key('analysis-adjustment-$id')), findsOneWidget);
+    expect(find.byKey(const Key('analysis-response-$general')), findsNothing);
+    expect(find.byKey(Key('analysis-adjustment-compare-$id')), findsNothing);
+
+    await tester.tap(find.byKey(Key('analysis-adjustment-eval-partly-$id')));
+    await tester.pumpAndSettle();
+    final evaluation = server.items.values.singleWhere(
+      (item) => item['kind'] == 'evaluation',
+    );
+    expect(evaluation['status'], 'partly');
+    expect(evaluation['related_ids'], [id]);
+    expect(find.textContaining('Fungerar delvis'), findsOneWidget);
+
+    // Closed through the status menu: folded away at the bottom.
+    await tester.tap(find.byKey(Key('analysis-adjustment-status-$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('analysis-adjustment-set-closed-$id')));
+    await tester.pumpAndSettle();
+    expect(server.items[id]!['status'], 'closed');
+    expect(
+      find.byKey(const Key('analysis-adjustments-finished')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an analyst proposes; a leader who decides gives it', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await showPart(tester, 'Taktik');
+    await tester.tap(find.byKey(const Key('analysis-adjustment-new')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('analysis-adjustment-status')), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('analysis-adjustment-instruction')),
+      'Sex låg i uppspelet',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('analysis-adjustment-save')));
+    await tester.pumpAndSettle();
+    final adjustment = server.items.values.single;
+    final id = adjustment['id'] as String;
+    expect(adjustment['status'], 'proposed');
+    expect(find.text('Väntar på beslut'), findsOneWidget);
+    expect(
+      find.byKey(Key('analysis-adjustment-communicate-$id')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('an observation in the log becomes an adjustment', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer()..canDecide = true;
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await tapPress(tester, 1);
+    final observation = server.items.keys.single;
+    await showPart(tester, 'Logg');
+    await tester.tap(find.byKey(Key('analysis-log-adjust-$observation')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('analysis-adjustment-instruction')),
+      'Byt plats åtta och tia',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('analysis-adjustment-save')));
+    await tester.pumpAndSettle();
+    final adjustment = server.items.values.singleWhere(
+      (item) => item['kind'] == 'adjustment',
+    );
+    expect(adjustment['related_ids'], [observation]);
+    expect(adjustment['definition_key'], press);
+    expect(find.textContaining('Justering · Föreslagen'), findsOneWidget);
+  });
 }
 
 class _Match extends UnconfiguredMatchServices {

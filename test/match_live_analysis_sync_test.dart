@@ -88,6 +88,12 @@ class FakeAnalysisServer implements MatchAnalysisServices {
     _gate('record:${item.id}');
     final saved = items[item.id];
     if (saved != null) return AnalysisItem.fromJson(saved);
+    // As the backend: past proposed needs the deciding right.
+    if (item.kind == AnalysisKind.adjustment &&
+        (item.status ?? 'proposed') != 'proposed' &&
+        !canDecide) {
+      throw const AnalysisRejected('not_allowed');
+    }
     final json = item.toRecordJson()
       ..['state'] = 'active'
       ..['revision'] = 1
@@ -114,6 +120,12 @@ class FakeAnalysisServer implements MatchAnalysisServices {
     _gate('update:$itemId');
     final item = items[itemId]!;
     if (item['revision'] != expectedRevision) throw const AnalysisConflict();
+    if (item['kind'] == AnalysisKind.adjustment &&
+        !canDecide &&
+        ((changes['status'] ?? 'proposed') != 'proposed' ||
+            (item['status'] ?? 'proposed') != 'proposed')) {
+      throw const AnalysisRejected('not_allowed');
+    }
     item
       ..addAll(changes)
       ..['revision'] = expectedRevision + 1
