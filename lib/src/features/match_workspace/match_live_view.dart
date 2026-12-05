@@ -216,9 +216,18 @@ class _MatchLiveViewState extends State<_MatchLiveView>
           text.contains('not_found') ||
           text.contains('permission denied');
       final locked = text.contains('result_locked');
+      // No answer at all is not a conflict: say so, and that Försök igen
+      // sends the same event again (its id is fixed, so never twice).
+      final offline = _noConnection(text);
+      final strings = AppStrings.of(context);
       setState(() {
         _busy = false;
-        _error = denied
+        _error = offline
+            ? strings.pick(
+                'Ingen anslutning. Händelsen är inte sparad – tryck Försök igen när du har nät.',
+                'No connection. The event is not saved – tap Try again when you are online.',
+              )
+            : denied
             ? 'Du saknar behörighet att ändra matchen.'
             : locked
             ? 'Resultatet är fastställt efter slutsignal. Ett mål kan inte tas '
@@ -236,6 +245,20 @@ class _MatchLiveViewState extends State<_MatchLiveView>
       return false;
     }
   }
+
+  /// Whether [text] (an error, lower-cased) means the server never answered.
+  static bool _noConnection(String text) => const [
+    'socketexception',
+    'clientexception',
+    'failed host lookup',
+    'xmlhttprequest error',
+    'failed to fetch',
+    'network is unreachable',
+    'connection refused',
+    'connection reset',
+    'connection closed',
+    'timeoutexception',
+  ].any(text.contains);
 
   // --- Who plays ------------------------------------------------------------
 

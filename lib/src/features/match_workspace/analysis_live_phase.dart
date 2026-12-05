@@ -101,66 +101,77 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
         // Always there, so Analys can be reached from Planläge too (a
         // phone starts in it, a lying tablet gets its header bar); slimmer
         // while Rapportering has the whole screen.
+        // Without the page's app bar (Planläge) it is the top of the screen:
+        // below the phone's status bar, which then is taken here.
         if (available)
-          Padding(
-            padding: slim
-                ? const EdgeInsets.fromLTRB(8, 4, 8, 0)
-                : const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: SegmentedButton<bool>(
-              key: const Key('match-live-part'),
-              style: slim
-                  ? const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.padded,
-                    )
-                  : null,
-              segments: [
-                ButtonSegment(
-                  value: false,
-                  icon: const Icon(Icons.scoreboard_outlined),
-                  label: Text(strings.pick('Rapportering', 'Reporting')),
-                ),
-                ButtonSegment(
-                  value: true,
-                  icon: const Icon(Icons.insights_outlined),
-                  label: Text(strings.pick('Analys', 'Analysis')),
-                ),
-              ],
-              selected: {_analysis},
-              onSelectionChanged: (value) => _setPart(value.first),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: slim
+                  ? const EdgeInsets.fromLTRB(8, 4, 8, 0)
+                  : const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SegmentedButton<bool>(
+                key: const Key('match-live-part'),
+                style: slim
+                    ? const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      )
+                    : null,
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.scoreboard_outlined),
+                    label: Text(strings.pick('Rapportering', 'Reporting')),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: const Icon(Icons.insights_outlined),
+                    label: Text(strings.pick('Analys', 'Analysis')),
+                  ),
+                ],
+                selected: {_analysis},
+                onSelectionChanged: (value) => _setPart(value.first),
+              ),
             ),
           ),
         Expanded(
-          child: IndexedStack(
-            index: available && _analysis ? 1 : 0,
-            children: [
-              _MatchLiveView(
-                key: ValueKey('match-live-reporting-${widget.eventId}'),
-                eventId: widget.eventId,
-                calendar: widget.calendar,
-                match: widget.match,
-                sides: widget.sides,
-                onPhase: widget.onPhase,
-                onCompact: (value) {
-                  if (value == _reportingCompact) return;
-                  _reportingCompact = value;
-                  if (!_analysis) widget.onCompact?.call(value);
-                  if (mounted) setState(() {});
-                },
-              ),
-              if (available)
-                TickerMode(
-                  enabled: _analysis,
-                  child: _MatchAnalysisLive(
-                    sync: sync,
-                    eventId: widget.eventId,
-                    calendar: widget.calendar,
-                    match: widget.match,
-                  ),
-                )
-              else
-                const SizedBox.shrink(),
-            ],
+          // The status bar is above the switch, so Planläge's own header
+          // must not leave room for it again.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: available,
+            child: IndexedStack(
+              index: available && _analysis ? 1 : 0,
+              children: [
+                _MatchLiveView(
+                  key: ValueKey('match-live-reporting-${widget.eventId}'),
+                  eventId: widget.eventId,
+                  calendar: widget.calendar,
+                  match: widget.match,
+                  sides: widget.sides,
+                  onPhase: widget.onPhase,
+                  onCompact: (value) {
+                    if (value == _reportingCompact) return;
+                    _reportingCompact = value;
+                    if (!_analysis) widget.onCompact?.call(value);
+                    if (mounted) setState(() {});
+                  },
+                ),
+                if (available)
+                  TickerMode(
+                    enabled: _analysis,
+                    child: _MatchAnalysisLive(
+                      sync: sync,
+                      eventId: widget.eventId,
+                      calendar: widget.calendar,
+                      match: widget.match,
+                    ),
+                  )
+                else
+                  const SizedBox.shrink(),
+              ],
+            ),
           ),
         ),
       ],

@@ -7,6 +7,7 @@ import 'package:teamzone_app/src/core/config/app_environment.dart';
 import 'package:teamzone_app/src/core/identity/identity_models.dart';
 import 'package:teamzone_app/src/core/identity/identity_services.dart';
 import 'package:teamzone_app/src/core/supabase/supabase_bootstrap.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:teamzone_app/src/features/calendar/calendar_services.dart';
 import 'package:teamzone_app/src/features/match/match_models.dart';
 import 'package:teamzone_app/src/features/match/match_services.dart';
@@ -32,6 +33,7 @@ void main() {
     WidgetTester tester,
     FakeAnalysisServer server, {
     Size size = const Size(700, 1400),
+    MatchServices? match,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -44,7 +46,7 @@ void main() {
           identity: _Identity(),
           modules: _Modules(),
           calendar: _Calendar(server),
-          match: _Match(),
+          match: match ?? _Match(),
           isConfigured: true,
         ),
       ),
@@ -203,17 +205,64 @@ void main() {
     expect(find.text('Nr 10 faller ner'), findsOneWidget);
   });
 
-  testWidgets('wide: Observera and Logg side by side', (tester) async {
+  testWidgets('wide: Observera beside Matchbild or Logg', (tester) async {
     final server = FakeAnalysisServer();
     await openLive(tester, server, size: const Size(1280, 900));
     await openAnalysis(tester);
     expect(find.byKey(const Key('analysis-panels')), findsOneWidget);
-    expect(find.byKey(const Key('analysis-view')), findsNothing);
-    expect(find.byKey(const Key('analysis-log-empty')), findsOneWidget);
+    expect(find.byKey(const Key('analysis-patterns-none')), findsOneWidget);
     await tester.tap(find.byKey(const Key('analysis-observe-$press')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('analysis-view')),
+        matching: find.text('Logg'),
+      ),
+    );
     await tester.pumpAndSettle();
     final id = server.items.keys.single;
     expect(find.byKey(Key('analysis-log-$id')), findsOneWidget);
+    // Observera stays beside it.
+    expect(find.byKey(const Key('analysis-observe-$press')), findsOneWidget);
+  });
+
+  testWidgets('three taps make a pattern a leader confirms', (tester) async {
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('analysis-observe-$press')));
+      await tester.pumpAndSettle();
+    }
+    // A quiet dot on Matchbild, no notice.
+    expect(find.byKey(const Key('analysis-picture-dot')), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('analysis-view')),
+        matching: find.text('Matchbild'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    const key = 'repeat:$press';
+    expect(find.byKey(const Key('analysis-pattern-$key')), findsOneWidget);
+    expect(
+      find.textContaining('Möjligt mönster – inte verifierat'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('3 gånger'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('analysis-pattern-confirm-$key')));
+    await tester.pumpAndSettle();
+    final review = server.items.values.singleWhere(
+      (item) => item['kind'] == 'pattern_review',
+    );
+    expect(review['definition_key'], key);
+    expect(review['status'], 'confirmed');
+    expect(review['related_ids'], hasLength(3));
+    expect(find.text('Bekräftade mönster'), findsOneWidget);
+    expect(find.textContaining('Bekräftat av ledare'), findsOneWidget);
+    expect(find.byKey(const Key('analysis-picture-dot')), findsNothing);
   });
 
   testWidgets('a phone in Planläge still reaches Analys', (tester) async {
@@ -221,9 +270,16 @@ void main() {
     await openLive(tester, server);
     // The phone's size: Live goes to Planläge with its own header bar.
     tester.view.physicalSize = const Size(390, 844);
+    // A status bar at the top, as on a real phone.
+    tester.view.padding = const FakeViewPadding(top: 40);
     await tester.pumpAndSettle();
     // Planläge draws its own header: the page's app bar is gone.
     expect(find.byKey(const Key('module-match-phase')), findsNothing);
+    // The switch is below the status bar, where it can be tapped.
+    expect(
+      tester.getTopLeft(find.byKey(const Key('match-live-part'))).dy,
+      greaterThanOrEqualTo(40),
+    );
     expect(find.byKey(const Key('match-live-part')), findsOneWidget);
     await openAnalysis(tester);
     await tester.tap(find.byKey(const Key('analysis-observe-$press')));
@@ -240,12 +296,46 @@ void main() {
     expect(find.byKey(const Key('analysis-header')), findsNothing);
   });
 
+  testWidgets('Rapportering offline says the event is not saved', (
+    tester,
+  ) async {
+    final match = _OfflineMatch();
+    await openLive(tester, FakeAnalysisServer(), match: match);
+    await tester.tap(find.byIcon(Icons.play_arrow).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ingen anslutning'), findsOneWidget);
+    expect(find.textContaining('annan ledare'), findsNothing);
+    // Försök igen sends the same command (the same id) once online.
+    match.online = true;
+    await tester.tap(find.text('Försök igen'));
+    await tester.pumpAndSettle();
+    expect(match.sent, hasLength(2));
+    expect(match.sent.toSet(), hasLength(1));
+    expect(find.textContaining('Ingen anslutning'), findsNothing);
+  });
+
   testWidgets('without the analysis right there is no Analys', (tester) async {
     final server = FakeAnalysisServer()..denied = true;
     await openLive(tester, server);
     expect(find.byKey(const Key('match-live-part')), findsNothing);
     expect(server.calls, ['get']);
     expect(find.byKey(const Key('analysis-header')), findsNothing);
+  });
+
+  test('Rapportering and Analys share one event:live channel', () {
+    // Two joins to one topic from one client: the server closes the
+    // first, and Rapportering got no more signals (found 2026-12-05).
+    final services = SupabaseEventPreparationServices(
+      SupabaseClient('http://localhost:54321', 'test-key'),
+    );
+    expect(
+      identical(services.watchEventLive('a'), services.watchEventLive('a')),
+      isTrue,
+    );
+    expect(
+      identical(services.watchEventLive('a'), services.watchEventLive('b')),
+      isFalse,
+    );
   });
 
   test('the profile keeps favourites and own observations apart', () {
@@ -294,6 +384,18 @@ class _Match extends UnconfiguredMatchServices {
     people: const {},
     facts: const [],
   );
+}
+
+/// No answer from the server until [online]; remembers each command id.
+class _OfflineMatch extends _Match {
+  bool online = false;
+  final sent = <String>[];
+
+  @override
+  Future<void> transition(String commandId, String eventId, String a) async {
+    sent.add(commandId);
+    if (!online) throw Exception('ClientException: Failed host lookup');
+  }
 }
 
 class _Plans extends UnconfiguredMatchPlanServices {

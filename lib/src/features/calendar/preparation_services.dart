@@ -189,6 +189,12 @@ class SupabaseEventPreparationServices
   SupabaseEventPreparationServices(this._client);
   final SupabaseClient _client;
 
+  /// One channel per event, shared by everyone listening (Rapportering
+  /// and Analys in Live at once): the server closes the first of two
+  /// joins to the same topic from one client, which left Rapportering
+  /// without signals.
+  final _eventLive = <String, Stream<void>>{};
+
   @override
   Future<TeamPlanSuggestion?> teamPlanSuggestion(String eventId) =>
       loadTeamPlanSuggestion(_client, eventId);
@@ -379,7 +385,10 @@ class SupabaseEventPreparationServices
   }
 
   @override
-  Stream<void> watchEventLive(String eventId) {
+  Stream<void> watchEventLive(String eventId) =>
+      _eventLive.putIfAbsent(eventId, () => _openEventLive(eventId));
+
+  Stream<void> _openEventLive(String eventId) {
     RealtimeChannel? channel;
     late final StreamController<void> controller;
     controller = StreamController<void>.broadcast(
@@ -413,9 +422,13 @@ class SupabaseEventPreparationServices
           // Realtime is an optimization; explicit refresh still works.
         }
       },
+      // The last listener gone: the channel closes and the next listener
+      // opens a new one.
       onCancel: () async {
+        _eventLive.remove(eventId);
         final current = channel;
         channel = null;
+        unawaited(controller.close());
         if (current != null) await _client.removeChannel(current);
       },
     );

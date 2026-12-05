@@ -178,6 +178,22 @@ await assert.rejects(record(X, { id: id(7, 2), kind: 'summary', recorded_at: new
 await record(H, { id: id(7, 3), kind: 'summary', detail: { keep: 'Press', fix: 'Avstånd', exploit: 'Bakom' }, recorded_at: new Date().toISOString() });
 await assert.rejects(record(H, { id: id(7, 4), kind: 'adjustment', status: 'maybe', recorded_at: new Date().toISOString() }), /invalid_item/);
 
+// A pattern verdict (step 2a): any analyst may judge, with the
+// observations behind it; a key and status the app makes are accepted.
+const verdict = await record(X, { id: id(8, 1), kind: 'pattern_review', phase: 'opp_press',
+  definition_key: 'repeat:opp_press.first_line_two', definition_snapshot: { sv: 'Två', en: 'Two', source: 'repeat' },
+  period: 1, elapsed_seconds: 1500, display_minute: '26', clock_source: 'match_clock', recorded_at: new Date().toISOString(),
+  detail: { count: 2 }, related_ids: [first.id, id(5, 2)], status: 'dismissed' });
+assert.equal(verdict.status, 'dismissed');
+assert.deepEqual(verdict.related_ids, [first.id, id(5, 2)]);
+await record(X, { id: id(8, 2), kind: 'pattern_review', definition_key: 'combo:press_two_man',
+  recorded_at: new Date().toISOString(), detail: { count: 3 }, status: 'confirmed' });
+await assert.rejects(record(X, { id: id(8, 3), kind: 'pattern_review', definition_key: 'repeat:x',
+  recorded_at: new Date().toISOString(), status: 'maybe' }), /invalid_item/);
+// A verdict on observations not (yet) on the server is refused.
+await assert.rejects(record(X, { id: id(8, 4), kind: 'pattern_review', definition_key: 'repeat:x',
+  recorded_at: new Date().toISOString(), related_ids: [id(9, 9)], status: 'confirmed' }), /invalid_item/);
+
 // Read-only module: read, not change. No module: not found.
 await db.exec(`update core.module_access set access='read_only'`);
 assert.ok((await get(H)).items.length > 0);

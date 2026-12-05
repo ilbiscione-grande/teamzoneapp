@@ -25,7 +25,7 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
   /// the clock goes on (with the server's offset) offline.
   MatchSnapshot? _match;
   String? _format;
-  bool _log = false;
+  _AnalysisPart _part = _AnalysisPart.observe;
   late final Timer _ticker;
   StreamSubscription<void>? _live;
   Timer? _liveDebounce;
@@ -115,29 +115,94 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
     ),
   };
 
-  /// The two views keep their state when the layout changes (a tablet
+  /// The views keep their state when the layout changes (a tablet
   /// turned), since they move between one panel and two.
   final _observeKey = GlobalKey(debugLabel: 'analysis-observe');
+  final _pictureKey = GlobalKey(debugLabel: 'analysis-picture');
   final _logKey = GlobalKey(debugLabel: 'analysis-log');
 
-  /// From this width Observera and Logg stand side by side (tablet in
-  /// landscape, desktop); below it one is shown at a time.
+  /// From this width Observera stands beside Matchbild or Logg (tablet in
+  /// landscape, desktop); below it one view is shown at a time.
   static const _wideFrom = 900.0;
+
+  ButtonSegment<_AnalysisPart> _segment(
+    _AnalysisPart part,
+    AppStrings strings, {
+    bool dot = false,
+  }) {
+    final (icon, label) = switch (part) {
+      _AnalysisPart.observe => (
+        Icons.touch_app_outlined,
+        strings.pick('Observera', 'Observe'),
+      ),
+      _AnalysisPart.picture => (
+        Icons.insights_outlined,
+        strings.pick('Matchbild', 'Match picture'),
+      ),
+      _AnalysisPart.log => (
+        Icons.list_alt_outlined,
+        strings.pick('Logg', 'Log'),
+      ),
+    };
+    return ButtonSegment(
+      value: part,
+      // A quiet dot, no notice: something new to verify.
+      icon: dot
+          ? Badge(
+              key: const Key('analysis-picture-dot'),
+              smallSize: 8,
+              child: Icon(icon),
+            )
+          : Icon(icon),
+      label: Text(label),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final analysis = _sync.analysis;
+    final toReview = detectPatterns(
+      analysis,
+    ).any((pattern) => pattern.open && pattern.needsReview);
     final observe = _AnalysisObserve(
       key: _observeKey,
       sync: _sync,
       match: () => _match,
       format: _format,
     );
+    final picture = _AnalysisPicture(
+      key: _pictureKey,
+      sync: _sync,
+      match: () => _match,
+    );
     final log = _AnalysisLog(key: _logKey, sync: _sync, match: () => _match);
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= _wideFrom;
+        // Wide, Observera always shows: the right panel is Matchbild or Logg.
+        final shown = wide && _part == _AnalysisPart.observe
+            ? _AnalysisPart.picture
+            : _part;
+        final parts = wide
+            ? const [_AnalysisPart.picture, _AnalysisPart.log]
+            : _AnalysisPart.values;
+        final switcher = SegmentedButton<_AnalysisPart>(
+          key: const Key('analysis-view'),
+          segments: [
+            for (final part in parts)
+              _segment(
+                part,
+                strings,
+                dot:
+                    part == _AnalysisPart.picture &&
+                    toReview &&
+                    shown != _AnalysisPart.picture,
+              ),
+          ],
+          selected: {shown},
+          onSelectionChanged: (value) => setState(() => _part = value.first),
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -145,24 +210,7 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
             if (!wide)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: SegmentedButton<bool>(
-                  key: const Key('analysis-view'),
-                  segments: [
-                    ButtonSegment(
-                      value: false,
-                      icon: const Icon(Icons.touch_app_outlined),
-                      label: Text(strings.pick('Observera', 'Observe')),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      icon: const Icon(Icons.list_alt_outlined),
-                      label: Text(strings.pick('Logg', 'Log')),
-                    ),
-                  ],
-                  selected: {_log},
-                  onSelectionChanged: (value) =>
-                      setState(() => _log = value.first),
-                ),
+                child: switcher,
               ),
             if (!analysis.canEdit && _sync.loaded)
               Padding(
@@ -184,10 +232,35 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
                       children: [
                         Expanded(flex: 3, child: observe),
                         const VerticalDivider(width: 1),
-                        Expanded(flex: 2, child: log),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  4,
+                                  12,
+                                  0,
+                                ),
+                                child: switcher,
+                              ),
+                              Expanded(
+                                child: IndexedStack(
+                                  index: shown == _AnalysisPart.log ? 1 : 0,
+                                  children: [picture, log],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     )
-                  : IndexedStack(index: _log ? 1 : 0, children: [observe, log]),
+                  : IndexedStack(
+                      index: shown.index,
+                      children: [observe, picture, log],
+                    ),
             ),
           ],
         );
@@ -195,6 +268,9 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
     );
   }
 }
+
+/// The views of Analys, in order.
+enum _AnalysisPart { observe, picture, log }
 
 /// 1–0 · 34' · 1:a halvlek · Synkat: what the leader needs at a glance,
 /// large and plain for reading outdoors.

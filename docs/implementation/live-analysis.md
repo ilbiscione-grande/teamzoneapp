@@ -4,8 +4,9 @@ Status: **steg 1a klart på test-DB** (2026-12-04, commit ddd733c):
 migration `20270521090000_match_live_analysis.sql`, test
 `supabase/tests/match_live_analysis.local.mjs`, `match.analysis` i
 `leader_permissions.dart`. Inte på live-DB. **Steg 1b klart** (2026-12-04,
-commit 5de01ad). **Steg 1c klart** (2026-12-04) och **steg 1d klart** (2026-12-05),
-inte committade: se 1b–1d i avsnitt 9. Underlag: kravspecifikationen
+commit 5de01ad). **Steg 1c och 1d klara** (commit 3b4c77c, testmiljön
+driftsatt 2026-12-05). **Steg 2a klart** (2026-12-05), inte committat: se
+avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -467,10 +468,55 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
   (rapportering på en, analys på en annan). Det kräver inloggning, som jag
   inte gör.
 
+  **Rättat efter test med två enheter (2026-12-05):**
+  - Händelsekartan i Rapportering uppdaterades inte på den andra enheten.
+    Orsak: analysvyn öppnade en egen kanal på samma topic `event:live`, och
+    servern stänger då den första. `watchEventLive` delar nu en ström per
+    match.
+  - Växeln Rapportering | Analys låg under telefonens statusrad. Den ligger
+    nu i `SafeArea`.
+  - Offline sa Rapportering att matchen kanske ändrats av en annan ledare.
+    Nu står det att händelsen inte är sparad och att man trycker Försök igen
+    när man har nät. Rapportering har ingen kö; det har bara Analys.
+
 ### Etapp 2 – Taktiskt beslutsstöd
 - **2a Mönstermotor** (ren Dart, lokal): upprepning, trösklar 1/2/3 från
   profilen, tidsfönster, kombinationer, bekräfta/avfärda/inaktuellt.
   *Accept: krav 10, 11.*
+
+  **Byggt 2026-12-05:**
+  - `analysis_patterns.dart` (ren Dart, fungerar offline):
+    `detectPatterns` räknar aktiva observationer per nyckel
+    (`repeat:<nyckel>`). Ett tillfälle är enstaka, två är möjligen
+    återkommande, tre är ett möjligt mönster att verifiera. Laget kan ändra
+    trösklarna i profilen (`pattern_thresholds`). Ångrade observationer
+    räknas inte. Varje fynd har antal, antal de senaste 15 minuterna,
+    minuterna, antal per period och en flagga för hög prioritet.
+  - Sju generella kombinationer, till exempel två i första presslinjen och
+    manorienterad press, eller hög backlinje och långsam överflyttning.
+    En kombination är bara så stark som sin minst sedda del.
+  - Ledarens bedömning sparas som `pattern_review` (bekräftat, avfärdat,
+    inaktuellt) med antalet vid bedömningen och de observationer den
+    bygger på (högst 20). Ett avfärdat mönster som händer igen kommer
+    tillbaka. Att ångra bedömningen öppnar mönstret igen.
+  - Analysvyn har tre flikar: Observera, Matchbild och Logg. Matchbild
+    visar motståndarens struktur, Att verifiera, Bekräftade mönster och
+    Möjligen återkommande. Avfärdade och inaktuella ligger hopfällda.
+    Ett mönster märks "Möjligt mönster – inte verifierat" tills en ledare
+    bekräftar det. När något behöver en blick får Matchbild en diskret
+    prick, ingen notis. På en bred skärm ligger Observera till vänster och
+    Matchbild eller Logg till höger.
+  - Tester: nio enhetstester för motorn, ett UI-test (tre tryck ger ett
+    mönster som bekräftas) och ett SQL-fall: analytikern X får spara en
+    bedömning med relaterade observationer, men inte med en okänd status
+    eller en observation som inte finns.
+
+  **Avvikelser från specen:**
+  - Inga procent, eftersom selektiv observation saknar nämnare. Visas
+    först när systematiska fönster finns.
+  - "Förändring efter justering" väntar på justeringarna i 2c.
+  - Trösklarna går att ändra i profilen men har inget eget reglage än.
+  - Lagets egna kombinationer kommer senare. Nu finns bara de generella.
 - **2b Responsbank**: generella responser (specens tabell + fler),
   lagets egna, klubbens (`club_analysis_responses`), kopiera-och-anpassa,
   regelmatchning, prioritering, tystnad för redan visade/hanterade.
