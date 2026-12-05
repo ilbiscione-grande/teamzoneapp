@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
 import 'package:teamzone_app/src/core/supabase/measured_rpc.dart';
 import 'package:teamzone_app/src/features/match/match_models.dart';
 
@@ -244,9 +245,11 @@ class SupabaseMatchServices implements MatchServices {
   );
   @override
   Future<MatchSnapshot?> getSnapshot(String eventId) async {
-    final value = await _client
-        .schema('api')
-        .rpc<Object?>('get_match_v2_snapshot', params: {'p_event_id': eventId});
+    final value = await rememberedRpc(
+      _client,
+      'get_match_v2_snapshot',
+      params: {'p_event_id': eventId},
+    );
     if (value == null) return null;
     if (value is! Map<String, dynamic>) {
       throw const FormatException('Invalid match snapshot.');

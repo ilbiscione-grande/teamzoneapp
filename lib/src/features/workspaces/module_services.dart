@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
 import 'package:teamzone_app/src/features/team_development/team_development_services.dart';
 
 /// One of the app's modules (or the Tacticsboard link) and the club's
@@ -87,9 +88,11 @@ class SupabaseModuleServices implements ModuleServices {
 
   @override
   Future<TeamModules> getTeamModules({required String teamId}) async {
-    final value = await _client
-        .schema('api')
-        .rpc<Object?>('get_team_modules', params: {'target_team_id': teamId});
+    final value = await rememberedRpc(
+      _client,
+      'get_team_modules',
+      params: {'target_team_id': teamId},
+    );
     if (value is! Map<String, dynamic>) {
       throw const FormatException('Invalid modules response.');
     }

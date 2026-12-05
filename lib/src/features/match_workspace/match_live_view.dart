@@ -35,7 +35,11 @@ class _MatchLiveView extends StatefulWidget {
 }
 
 class _MatchLiveViewState extends State<_MatchLiveView>
-    with _LiveCounterState, _LivePublicState, WidgetsBindingObserver {
+    with
+        _LiveCounterState,
+        _LivePublicState,
+        _LiveQueueState,
+        WidgetsBindingObserver {
   MatchSnapshot? _snapshot;
   MatchLineup? _lineup;
   final _roles = <String, String>{};
@@ -48,8 +52,10 @@ class _MatchLiveViewState extends State<_MatchLiveView>
 
   @override
   String get _eventId => widget.eventId;
+  /// The server's facts and the events still waiting to be sent.
   @override
-  List<Map<String, dynamic>> get _facts => _snapshot?.facts ?? const [];
+  List<Map<String, dynamic>> get _facts =>
+      _withPending(_snapshot?.facts ?? const []);
   String get _state => _snapshot?.state ?? 'planning';
 
   /// Events are recorded while the match is played and, after full time,
@@ -84,12 +90,14 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     unawaited(_loadEvent());
     unawaited(_loadCounters());
     unawaited(_refresh());
+    unawaited(_openQueue());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker.cancel();
+    _closeQueue();
     _liveDebounce?.cancel();
     unawaited(_live?.cancel());
     super.dispose();
@@ -97,7 +105,9 @@ class _MatchLiveViewState extends State<_MatchLiveView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_refresh());
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(_refresh());
+    if (_waiting > 0) unawaited(_sendQueued());
   }
 
   Future<void> _loadEvent() async {
@@ -149,7 +159,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
 
   /// Our players with an earlier yellow card standing, for a second one.
   Set<String> get _booked => {
-    for (final fact in activeFacts(_snapshot?.facts ?? const []))
+    for (final fact in activeFacts(_facts))
       if (fact['fact_type'] == 'card' &&
           fact['side'] != 'opponent' &&
           (fact['detail'] as Map?)?['color'] == 'yellow')
@@ -196,6 +206,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
   }
 
   /// Runs commands whose ids the caller fixed, so a retry resends them.
+  @override
   Future<bool> _run(Future<void> Function() action) async {
     if (_busy) return false;
     setState(() {
@@ -276,7 +287,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
       starter.personId,
   ];
 
-  List<String> get _onPitch => onPitch(_starters, _snapshot?.facts ?? const []);
+  List<String> get _onPitch => onPitch(_starters, _facts);
 
   String _name(String? id) {
     if (id == null) return 'Okänd';
@@ -385,8 +396,14 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     final key = _newUuid();
     if (side == 'opponent') {
       final minute = _minuteNow;
-      final ok = await _run(
-        () => widget.match.recordGoal(key, _eventId, side, minute),
+      final ok = await _record(
+        reportingEvent(
+          id: key,
+          type: 'goal',
+          minute: minute,
+          side: side,
+          now: DateTime.now(),
+        ),
       );
       if (ok && mounted) _undoSnack('Mål $_opponentName $minute′', key);
       return;
@@ -410,14 +427,14 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     );
     if (choice == null || !mounted) return;
     if (choice.ownGoal) {
-      final ok = await _run(
-        () => widget.match.recordEvent(
-          key,
-          _eventId,
+      final ok = await _record(
+        reportingEvent(
+          id: key,
           type: 'goal',
           minute: choice.minute,
           side: 'us',
           detail: const {'own_goal': true},
+          now: DateTime.now(),
         ),
       );
       if (ok && mounted) {
@@ -430,15 +447,15 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     }
     // A penalty goal is a scored penalty, which the score counts as a goal.
     if (choice.penalty) {
-      final ok = await _run(
-        () => widget.match.recordEvent(
-          key,
-          _eventId,
+      final ok = await _record(
+        reportingEvent(
+          id: key,
           type: 'penalty',
           minute: choice.minute,
           side: 'us',
           playerId: choice.scorerId,
           detail: const {'result': 'scored'},
+          now: DateTime.now(),
         ),
       );
       if (ok && mounted) {
@@ -455,31 +472,25 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     );
     if (!mounted) return;
     final place = placed?.$1;
-    await _run(
-      () => place == null
-          ? widget.match.recordGoal(
-              key,
-              _eventId,
-              'us',
-              choice.minute,
-              scorerId: choice.scorerId,
-              assistId: choice.assistId,
-            )
-          : widget.match.recordEvent(
-              key,
-              _eventId,
-              type: 'goal',
-              minute: choice.minute,
-              side: 'us',
-              playerId: choice.scorerId,
-              secondaryId: choice.assistId,
-              detail: {'location': locationDetail(place.$1, place.$2)},
-            ),
+    await _record(
+      reportingEvent(
+        id: key,
+        type: 'goal',
+        minute: choice.minute,
+        side: 'us',
+        playerId: choice.scorerId,
+        secondaryId: choice.assistId,
+        detail: {
+          if (place != null) 'location': locationDetail(place.$1, place.$2),
+        },
+        now: DateTime.now(),
+      ),
     );
   }
 
   /// Places (or moves) a goal on the pitch, keeping everything else.
   Future<void> _placeGoal(Map<String, dynamic> fact) async {
+    if (isPendingFact(fact)) return _openPending(fact);
     final placed = await showDialog<((double, double)?, bool)>(
       context: context,
       builder: (_) => _GoalLocationDialog(initial: factLocation(fact)),
@@ -512,7 +523,8 @@ class _MatchLiveViewState extends State<_MatchLiveView>
           content: Text(text),
           action: SnackBarAction(
             label: 'Ångra',
-            onPressed: () {
+            onPressed: () async {
+              if (await _takeBack(commandKey) || !mounted) return;
               final fact = _snapshot?.activeFacts
                   .where(
                     (fact) =>
@@ -559,19 +571,21 @@ class _MatchLiveViewState extends State<_MatchLiveView>
       await _run(() => widget.match.voidEvent(key, fact['id'] as String));
       return;
     }
-    final ok = await _run(
-      () => fact == null
-          ? widget.match.recordEvent(
-              key,
-              _eventId,
+    final ok = fact == null
+        ? await _record(
+            reportingEvent(
+              id: key,
               type: kind.type,
               minute: result.minute,
               side: result.side,
               playerId: result.playerId,
               secondaryId: result.secondaryId,
               detail: result.detail,
-            )
-          : widget.match.updateEvent(
+              now: DateTime.now(),
+            ),
+          )
+        : await _run(
+            () => widget.match.updateEvent(
               key,
               fact['id'] as String,
               minute: result.minute,
@@ -580,7 +594,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
               secondaryId: result.secondaryId,
               detail: result.detail,
             ),
-    );
+          );
     if (ok && mounted && fact == null) {
       _undoSnack('${kind.label} ${result.minute}′', key);
     }
@@ -589,7 +603,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
   /// The next planned substitution not yet made, offered when Byte opens.
   PlannedSubstitution? _nextPlanned(LiveEventKind kind) {
     if (kind.type != 'substitution') return null;
-    final done = donePlannedSubstitutions(_snapshot?.facts ?? const []);
+    final done = donePlannedSubstitutions(_facts);
     final pitch = _onPitch.toSet();
     return _lineup?.plan
         .where(
@@ -608,11 +622,19 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     );
     if (note == null || !mounted) return;
     final key = _newUuid();
-    await _run(() => widget.match.recordNote(key, _eventId, note.$1, note.$2));
+    await _record(
+      reportingNote(
+        id: key,
+        minute: note.$1,
+        text: note.$2,
+        now: DateTime.now(),
+      ),
+    );
   }
 
   Future<void> _openFact(Map<String, dynamic> fact) async {
     if (!_canManage) return;
+    if (isPendingFact(fact)) return _openPending(fact);
     final kind = liveEventKind(fact['fact_type'] as String?);
     if (kind != null) return _log(kind, fact: fact);
     if (fact['fact_type'] == 'goal') {
@@ -732,6 +754,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
           ],
         ),
       ),
+    ..._queueBanners(context),
     if (_error != null)
       Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -787,9 +810,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
   String? _tipId, _highlightId;
 
   Widget? _tooltipFor(String id) {
-    final fact = activeFacts(
-      _snapshot?.facts ?? const [],
-    ).where((f) => f['id'] == id).firstOrNull;
+    final fact = activeFacts(_facts).where((f) => f['id'] == id).firstOrNull;
     if (fact == null) return null;
     return _FactTooltip(
       fact: fact,
@@ -829,16 +850,16 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     );
     if (result == null || !mounted) return;
     final key = _newUuid();
-    final ok = await _run(
-      () => widget.match.recordEvent(
-        key,
-        _eventId,
+    final ok = await _record(
+      reportingEvent(
+        id: key,
         type: result.type,
         minute: result.minute,
         side: result.side,
         playerId: result.playerId,
         secondaryId: result.secondaryId,
         detail: result.detail,
+        now: DateTime.now(),
       ),
     );
     if (ok && mounted) {
@@ -886,7 +907,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
         controller: controller,
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: _LiveTimeline(
-          facts: _snapshot?.facts ?? const [],
+          facts: _facts,
           name: _name,
           opponentName: _opponentName,
           highlightId: _highlightId,
@@ -943,6 +964,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     final fact = _moving;
     setState(() => _moving = null);
     if (fact == null) return;
+    if (isPendingFact(fact)) return _openPending(fact);
     final key = _newUuid();
     await _run(
       () => widget.match.updateEvent(
@@ -964,7 +986,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
   /// Planläge: the score and clock, then the pitch over the rest of the
   /// screen, with substitutions, notes, counters and events below it.
   Widget _pitchLayout(MatchSnapshot? snapshot, bool manage) {
-    final facts = snapshot?.facts ?? const <Map<String, dynamic>>[];
+    final facts = _facts;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1052,7 +1074,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
   Widget build(BuildContext context) {
     if (!_loaded) return const Center(child: CircularProgressIndicator());
     final snapshot = _snapshot;
-    final facts = snapshot?.facts ?? const <Map<String, dynamic>>[];
+    final facts = _facts;
     final live = _state == 'live';
     final manage = _canManage;
     // On a tablet or desktop the shot map stands beside the event buttons.

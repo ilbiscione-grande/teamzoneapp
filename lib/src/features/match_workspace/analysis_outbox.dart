@@ -168,6 +168,21 @@ class Outbox {
     await _save();
   }
 
+  /// Takes back a command not yet sent. False when it is no longer
+  /// waiting, or is being sent right now (it may already have arrived).
+  Future<bool> remove(String id) async {
+    await load();
+    final list = _commands!;
+    if (_flushing != null && list.isNotEmpty && list.first.id == id) {
+      return false;
+    }
+    final before = list.length;
+    list.removeWhere((item) => item.id == id);
+    if (list.length == before) return false;
+    await _save();
+    return true;
+  }
+
   /// Sends the commands in order. Stops at the first without an answer, so
   /// a later command never overtakes an earlier one. One flush at a time:
   /// a second call while one runs waits for it.

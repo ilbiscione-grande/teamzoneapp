@@ -21,6 +21,8 @@ import 'package:teamzone_app/src/core/config/app_environment.dart';
 import 'package:teamzone_app/src/core/identity/identity_models.dart';
 import 'package:teamzone_app/src/core/identity/account_presence.dart';
 import 'package:teamzone_app/src/core/identity/identity_services.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
+import 'package:teamzone_app/src/core/offline/offline_strip.dart';
 import 'package:teamzone_app/src/core/identity/auth_entry_services.dart';
 import 'package:teamzone_app/src/core/identity/session_persistence.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
@@ -93,6 +95,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_adjustments.d
 import 'package:teamzone_app/src/features/match_workspace/analysis_bank.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_outbox.dart';
+import 'package:teamzone_app/src/features/match_workspace/reporting_queue.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_patterns.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_profile.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_response_bank.dart';
@@ -287,6 +290,7 @@ part '../features/match_workspace/match_live_sheet.dart';
 part '../features/match_workspace/match_location_pitch.dart';
 part '../features/match_workspace/match_live_counters.dart';
 part '../features/match_workspace/match_live_counter_state.dart';
+part '../features/match_workspace/match_live_queue.dart';
 part '../features/match_workspace/match_live_pitch_mode.dart';
 part '../features/match_workspace/match_analysis_view.dart';
 part '../features/match_workspace/match_analysis_parts.dart';
@@ -539,6 +543,7 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             locale: _language.locale ?? widget.locale,
             scrollBehavior: const _TeamZoneScrollBehavior(),
+            builder: (_, child) => OfflineStrip(child: child),
           )
         : MaterialApp(
             key: appKey,
@@ -551,6 +556,7 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             locale: _language.locale ?? widget.locale,
             scrollBehavior: const _TeamZoneScrollBehavior(),
+            builder: (_, child) => OfflineStrip(child: child),
             onGenerateRoute: (_) =>
                 MaterialPageRoute<void>(builder: (_) => root),
           );
@@ -586,6 +592,12 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
         await clearAnalysisDeviceData();
       } catch (error) {
         AppErrors.caught('teamzone_app._signOut.analysis', error);
+      }
+      try {
+        // So are the answers kept for starting offline.
+        await OfflineReads.instance?.clear();
+      } catch (error) {
+        AppErrors.caught('teamzone_app._signOut.offline', error);
       }
       await widget.services.identity.signOut();
     } finally {

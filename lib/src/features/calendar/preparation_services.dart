@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
 import 'package:teamzone_app/src/features/team_development/team_development_services.dart';
 import 'package:teamzone_app/src/features/calendar/followup_models.dart';
 import 'package:teamzone_app/src/features/calendar/preparation_models.dart';
@@ -201,7 +202,8 @@ class SupabaseEventPreparationServices
 
   Future<Object?> _rpc(String name, Map<String, Object?> params) async {
     try {
-      return await _client.schema('api').rpc<Object?>(name, params: params);
+      // Reads are kept on the device for offline use (see OfflineReads).
+      return await rememberedRpc(_client, name, params: params);
     } on PostgrestException catch (error) {
       // PT409 since 20270213090000; 40001 from a database not yet migrated.
       if (error.code == 'PT409' || error.code == '40001') {

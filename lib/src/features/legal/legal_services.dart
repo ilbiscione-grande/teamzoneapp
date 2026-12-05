@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
 import 'package:teamzone_app/src/features/legal/legal_models.dart';
 
 abstract interface class LegalServices {
@@ -47,7 +48,7 @@ class SupabaseLegalServices implements LegalServices {
 
   @override
   Future<LegalStatus> getStatus() async {
-    final value = await _client.schema('api').rpc<Object?>('get_legal_status');
+    final value = await rememberedRpc(_client, 'get_legal_status');
     if (value is! Map<String, dynamic>) {
       throw const FormatException('Invalid legal status.');
     }

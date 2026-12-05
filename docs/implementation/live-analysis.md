@@ -678,6 +678,53 @@ jfr `tacticsboard-ai.md`).
 Efter 1d och 2c: simulerad match (två enheter, 20 min speltid,
 nätverk av/på) där tiden per registrering mäts mot målet ≤ 2 s.
 
+**Första körningen (2026-12-05)** gick i stort som väntat: utkorgen i Analys
+klarade att appen sveptes bort offline. Den kom fram när nätet kom tillbaka,
+utan dubbletter. Två fel hittades:
+
+1. **Appen startade inte offline.** Villkorskontrollen, och efter den profil,
+   lag och match, hämtades bara från servern ("Villkor kunde inte
+   kontrolleras"). Planens "lokal cache av analys, profil och matchklocka"
+   var bara byggd för själva analysen.
+2. **Ett osparat skott i Rapportering försvann** när appen stängdes.
+   Rapportering hade ingen kö, bara Försök igen.
+
+Åtgärdat (efter körningen):
+- **Start offline** (`core/offline/offline_reads.dart`): läsningarna på vägen
+  in till en livematch (villkor, profil, lag och titlar, moduler, matchlistor,
+  matchplan, uppställning, knappar, uppföljning, händelseinfo, trupp och
+  matchläge) sparar sitt senaste svar på enheten, per användare. När servern
+  inte går att nå används det sparade. Varje svar från servern vinner, och
+  andra fel (t.ex. behörighet) går vidare som förut. Det görs i anropet,
+  inte i nätlagret, eftersom Supabase stoppar anropen redan innan nätet när
+  inloggningens nyckel gått ut offline (efter en timme). En remsa överst
+  säger "Offline – visar det som senast hämtades". Bara i appen, inte på
+  webben, där en sida inte startar offline. Högst 120 svar à 512 kB.
+  Utloggning tömmer allt. Nya villkor kräver fortfarande nät, eftersom det
+  sparade svaret är det senaste godkända.
+- **Kö i Rapportering** (`reporting_queue.dart`, `match_live_queue.dart`):
+  nya händelser (mål, självmål, straffmål, avslut, byten, kort, hörnor,
+  frisparkar, räddningar, skador, anteckningar) sparas först på enheten och
+  skickas sedan i ordning. Det sker direkt om det finns nät, annars var 15:e
+  sekund, när appen kommer tillbaka och med Skicka nu. Det bygger på samma
+  utkorg som Analys. Servern svarar ett upprepat kommando-id med sitt första
+  svar, så inget registreras två gånger. Väntande händelser syns i listan och
+  på planen, räknas med i vem som är på planen, och kan tas bort (Ångra, eller
+  tryck och Ta bort) men inte ändras innan de skickats. Säger servern nej
+  (t.ex. resultatet fastställt) visas varför. Går inget att spara på enheten
+  skickas händelsen direkt, som förut.
+- Tester: `test/offline_reads_test.dart` (5) och
+  `test/match_live_queue_test.dart` (5).
+
+**Avvikelser:**
+- **Klockan köas inte.** Start, paus, periodslut och slutsignal kräver
+  fortfarande nät, eftersom servern sätter tiderna. En upprepad slutsignal
+  vore dessutom fel i efterhand.
+- **Ställningen i huvudet följer servern.** Ett väntande mål syns i listan
+  men räknas in i ställningen först när det skickats.
+- Rättningar och borttag av skickade händelser köas inte. De visar
+  "Ingen anslutning … Försök igen" som förut.
+
 ---
 
 ## 10. Beslut (2026-12-04)

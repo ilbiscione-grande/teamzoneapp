@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
 import 'package:teamzone_app/src/core/config/app_environment.dart';
 import 'package:teamzone_app/src/core/identity/account_presence.dart';
 import 'package:teamzone_app/src/core/identity/identity_models.dart';
@@ -134,6 +135,13 @@ class SupabaseBootstrap {
         authFlowType: AuthFlowType.pkce,
       ).copyWith(localStorage: sessionStorage),
     );
+    // On a phone the app starts offline from the answers it kept; a web
+    // page does not start offline anyway.
+    if (!kIsWeb) {
+      OfflineReads.instance = OfflineReads(
+        userId: () => Supabase.instance.client.auth.currentUser?.id,
+      );
+    }
     final identity = SupabaseIdentityServices(
       Supabase.instance.client,
       sessionStorage: sessionStorage,
@@ -359,14 +367,14 @@ class SupabaseIdentityServices
   @override
   Future<TeamZoneProfile> getProfile() async {
     if (await signOutIfAccountGone()) throw const AccountRemovedException();
-    final value = await _client.schema('api').rpc<Object?>('get_profile');
+    final value = await rememberedRpc(_client, 'get_profile');
     final row = _singleRow(value);
     return TeamZoneProfile.fromJson(row);
   }
 
   @override
   Future<List<TeamZoneContext>> getContexts() async {
-    final value = await _client.schema('api').rpc<Object?>('get_my_contexts');
+    final value = await rememberedRpc(_client, 'get_my_contexts');
     if (value is! List) {
       throw const FormatException('Context response is not a list.');
     }
@@ -392,10 +400,10 @@ class SupabaseIdentityServices
       return contexts;
     }
     try {
-      final value = await _client
-          .schema('api')
-          .rpc<Object?>('get_my_team_titles')
-          .timeout(const Duration(seconds: 10));
+      final value = await rememberedRpc(
+        _client,
+        'get_my_team_titles',
+      ).timeout(const Duration(seconds: 12));
       if (value is! List) return contexts;
       final byTeam = {
         for (final row in value.whereType<Map<String, dynamic>>())

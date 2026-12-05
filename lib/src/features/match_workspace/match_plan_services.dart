@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
 import 'package:teamzone_app/src/features/team_development/team_development_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_lineup_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_live_models.dart';
@@ -208,8 +209,9 @@ class SupabaseMatchPlanServices
   Future<TeamPlanSuggestion?> teamPlanSuggestion(String eventId) =>
       loadTeamPlanSuggestion(_client, eventId);
 
+  // Reads are kept on the device for offline use (see OfflineReads).
   Future<Object?> _rpc(String name, Map<String, Object?> params) =>
-      _client.schema('api').rpc<Object?>(name, params: params);
+      rememberedRpc(_client, name, params: params);
 
   @override
   Future<MatchPlan?> getPlan(String eventId) async {

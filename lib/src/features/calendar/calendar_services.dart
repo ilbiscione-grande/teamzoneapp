@@ -4,6 +4,7 @@ import 'package:teamzone_app/src/shared/async/booking_command.dart';
 import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/core/offline/offline_reads.dart';
 import 'package:teamzone_app/src/features/calendar/calendar_models.dart';
 import 'package:teamzone_app/src/features/calendar/preparation_services.dart';
 import 'package:teamzone_app/src/features/calendar/referee_services.dart';
@@ -834,12 +835,11 @@ class SupabaseCalendarServices
 
   @override
   Future<EventDetails> getEventDetails(String eventId) async {
-    final value = await _client
-        .schema('api')
-        .rpc<Object?>(
-          'get_event_details',
-          params: {'target_event_id': eventId},
-        );
+    final value = await rememberedRpc(
+      _client,
+      'get_event_details',
+      params: {'target_event_id': eventId},
+    );
     if (value is! Map<String, dynamic>) {
       throw const FormatException('Event details response is invalid.');
     }
@@ -942,9 +942,11 @@ class SupabaseCalendarServices
 
   @override
   Future<SquadDetails> getEventSquad(String eventId) async {
-    final value = await _client
-        .schema('api')
-        .rpc<Object?>('get_event_squad', params: {'target_event_id': eventId});
+    final value = await rememberedRpc(
+      _client,
+      'get_event_squad',
+      params: {'target_event_id': eventId},
+    );
     if (value is! Map<String, dynamic>) {
       throw const FormatException('Invalid squad response.');
     }

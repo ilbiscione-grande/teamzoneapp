@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:teamzone_app/src/app/teamzone_app.dart';
 import 'package:teamzone_app/src/core/config/app_environment.dart';
 import 'package:teamzone_app/src/core/identity/identity_models.dart';
@@ -20,6 +21,8 @@ void main() {
       ..addFont(rootBundle.load('assets/fonts/Geist/Geist-Regular.ttf'));
     await font.load();
   });
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<_Match> openLive(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 1000);
