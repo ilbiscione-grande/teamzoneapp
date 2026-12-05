@@ -212,9 +212,11 @@ class _LagetSeSettingsPageState extends State<LagetSeSettingsPage> {
                   controller: _teamRef,
                   enabled: !_busy,
                   decoration: const InputDecoration(
-                    labelText: 'Lagets namn i laget.se-adressen (valfritt)',
+                    labelText: 'Lagets namn i laget.se-adressen',
                     helperText:
-                        'T.ex. EksjoFotbollJ18. Används inte för exporten ännu.',
+                        'Namnet efter admin.laget.se/ i lagets adress, t.ex. '
+                        'EksjoFotbollJ18. Krävs för "Skicka till laget.se".',
+                    helperMaxLines: 2,
                   ),
                 ),
                 const SizedBox(height: 12),
