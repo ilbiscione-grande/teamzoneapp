@@ -100,9 +100,16 @@ class _AnalysisTactics extends StatelessWidget {
               icon: const Icon(Icons.library_books_outlined),
               label: Text(strings.pick('Responsbank', 'Response bank')),
             ),
+            TextButton.icon(
+              key: const Key('analysis-play-idea-open'),
+              onPressed: () => _showPlayIdea(context, sync),
+              icon: const Icon(Icons.sports_outlined),
+              label: Text(strings.pick('Lagets spelidé', 'Play idea')),
+            ),
           ],
         ),
         ..._adjustmentSections(context, sync, match, finished: false),
+        ..._preparedSection(context, sync, match),
         _AnalysisSectionTitle(
           icon: Icons.lightbulb_outline,
           text: strings.pick('Förslag', 'Suggestions'),
@@ -191,6 +198,10 @@ class _ResponseCard extends StatelessWidget {
         ),
       if (text(r.evaluate) case final value?)
         (strings.pick('Utvärdera', 'Evaluate'), value),
+      // The team's principle it serves (its play idea, step 3d).
+      for (final principle in PlayIdea.fromProfile(profile.json).principles)
+        if (principle.id == r.principle)
+          (strings.pick('Spelprincip', 'Principle'), principle.text),
     ];
     return Card(
       key: Key('analysis-response-${r.key}'),

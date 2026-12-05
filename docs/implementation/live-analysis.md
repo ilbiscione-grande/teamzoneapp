@@ -10,7 +10,8 @@ driftsatt 2026-12-05). **Steg 2a klart** (commit 805848f). **Steg 2b klart**
 live-DB. 2a och 2b driftsatta i testmiljön 2026-12-05. **Steg 2c klart**
 (commit 970f078), ingen migration. **Steg 3a klart** (2026-12-05), ingen
 migration. **Steg 3b klart** (2026-12-05, commit 406acb0), ingen migration. **Steg 3c
-klart** (2026-12-05), ingen migration. Se avsnitt 9. Underlag: kravspecifikationen
+klart** (2026-12-05, commit dd8dc04), ingen migration. **Steg 3d klart**
+(2026-12-05), ingen migration; Eksjö-profilen på test-DB, inte live-DB. Se avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -742,6 +743,48 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
 - **3d Analysprofiler** (grundformation, skeden, kommandon, pressfällor,
   koppling till `TeamPrinciple`). Eksjö-profilen läggs upp som lagdata,
   inte som standard.
+
+  **Byggt 2026-12-05** (ingen migration; profilen är fri JSON i
+  `core.team_analysis_profiles.profile`, max 64 kB):
+  - `analysis_play_idea.dart` (ren Dart): lagets spelidé i profilen med
+    nycklarna `base_formation`, `formations` (vårt uppspel, etablerade
+    anfall, press, försvar: formation och "så spelar vi"), `principles`
+    (med `area` och `team_principle_id` mot Säsongsplanering),
+    `guiding_principle`, `commands` (ord och betydelse) och `prepared`
+    (pressfällor, anfallsmönster, taktiska alternativ med namn, kommando,
+    beskrivning, valfritt skede). Bara de nycklarna skrivs; favoriter,
+    egna observationer, responser och trösklar lämnas orörda.
+  - `analysis_play_idea_view.dart`: Taktik → **Lagets spelidé**. Den som
+    beslutar (`match.plan`, som backenden kräver för profilen) ändrar och
+    sparar; analytikern läser. **Hämta från Säsongsplanering** länkar
+    säsongens spelprinciper (`get_team_development`, via
+    `TeamPrincipleSource` på analystjänsten) utan dubbletter; en länkad
+    princip tar säsongens text.
+  - Under matchen: Taktik visar **Förberett** (pressfällor m.m.); ett tryck
+    öppnar en justering med kommandot och beskrivningen som instruktion.
+    I justeringen finns lagets kommandon som val med ett tryck (egen
+    terminologi). En responses fält för spelprincip (sedan 2b) väljs nu
+    bland lagets principer och visas under "Mer" på förslaget.
+  - **Eksjö-profilen** som lagdata: `supabase/seeds/eksjo_a_analysis_profile.sql`
+    (hittar IF Eksjö Fotboll / A på namn; lagets egna värden vinner vid ny
+    körning). Bara det specen anger: 1-4-3-3, etablerat anfall 3-2-5 med
+    sexan nedfallande och höga ytterbackar, de tre spelprinciperna, den
+    vägledande principen och de elva kommandona. Kommandonas betydelse och
+    pressfällor fyller laget i själv. Körd på test-DB 2026-12-05 (team
+    01e2685f…, revision 1), **inte** på live-DB.
+  - **Rättat**: ett litet inmatningsfönster släppte sina textfält medan det
+    stängdes (fel i debug-läge); fönstret äger nu sina fält.
+  - Tester: `test/match_live_analysis_play_idea_test.dart` (tre
+    enhetstester: läsa, spara utan att röra annat, länka säsongens
+    principer) och två UI-tester (huvudtränaren sätter spelidén och Taktik
+    använder den; analytikern läser).
+
+  **Avvikelser:**
+  - Spelidén är lagets egen i analysprofilen. Säsongsplaneringens
+    principer kopieras in med länk; de skrivs aldrig tillbaka dit.
+  - Positionsroller och offensiva/defensiva principer per skede finns som
+    fritext (formation + "så spelar vi", principer med område), inte som
+    egna strukturerade fält.
 
 ### Etapp 4 – Utökad analys
 Planmarkering (zoner, ytor, löpningar på `match_pitch`),

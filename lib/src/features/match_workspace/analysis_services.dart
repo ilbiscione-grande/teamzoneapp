@@ -74,6 +74,15 @@ abstract interface class MatchAnalysisServices {
   Future<void> archiveClubResponse(String id);
 }
 
+/// The team's principles in Säsongsplanering (step 3d): id, phase area and
+/// title of today's season. Optional, as the stand-ins need not offer it;
+/// empty where the team has none or the reader may not see them.
+abstract interface class TeamPrincipleSource {
+  Future<List<({String id, String area, String title})>> teamPrinciples(
+    String teamId,
+  );
+}
+
 /// Whether [error] is the server's answer (as opposed to no answer at
 /// all): a Postgres error code, other than the ones that mean the database
 /// or connection was busy or gone.
@@ -84,9 +93,33 @@ bool isServerAnswer(PostgrestException error) {
   return !transient.any(code.startsWith);
 }
 
-class SupabaseMatchAnalysisServices implements MatchAnalysisServices {
+class SupabaseMatchAnalysisServices
+    implements MatchAnalysisServices, TeamPrincipleSource {
   SupabaseMatchAnalysisServices(this._client);
   final SupabaseClient _client;
+
+  @override
+  Future<List<({String id, String area, String title})>> teamPrinciples(
+    String teamId,
+  ) async {
+    final value = await _client
+        .schema('api')
+        .rpc<Object?>(
+          'get_team_development',
+          params: {'target_team_id': teamId, 'target_plan_id': null},
+        );
+    final plan = value is Map ? value['plan'] : null;
+    return [
+      if (plan is Map)
+        for (final row in (plan['principles'] as List? ?? const []))
+          if (row is Map && row['id'] is String)
+            (
+              id: row['id'] as String,
+              area: '${row['area'] ?? ''}',
+              title: '${row['title'] ?? ''}',
+            ),
+    ];
+  }
 
   Future<Object?> _rpc(String name, Map<String, Object?> params) async {
     try {

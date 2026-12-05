@@ -441,7 +441,13 @@ void main() {
     // The copy is used in its place; the original is not changed.
     expect(find.byKey(const Key('analysis-response-$general')), findsNothing);
     expect(find.text('Vår rotation'), findsOneWidget);
-    expect(find.textContaining('Lagets'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(Key('analysis-response-${saved['key']}')),
+        matching: find.textContaining('Lagets'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a club admin adds a response to the club bank', (tester) async {
@@ -723,6 +729,141 @@ void main() {
     );
   });
 
+  testWidgets('the head coach sets the play idea; Taktik uses it', (
+    tester,
+  ) async {
+    final server = _SeasonServer()
+      ..canDecide = true
+      ..profile = {
+        'favorites': [press],
+      };
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await showPart(tester, 'Taktik');
+    await tester.tap(find.byKey(const Key('analysis-play-idea-open')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('play-idea-base')), '1-4-3-3');
+    await tester.enterText(
+      find.byKey(const Key('play-idea-formation-our_attack')),
+      '3-2-5',
+    );
+    // A command.
+    await tester.tap(find.byKey(const Key('play-idea-command-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('play-idea-ask-0')), 'Sex hög');
+    await tester.enterText(
+      find.byKey(const Key('play-idea-ask-1')),
+      'Sexan kliver upp',
+    );
+    await tester.tap(find.byKey(const Key('play-idea-ask-ok')));
+    await tester.pumpAndSettle();
+    // A press trap.
+    final trap = find.byKey(const Key('play-idea-prepared-add-press_trap'));
+    await tester.scrollUntilVisible(
+      trap,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('play-idea')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(trap);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('play-idea-ask-0')),
+      'Kantfällan',
+    );
+    await tester.enterText(
+      find.byKey(const Key('play-idea-ask-1')),
+      'Fälla kant',
+    );
+    await tester.enterText(
+      find.byKey(const Key('play-idea-ask-2')),
+      'Styr ut mot kanten och kliv',
+    );
+    await tester.tap(find.byKey(const Key('play-idea-ask-ok')));
+    await tester.pumpAndSettle();
+    // Principles from Säsongsplanering, linked.
+    final season = find.byKey(const Key('play-idea-season'));
+    await tester.scrollUntilVisible(
+      season,
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('play-idea')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(season);
+    await tester.pumpAndSettle();
+    expect(find.text('Kontrollera tempot'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('play-idea-save')));
+    await tester.pumpAndSettle();
+    final profile = server.profile;
+    expect(profile['favorites'], [press]);
+    expect(profile['base_formation'], '1-4-3-3');
+    expect(profile['formations'], {
+      'our_attack': {'formation': '3-2-5'},
+    });
+    expect(
+      (profile['commands'] as List).single,
+      containsPair('text', 'Sex hög'),
+    );
+    expect(
+      (profile['principles'] as List).single,
+      containsPair('team_principle_id', 'tp1'),
+    );
+    expect(find.byKey(const Key('play-idea')), findsNothing);
+
+    // Taktik: the press trap, a tap from an instruction with the command.
+    final prepared = (profile['prepared'] as List).single as Map;
+    await tester.tap(find.byKey(Key('analysis-prepared-${prepared['id']}')));
+    await tester.pumpAndSettle();
+    final instruction = find.byKey(
+      const Key('analysis-adjustment-instruction'),
+    );
+    expect(
+      tester.widget<TextField>(instruction).controller!.text,
+      'Fälla kant: Styr ut mot kanten och kliv',
+    );
+    final command = (profile['commands'] as List).single as Map;
+    await tester.tap(
+      find.byKey(Key('analysis-adjustment-command-${command['id']}')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(instruction).controller!.text,
+      'Fälla kant: Styr ut mot kanten och kliv · Sex hög',
+    );
+  });
+
+  testWidgets('an analyst reads the play idea', (tester) async {
+    final server = FakeAnalysisServer()
+      ..profile = {
+        'base_formation': '1-4-3-3',
+        'commands': [
+          {'id': 'c1', 'text': 'Sex hög'},
+        ],
+      };
+    await openLive(tester, server);
+    await openAnalysis(tester);
+    await showPart(tester, 'Taktik');
+    await tester.tap(find.byKey(const Key('analysis-play-idea-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sex hög'), findsOneWidget);
+    expect(find.byKey(const Key('play-idea-save')), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byKey(const Key('play-idea-base'))).enabled,
+      isFalse,
+    );
+    expect(find.byKey(const Key('play-idea-season')), findsNothing);
+  });
+
   testWidgets('an analyst reads the summary; the head coach saves it', (
     tester,
   ) async {
@@ -893,4 +1034,12 @@ class _Identity implements IdentityServices {
   }) async {}
   @override
   Future<void> signOut() async {}
+}
+
+/// Analysis services that can read Säsongsplanering's principles.
+class _SeasonServer extends FakeAnalysisServer implements TeamPrincipleSource {
+  @override
+  Future<List<({String id, String area, String title})>> teamPrinciples(
+    String teamId,
+  ) async => const [(id: 'tp1', area: 'build_up', title: 'Kontrollera tempot')];
 }

@@ -187,6 +187,27 @@ class _AdjustmentSheetState extends State<_AdjustmentSheet> {
               ),
               onChanged: (_) => setState(() {}),
             ),
+            // The team's own commands (its play idea), a tap each.
+            if (PlayIdea.fromProfile(widget.sync.analysis.profile).commands
+                case final commands when commands.isNotEmpty)
+              Wrap(
+                spacing: 6,
+                runSpacing: 0,
+                children: [
+                  for (final command in commands)
+                    ActionChip(
+                      key: Key('analysis-adjustment-command-${command.id}'),
+                      tooltip: command.meaning.isEmpty ? null : command.meaning,
+                      label: Text(command.text),
+                      onPressed: () => setState(() {
+                        final now = _instruction.text.trim();
+                        _instruction.text = now.isEmpty
+                            ? command.text
+                            : '$now · ${command.text}';
+                      }),
+                    ),
+                ],
+              ),
             const SizedBox(height: 8),
             TextField(
               controller: _positions,

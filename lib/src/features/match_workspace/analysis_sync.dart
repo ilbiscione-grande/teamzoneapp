@@ -175,6 +175,20 @@ class AnalysisSync extends ChangeNotifier {
     }
   }
 
+  /// The team's principles in Säsongsplanering, to link the profile's to;
+  /// empty when they cannot be read (no season, no right, no connection).
+  Future<List<({String id, String area, String title})>>
+  teamPrinciples() async {
+    final services = _services;
+    final teamId = _server?.teamId;
+    if (services is! TeamPrincipleSource || teamId == null) return const [];
+    try {
+      return await (services as TeamPrincipleSource).teamPrinciples(teamId);
+    } catch (error) {
+      return const [];
+    }
+  }
+
   /// Saves one of the club's responses (club admins, online only), then
   /// reads the analysis again so the bank shows it. A conflict reads it
   /// again and throws [AnalysisConflict].

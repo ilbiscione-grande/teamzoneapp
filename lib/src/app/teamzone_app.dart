@@ -106,6 +106,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_summary.dart'
 import 'package:teamzone_app/src/features/match_workspace/analysis_review.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_review_pdf.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_windows.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_play_idea.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/tactics_board_thumbnail.dart';
 import 'package:teamzone_app/src/features/training/training_services.dart';
@@ -312,6 +313,7 @@ part '../features/match_workspace/analysis_adjustment_cards.dart';
 part '../features/match_workspace/analysis_summary_view.dart';
 part '../features/match_workspace/analysis_review_view.dart';
 part '../features/match_workspace/analysis_window_view.dart';
+part '../features/match_workspace/analysis_play_idea_view.dart';
 part '../features/publication/team_live_reporting_tile.dart';
 part '../features/roster/club_permissions_surface.dart';
 part '../features/match_workspace/match_workspace_page.dart';

@@ -191,6 +191,7 @@ class _ResponseEditorState extends State<_ResponseEditor> {
   var _combination = ResponseCombination.all;
   var _minCount = 2;
   int? _window;
+  late String? _principle = widget.base?.principle;
   late String _target;
   var _saving = false;
 
@@ -268,6 +269,8 @@ class _ResponseEditorState extends State<_ResponseEditor> {
       'phase': _triggers.first.split('.').first,
       'insight': _insight,
       'source_key': ?sourceKey,
+      // A team's principle means nothing in the club's bank.
+      'principle': ?(_target == ResponseSource.team ? _principle : null),
     };
   }
 
@@ -571,6 +574,38 @@ class _ResponseEditorState extends State<_ResponseEditor> {
             'evaluate',
             strings.pick('Hur effekten utvärderas', 'How to evaluate it'),
           ),
+          // The team's principle it serves, from its play idea (step 3d).
+          if (PlayIdea.fromProfile(_analysis.profile).principles
+              case final principles when principles.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DropdownButtonFormField<String?>(
+                key: const Key('analysis-response-principle'),
+                initialValue: principles.any((item) => item.id == _principle)
+                    ? _principle
+                    : null,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: strings.pick(
+                    'Lagets spelprincip',
+                    "The team's principle",
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: null,
+                    child: Text(strings.pick('Ingen', 'None')),
+                  ),
+                  for (final item in principles)
+                    DropdownMenuItem(
+                      value: item.id,
+                      child: Text(item.text, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _principle = value),
+              ),
+            ),
           if (_editing)
             Align(
               alignment: Alignment.centerLeft,
