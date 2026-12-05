@@ -1,12 +1,14 @@
-// Tacticsboard sold per person: what the person's access is and what the
-// page says about it (api.get_my_tacticsboard_access). The lock itself is
-// in the database; this only explains it.
+// Tacticsboard sold per person, or per team through the club (PRD-06,
+// 2026-12-05): what the person's access is and what the page says about it
+// (api.get_my_tacticsboard_access). The lock itself is in the database;
+// this only explains it.
 
 import { swedishLanguage, type Language } from "../i18n/translate.ts";
 
 export type TacticsAccess = {
   access_mode: "write" | "denied";
-  source: "subscription" | "grace" | "trial" | "none";
+  /** "team": a leader in a team the club gave a team seat. */
+  source: "subscription" | "grace" | "trial" | "team" | "none";
   trial_available: boolean;
   trial_ends_at: string | null;
   subscription_state: "active" | "grace" | "ended" | "unknown" | null;
@@ -14,6 +16,8 @@ export type TacticsAccess = {
   current_period_ends_at: string | null;
   cancel_at_period_end: boolean;
   grace_ends_at: string | null;
+  /** The teams that give access through the club; older servers leave it out. */
+  team_seats?: { team_id: string; team_name: string; club_name: string }[];
 };
 
 export type Interval = "month" | "year";
@@ -46,8 +50,18 @@ const longDate = (value: string, intl: string, now: number) => {
   return new Date(at).toLocaleDateString(intl, { day: "numeric", month: "long", ...year, timeZone: "Europe/Stockholm" });
 };
 
+/** "F2014 (IF Klubben)", the teams that give access through the club. */
+export function seatTeams(access: TacticsAccess): string {
+  return (access.team_seats ?? []).map(seat => `${seat.team_name} (${seat.club_name})`).join(", ");
+}
+
+/** Access through a team seat: no trial to count down and nothing to pay. */
+const throughTeam = (access: TacticsAccess) =>
+  (access.team_seats ?? []).length > 0 && (access.source === "team" || access.source === "trial");
+
 /** The line above Tacticsboard while it is open; empty when nothing needs saying. */
 export function accessNote(access: TacticsAccess, now = Date.now(), { t, intl }: Language = swedishLanguage): string {
+  if (throughTeam(access)) return "";
   if (access.source === "trial") {
     const days = daysLeft(access.trial_ends_at, now);
     return days <= 1 ? t("Sista dagen av provperioden.") : t("{days} dagar kvar av provperioden.", { days });
@@ -79,6 +93,12 @@ export function subscriptionSummary(access: TacticsAccess, now = Date.now(), lan
   tryIt: boolean;
 } {
   const { t, intl } = language;
+  if (throughTeam(access)) {
+    return {
+      lines: [t("Du har Tacticsboard genom klubben, som ledare i {teams}.", { teams: seatTeams(access) })],
+      subscribe: false, manage: null, tryIt: false,
+    };
+  }
   const interval = t(access.billing_interval === "year" ? "Årsabonnemang" : "Månadsabonnemang");
   const price = t(access.billing_interval === "year" ? prices.year.label : prices.month.label);
   if (access.source === "subscription") {
@@ -87,7 +107,10 @@ export function subscriptionSummary(access: TacticsAccess, now = Date.now(), lan
       lines: [`${interval}, ${price}.`,
         access.cancel_at_period_end
           ? t("Uppsagt. Gäller till och med {date}.", { date: end ?? "" })
-          : end ? t("Nästa betalning {date}.", { date: end }) : ""].filter(Boolean),
+          : end ? t("Nästa betalning {date}.", { date: end }) : "",
+        (access.team_seats ?? []).length > 0 && !access.cancel_at_period_end
+          ? t("Klubben ger dig också Tacticsboard som ledare i {teams}. Du kan säga upp ditt eget abonnemang; dina egna tavlor går att ändra så länge du är ledare i laget.", { teams: seatTeams(access) })
+          : ""].filter(Boolean),
       subscribe: false, manage: "manage", tryIt: false,
     };
   }
@@ -108,6 +131,17 @@ export function subscriptionSummary(access: TacticsAccess, now = Date.now(), lan
     lines: [t(ended ? "Prenumerationen har upphört. Dina projekt finns kvar." : "Provperioden är slut. Dina projekt finns kvar.")],
     subscribe: true, manage: ended ? "manage" : null, tryIt: false,
   };
+}
+
+/**
+ * Whether to warn that the person may have signed in with another address
+ * than in the TeamZone app: the account belongs to no club in TeamZone, and
+ * Tacticsboard does not come from a subscription or a team seat. Unknown
+ * connections (still loading) say nothing.
+ */
+export function mayBeWrongAccount(access: TacticsAccess, connections: readonly unknown[] | null): boolean {
+  if (connections === null || connections.length > 0) return false;
+  return access.source === "trial" || access.source === "none";
 }
 
 /** Whether an RPC failed because the account is locked. */

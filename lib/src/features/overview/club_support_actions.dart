@@ -4,6 +4,13 @@ import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/localization/board_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
 
+// The other club admin page from decision package 14, exported here so the
+// Klubb page (a part of teamzone_app.dart) sees it.
+export 'package:teamzone_app/src/features/tacticsboard_seats/club_tacticsboard_seats_page.dart';
+export 'package:teamzone_app/src/features/tacticsboard_seats/tacticsboard_seats.dart'
+    show ClubTacticsboardSeatServices;
+export 'package:teamzone_app/src/core/localization/tacticsboard_seat_strings.dart';
+
 /// Supportens åtgärder (decision package 14, ROL-10): what TeamZone's
 /// support has done in the club, with the reason. Club admins also get a
 /// notification for each. Not who in support did it.

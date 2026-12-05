@@ -5,6 +5,8 @@ import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/support/support_clubs_tab.dart'
     show supportDate;
 import 'package:teamzone_app/src/features/support/support_tacticsboard_services.dart';
+import 'package:teamzone_app/src/features/support/support_tacticsboard_seats.dart';
+import 'package:teamzone_app/src/features/tacticsboard_seats/tacticsboard_seats.dart';
 import 'package:teamzone_app/src/features/support/support_usage_detail.dart'
     show UsageBars;
 import 'package:teamzone_app/src/features/support/support_usage_tab.dart'
@@ -56,6 +58,12 @@ class _SupportTacticsboardTabState extends State<SupportTacticsboardTab> {
       key: const ValueKey('support-tacticsboard'),
       padding: const EdgeInsets.all(16),
       children: [
+        if (widget.services is SupportTacticsboardSeatServices) ...[
+          SupportSeatClubsSection(
+            services: widget.services as SupportTacticsboardSeatServices,
+          ),
+          const SizedBox(height: 12),
+        ],
         Wrap(
           spacing: 8,
           runSpacing: 8,

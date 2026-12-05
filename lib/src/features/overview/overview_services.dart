@@ -2,6 +2,7 @@ import 'package:teamzone_app/src/shared/async/booking_command.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:teamzone_app/src/features/overview/overview_models.dart';
 import 'package:teamzone_app/src/features/overview/club_support_actions.dart';
+import 'package:teamzone_app/src/features/tacticsboard_seats/tacticsboard_seats.dart';
 import 'package:teamzone_app/src/features/messaging/messaging_models.dart';
 import 'package:teamzone_app/src/core/supabase/measured_rpc.dart';
 import '../assistant_coach/assistant_task_feedback.dart';
@@ -147,7 +148,8 @@ class SupabaseOverviewServices
         AssistantTaskStateServices,
         AssistantTaskFeedbackServices,
         AssistantTaskSupportServices,
-        ClubSupportActionServices {
+        ClubSupportActionServices,
+        ClubTacticsboardSeatServices {
   SupabaseOverviewServices(this._client);
   final SupabaseClient _client;
   MainSurfacesProjection? _cached;
@@ -490,6 +492,16 @@ class SupabaseOverviewServices
   @override
   Future<List<ClubSupportAction>> listClubSupportActions(String clubId) =>
       fetchClubSupportActions(_client, clubId);
+
+  @override
+  Future<TacticsboardSeats> getClubTacticsboardSeats(String clubId) =>
+      fetchClubTacticsboardSeats(_client, clubId);
+
+  @override
+  Future<TacticsboardSeats> setTeamTacticsboardSeat({
+    required String teamId,
+    required bool hasSeat,
+  }) => sendTeamTacticsboardSeat(_client, teamId: teamId, hasSeat: hasSeat);
 
   @override
   Future<ClubHome> loadClubHome(String contextId) async {

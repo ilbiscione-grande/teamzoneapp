@@ -26,7 +26,8 @@ export function useTacticsboardAccess({ startTrial = true }: { startTrial?: bool
     setError("");
     const read = await client.schema("api").rpc("get_my_tacticsboard_access");
     let next = read.data as TacticsAccess | null;
-    if (startTrial && !read.error && next?.trial_available) {
+    // A leader with a team seat already has access: the trial is kept for later.
+    if (startTrial && !read.error && next?.trial_available && next.access_mode !== "write") {
       const started = await client.schema("api").rpc("start_tacticsboard_trial");
       next = started.error ? next : (started.data as TacticsAccess);
       // The trial really started: Meta's StartTrial, checked again by the server.

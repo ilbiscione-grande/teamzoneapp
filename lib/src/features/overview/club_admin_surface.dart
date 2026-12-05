@@ -131,6 +131,25 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
     );
   }
 
+  /// Tacticsboard för lagen (decision package 14, PRD-06), for club admins.
+  void _openTacticsboardSeats() {
+    final services = widget.overview;
+    final club = _clubContextFor(widget.contextValue, widget.contexts);
+    if (services is! ClubTacticsboardSeatServices ||
+        club == null ||
+        !club.can('club.admin')) {
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ClubTacticsboardSeatsPage(
+          clubId: club.clubId,
+          services: services as ClubTacticsboardSeatServices,
+        ),
+      ),
+    );
+  }
+
   @override
   void didUpdateWidget(covariant _ClubAdminSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -473,6 +492,17 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                           'Vad TeamZones support har gjort i klubben, och varför.',
                         ),
                         onTap: _openSupportActions,
+                      ),
+                    if (admin &&
+                        widget.overview is ClubTacticsboardSeatServices)
+                      _ClubAdminTile(
+                        key: const ValueKey('club-admin-tacticsboard-seats'),
+                        icon: Icons.draw_outlined,
+                        title: TacticsboardSeatStrings.of(context).title,
+                        subtitle: TacticsboardSeatStrings.of(
+                          context,
+                        ).tileSubtitle,
+                        onTap: _openTacticsboardSeats,
                       ),
                     if (contextValue.can('club.referees.manage'))
                       _ClubAdminTile(

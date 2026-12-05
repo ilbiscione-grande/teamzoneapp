@@ -4,6 +4,8 @@ import 'package:teamzone_app/src/core/localization/support_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/support/support_club_actions.dart';
 import 'package:teamzone_app/src/features/support/support_club_services.dart';
+import 'package:teamzone_app/src/features/support/support_tacticsboard_seats.dart';
+import 'package:teamzone_app/src/features/tacticsboard_seats/tacticsboard_seats.dart';
 
 /// Klubbar on the support admin page: every club, those needing support
 /// first (no club admin with an account, board changes waiting). Opening a
@@ -451,6 +453,11 @@ class _SupportClubDetailSheetState extends State<SupportClubDetailSheet> {
                   ),
                 ),
             ],
+            if (widget.services is SupportTacticsboardSeatServices)
+              SupportClubSeatsSection(
+                clubId: club.clubId,
+                services: widget.services as SupportTacticsboardSeatServices,
+              ),
             heading(strings.teamsHeading),
             if (club.teams.isEmpty) Text(strings.none),
             for (final team in club.teams)

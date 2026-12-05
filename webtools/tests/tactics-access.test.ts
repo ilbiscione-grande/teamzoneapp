@@ -7,6 +7,7 @@ import {
   isLockedError,
   launchOfferOpen,
   lockedText,
+  mayBeWrongAccount,
   subscriptionSummary,
   type TacticsAccess,
 } from "../lib/tactics/access.ts";
@@ -85,4 +86,33 @@ test("errors", () => {
   assert.equal(isLockedError(undefined), false);
   assert.match(billingErrorText("already_subscribed"), /redan/);
   assert.match(billingErrorText("billing_unavailable"), /just nu/);
+});
+
+test("a team seat through the club: no trial countdown, nothing to pay, and a subscriber may cancel", () => {
+  const seats = [{ team_id: "t", team_name: "F2014", club_name: "IF Klubben" }];
+  const team = { ...base, source: "team" as const, trial_available: true, trial_ends_at: null, team_seats: seats };
+  assert.equal(accessNote(team, now), "");
+  assert.deepEqual(subscriptionSummary(team, now), {
+    lines: ["Du har Tacticsboard genom klubben, som ledare i F2014 (IF Klubben)."],
+    subscribe: false, manage: null, tryIt: false,
+  });
+  // A trial running when the team got its seat: the seat is what counts.
+  assert.equal(accessNote({ ...base, team_seats: seats }, now), "");
+  const paying = { ...base, source: "subscription" as const, subscription_state: "active" as const,
+    billing_interval: "year" as const, current_period_ends_at: "2027-11-03T12:00:00Z", team_seats: seats };
+  const summary = subscriptionSummary(paying, now);
+  assert.equal(summary.manage, "manage");
+  assert.match(summary.lines.at(-1) ?? "", /^Klubben ger dig också Tacticsboard som ledare i F2014 \(IF Klubben\)\. Du kan säga upp/);
+  // Already cancelled: nothing more to suggest.
+  assert.equal(subscriptionSummary({ ...paying, cancel_at_period_end: true }, now).lines.length, 2);
+});
+
+test("a wrong address is suspected only for an account in no club, without a subscription or seat", () => {
+  const none = { ...base, access_mode: "denied" as const, source: "none" as const };
+  assert.equal(mayBeWrongAccount(none, []), true);
+  assert.equal(mayBeWrongAccount(base, []), true);
+  assert.equal(mayBeWrongAccount(none, null), false);
+  assert.equal(mayBeWrongAccount(none, [{ club_id: "c" }]), false);
+  assert.equal(mayBeWrongAccount({ ...base, source: "subscription" as const }, []), false);
+  assert.equal(mayBeWrongAccount({ ...base, source: "team" as const }, []), false);
 });

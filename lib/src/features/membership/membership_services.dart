@@ -11,6 +11,7 @@ import 'package:teamzone_app/src/features/support/support_club_actions.dart';
 import 'package:teamzone_app/src/features/support/support_club_services.dart';
 import 'package:teamzone_app/src/features/support/support_log_services.dart';
 import 'package:teamzone_app/src/features/support/support_tacticsboard_services.dart';
+import 'package:teamzone_app/src/features/tacticsboard_seats/tacticsboard_seats.dart';
 import 'package:teamzone_app/src/features/support/support_usage_services.dart';
 
 abstract interface class MembershipServices {
@@ -355,6 +356,7 @@ class SupabaseMembershipServices
         SupportClubActionServices,
         SupportUsageDetailServices,
         SupportTacticsboardServices,
+        SupportTacticsboardSeatServices,
         SupportLogServices {
   const SupabaseMembershipServices(this._client);
 
@@ -385,6 +387,26 @@ class SupabaseMembershipServices
   @override
   Future<TacticsboardUsage> getTacticsboardUsage({int periodDays = 30}) =>
       fetchTacticsboardUsage(_client, periodDays);
+
+  @override
+  Future<TacticsboardSeats> getClubTacticsboardSeats(String clubId) =>
+      fetchClubTacticsboardSeats(_client, clubId);
+
+  @override
+  Future<TacticsboardSeats> setClubTacticsboardSeats({
+    required String clubId,
+    required int seats,
+    required String reason,
+  }) => sendSupportTacticsboardSeats(
+    _client,
+    clubId: clubId,
+    seats: seats,
+    reason: reason,
+  );
+
+  @override
+  Future<List<TacticsboardSeatClub>> listTacticsboardSeatClubs() =>
+      fetchTacticsboardSeatClubs(_client);
 
   @override
   Future<SupportLogPage> listSupportActions({

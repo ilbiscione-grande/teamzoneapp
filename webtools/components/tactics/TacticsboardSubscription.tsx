@@ -11,6 +11,7 @@ import { useLanguage } from "../language";
 import { SubscribeButtons } from "./RequireTacticsboard.tsx";
 import { useBilling, useTacticsboardAccess } from "./use-tacticsboard-access.ts";
 import { WithdrawPurchase } from "./WithdrawPurchase.tsx";
+import { WrongAccountNote } from "./WrongAccountNote.tsx";
 
 export function TacticsboardSubscription() {
   const { access, error, reload } = useTacticsboardAccess({ startTrial: false });
@@ -43,6 +44,7 @@ export function TacticsboardSubscription() {
       )}
       {result === "avbruten" && <p className="wt-note" role="status">{t("Betalningen avbröts. Inget har dragits.")}</p>}
       {summary.lines.map(line => <p key={line}>{line}</p>)}
+      <WrongAccountNote access={access} />
       {summary.tryIt && <Link className="wt-button" href="/tacticsboard">{t("Prova gratis")}</Link>}
       {summary.manage && (
         <>

@@ -9,6 +9,7 @@ import { accessNote, launchOfferOpen, lockedText, prices } from "../../lib/tacti
 import { useLanguage } from "../language";
 import { useBilling, useTacticsboardAccess } from "./use-tacticsboard-access.ts";
 import { tacticsboardTermsUrl } from "../../lib/support.ts";
+import { WrongAccountNote } from "./WrongAccountNote.tsx";
 
 export function SubscribeButtons() {
   const { busy, error, subscribe } = useBilling();
@@ -67,6 +68,7 @@ export function RequireTacticsboard(
     return frame(
       <section className="wt-panel" aria-labelledby="tb-locked-title">
         <h2 id="tb-locked-title">{t(title)}</h2>
+        <WrongAccountNote access={access} />
         <p>{t(text)}</p>
         <SubscribeButtons />
       </section>,
@@ -75,6 +77,7 @@ export function RequireTacticsboard(
   const line = note ? accessNote(access, undefined, language) : "";
   return (
     <>
+      {note && <WrongAccountNote access={access} closable />}
       {line && <AccessNote note={line} trial={access.source === "trial"} grace={access.source === "grace"} />}
       {children}
     </>
