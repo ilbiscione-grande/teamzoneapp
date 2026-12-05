@@ -248,11 +248,21 @@ class _MatchAnalysisViewState extends State<_MatchAnalysisView> {
       opponentName: _opponentName,
       highlightId: _highlightId,
     );
+    // Shown only to those who may read the tactical analysis (step 3b).
+    final tactical = _TacticalReview(
+      key: ValueKey('analysis-review-$_eventId'),
+      eventId: _eventId,
+      calendar: widget.calendar,
+      snapshot: snapshot,
+      sides: widget.sides,
+      opponentName: _opponentName,
+    );
     const gap = SizedBox(height: 12);
     return RefreshIndicator(
       onRefresh: _load,
       child: LayoutBuilder(
         builder: (context, box) => ListView(
+          key: const Key('match-analysis-list'),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
           children: box.maxWidth >= 900
               ? [
@@ -273,6 +283,8 @@ class _MatchAnalysisViewState extends State<_MatchAnalysisView> {
                     ],
                   ),
                   gap,
+                  tactical,
+                  gap,
                   events,
                 ]
               : [
@@ -285,6 +297,8 @@ class _MatchAnalysisViewState extends State<_MatchAnalysisView> {
                   kpis,
                   gap,
                   report,
+                  gap,
+                  tactical,
                   gap,
                   events,
                 ],

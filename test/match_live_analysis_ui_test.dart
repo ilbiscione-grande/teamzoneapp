@@ -318,7 +318,10 @@ void main() {
     final server = FakeAnalysisServer()..denied = true;
     await openLive(tester, server);
     expect(find.byKey(const Key('match-live-part')), findsNothing);
-    expect(server.calls, ['get']);
+    // Efteranalys (where a played match opens) asked too, for Taktisk
+    // analys; nothing but reads.
+    expect(server.calls.toSet(), {'get'});
+    expect(find.byKey(const Key('analysis-review')), findsNothing);
     expect(find.byKey(const Key('analysis-header')), findsNothing);
   });
 
@@ -336,6 +339,12 @@ void main() {
       identical(services.watchEventLive('a'), services.watchEventLive('b')),
       isFalse,
     );
+    // The same for the analysis topic: Live and Efteranalys share it.
+    final analysis = SupabaseMatchAnalysisServices(
+      SupabaseClient('http://localhost:54321', 'test-key'),
+    );
+    expect(identical(analysis.watch('a'), analysis.watch('a')), isTrue);
+    expect(identical(analysis.watch('a'), analysis.watch('b')), isFalse);
   });
 
   test('the profile keeps favourites and own observations apart', () {

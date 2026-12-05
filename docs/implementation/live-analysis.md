@@ -9,7 +9,7 @@ driftsatt 2026-12-05). **Steg 2a klart** (commit 805848f). **Steg 2b klart**
 (commit 75a577e): migration `20270524090000` körd på test-DB, inte på
 live-DB. 2a och 2b driftsatta i testmiljön 2026-12-05. **Steg 2c klart**
 (commit 970f078), ingen migration. **Steg 3a klart** (2026-12-05), ingen
-migration. Se avsnitt 9. Underlag: kravspecifikationen
+migration. **Steg 3b klart** (2026-12-05), ingen migration. Se avsnitt 9. Underlag: kravspecifikationen
 "TeamZone – Live Match Analysis" och en genomgång av den faktiska
 kodbasen. Beslut som behöver fattas står sist (avsnitt 10).
 
@@ -661,6 +661,42 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
     är fast enligt specen.
 - **3b Efteranalys**: sektion i Efteranalys, halvleksjämförelse,
   strukturtidslinje, slutsatser, A4-utskrift/PDF.
+
+  **Byggt 2026-12-05** (ingen migration; `summary` fanns från 1a):
+  - `analysis_review.dart` (ren Dart): `comparePeriods` räknar aktiva
+    observationer och justeringar per period (förlängning får egna
+    kolumner), per skede och de vanligaste observationerna, med skillnaden
+    mellan sista och första perioden. Observationer utan period räknas
+    för sig. `structureTimeline` visar motståndarens strukturer per skede i
+    matchordning, även de som ersattes. `periodSummaries` hämtar budskapen
+    från halvtid/efter period (3a).
+  - Slutsatser: tre fält (Det här fungerade / Det här utvecklar vi / Till
+    träningen), max 500 tecken var, sparas som `summary` med nyckeln
+    `summary:match`, en per match; en ny sparning ändrar den befintliga.
+    Förslag med ett tryck kommer ur justeringar med utvärdering, budskapen
+    under matchen, hot, återkommande beteenden och möjligheter. Att spara
+    kräver `match.plan` (backenden); analytikern läser.
+  - `analysis_review_view.dart`: kortet **Taktisk analys** i Efteranalys,
+    efter matchrapporten. Visas bara när servern låter läsaren se analysen
+    (samma `AnalysisSync` som Live, med cache och kö); spelare ser det
+    aldrig.
+  - `analysis_review_pdf.dart`: hela sektionen som A4 stående (PDF:ens
+    inbyggda typsnitt, som övriga exporter), sparas via `saveExportFile`
+    som `taktisk-efteranalys-<datum>.pdf`.
+  - **Rättat i förbigående**: `watch` i `SupabaseMatchAnalysisServices`
+    delas nu per match, så att Analys och Taktisk analys aldrig ansluter
+    två gånger till `match:analysis:<event>` (samma fel som `event:live`).
+  - Tester: `test/match_live_analysis_review_test.dart` (sex enhetstester:
+    perioder, förlängning och borttaget, strukturtidslinje, föreslagna
+    slutsatser, en per match, sektioner och PDF; tre UI-tester:
+    huvudtränaren sparar och ändrar, PDF sparas, analytikern läser och
+    utan rätt syns inget).
+
+  **Avvikelser:**
+  - Halvleksjämförelsen räknar registreringar, inte matchfakta (skott,
+    mål). Matchfakta finns redan i Efteranalys statistik ovanför.
+  - Utskrift sker via PDF-filen (skrivs ut från telefonens eller datorns
+    PDF-visare); ingen egen utskriftsdialog.
 - **3c Systematiska fönster och före/efter**. *Accept: krav 15.*
 - **3d Analysprofiler** (grundformation, skeden, kommandon, pressfällor,
   koppling till `TeamPrinciple`). Eksjö-profilen läggs upp som lagdata,

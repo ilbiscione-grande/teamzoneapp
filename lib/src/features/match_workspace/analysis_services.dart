@@ -100,8 +100,16 @@ class SupabaseMatchAnalysisServices implements MatchAnalysisServices {
     }
   }
 
+  /// One stream per match, however many views listen (Analys in Live,
+  /// Taktisk analys in Efteranalys): two joins to one topic from one client
+  /// make the server close the first (as found with event:live 2026-12-05).
+  final _watches = <String, Stream<void>>{};
+
   @override
-  Stream<void> watch(String eventId) {
+  Stream<void> watch(String eventId) =>
+      _watches.putIfAbsent(eventId, () => _watch(eventId));
+
+  Stream<void> _watch(String eventId) {
     RealtimeChannel? channel;
     late final StreamController<void> controller;
     controller = StreamController<void>.broadcast(

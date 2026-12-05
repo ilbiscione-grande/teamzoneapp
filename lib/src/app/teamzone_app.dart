@@ -88,6 +88,7 @@ import 'package:teamzone_app/src/features/team_development/player_talk_page.dart
 import 'package:teamzone_app/src/features/team_development/player_talks_view.dart';
 import 'package:teamzone_app/src/features/team_development/player_development_services.dart';
 import 'package:teamzone_app/src/core/share/system_share.dart';
+import 'package:teamzone_app/src/core/share/export_file.dart';
 import 'package:teamzone_app/src/features/roster/player_attributes_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/lineup_suggestion_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_plan_services.dart';
@@ -102,6 +103,8 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_response_bank
 import 'package:teamzone_app/src/features/match_workspace/analysis_responses.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_summary.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_review.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_review_pdf.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/tactics_board_thumbnail.dart';
 import 'package:teamzone_app/src/features/training/training_services.dart';
@@ -306,6 +309,7 @@ part '../features/match_workspace/analysis_response_editor.dart';
 part '../features/match_workspace/analysis_adjustment_sheet.dart';
 part '../features/match_workspace/analysis_adjustment_cards.dart';
 part '../features/match_workspace/analysis_summary_view.dart';
+part '../features/match_workspace/analysis_review_view.dart';
 part '../features/publication/team_live_reporting_tile.dart';
 part '../features/roster/club_permissions_surface.dart';
 part '../features/match_workspace/match_workspace_page.dart';
