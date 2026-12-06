@@ -9,8 +9,8 @@
 /// * Otherwise: first choice.
 /// * At most the package's `max_solutions`, the strongest first: standing,
 ///   then priority with a bonus per support that holds.
-/// * A keep response (`kind: keep`) is only offered once an instruction has
-///   been evaluated (§6); a solution already decided on is not offered
+/// * A keep response (`kind: keep`) is only offered once an instruction in
+///   force was evaluated as working (§6); a solution already decided on is not offered
 ///   again while in force.
 library;
 
@@ -77,7 +77,9 @@ List<SolutionSuggestion> suggestSolutions(
   EngineState state,
 ) {
   bool holds(Condition condition) => conditionHolds(condition, content, state);
-  final evaluated = state.decisions.any((d) => d.status == 'evaluated');
+  final evaluated = state.decisions.any(
+    (d) => decisionsInForce.contains(d.status) && d.evaluation == 'working',
+  );
   final inForce = {
     for (final decision in state.decisions)
       if (decisionsInForce.contains(decision.status)) decision.response,

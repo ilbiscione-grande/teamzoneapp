@@ -152,13 +152,34 @@ void main() {
     expect(found.first.standing, SolutionStanding.firstChoice);
   });
 
-  test('keep only once an instruction has been evaluated', () {
+  test('keep only once an instruction in force works', () {
+    expect(
+      ids(
+        suggest(
+          {},
+          decisions: const [
+            EngineDecision(
+              'resp.close_inside',
+              'evaluated',
+              evaluation: 'not_working',
+            ),
+          ],
+        ),
+      ),
+      isNot(contains('resp.keep')),
+    );
     expect(ids(suggest({})), isNot(contains('resp.keep')));
     expect(
       ids(
         suggest(
           {},
-          decisions: const [EngineDecision('resp.close_inside', 'evaluated')],
+          decisions: const [
+            EngineDecision(
+              'resp.close_inside',
+              'evaluated',
+              evaluation: 'working',
+            ),
+          ],
         ),
       ),
       contains('resp.keep'),

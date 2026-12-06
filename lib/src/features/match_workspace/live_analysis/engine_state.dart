@@ -35,8 +35,12 @@ class EngineFlag {
 }
 
 class EngineDecision {
-  const EngineDecision(this.response, this.status);
+  const EngineDecision(this.response, this.status, {this.evaluation});
   final String response, status;
+
+  /// The latest evaluation's result (working, partly, not_working,
+  /// too_early), if evaluated.
+  final String? evaluation;
 }
 
 /// Leading, level or trailing, from the score.

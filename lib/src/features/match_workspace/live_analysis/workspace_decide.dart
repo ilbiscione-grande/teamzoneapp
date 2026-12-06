@@ -1,6 +1,7 @@
 /// Deciding in the workspace (Live Analysis 2.0, step 2b): choose, adapt
 /// or save a solution; the coach's own instruction; the instructions in
-/// force as a strip at the top, each one tap from its next step.
+/// force as a strip at the top, each one tap from its next step and its
+/// evaluation (2c).
 library;
 
 import 'dart:async';
@@ -11,6 +12,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_evaluate.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
@@ -326,14 +328,22 @@ class ActiveInstructions extends StatelessWidget {
               padding: const EdgeInsets.only(right: 6),
               child: ActionChip(
                 key: Key('live2-decision-${item.id}'),
-                avatar: Icon(
-                  item.status == 'active'
-                      ? Icons.play_arrow
-                      : item.status == 'suggested'
-                      ? Icons.bookmark_border
-                      : Icons.check,
-                  size: 18,
-                ),
+                // A quiet reminder: on the pitch a while, not evaluated.
+                avatar: controller.needsEvaluation(item)
+                    ? Icon(
+                        Icons.rate_review_outlined,
+                        key: Key('live2-remind-${item.id}'),
+                        size: 18,
+                        color: Theme.of(context).colorScheme.tertiary,
+                      )
+                    : Icon(
+                        item.status == 'active'
+                            ? Icons.play_arrow
+                            : item.status == 'suggested'
+                            ? Icons.bookmark_border
+                            : Icons.check,
+                        size: 18,
+                      ),
                 label: Text(
                   '${decisionCommand(item, swedish: swedish)} · '
                   '${statusText(item.status, swedish: swedish)}',
@@ -424,6 +434,12 @@ Future<void> _showDecisionSheet(
               onPressed: () => act(() => controller.advance(item)),
               child: Text(_stepText[next]!.of(swedish: swedish)),
             ),
+          DecisionEvaluation(
+            controller: controller,
+            item: item,
+            sheetContext: sheetContext,
+            outer: context,
+          ),
           if (decide && item.status != 'suggested')
             TextButton(
               key: const Key('live2-close'),

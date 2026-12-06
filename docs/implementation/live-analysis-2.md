@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e, 2a och 2b klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e och 2a–2c klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -499,7 +499,7 @@ när ni säger till.
   **Avvikelser:**
   - En *behåll*-respons erbjuds först när en instruktion har utvärderats
     (§6); exempelpaketets `resp.keep` har inga krav och skulle annars
-    alltid visas. Att utvärderingen var positiv avgörs med fas 3.
+    alltid visas. Sedan 2c: när det senast utvärderades som *Fungerar*.
   - Erfarenhet väger inte in i ordningen än (fas 3c).
   - Välj/Kommunicerad/Aktivera/Spara till senare kom med 2b; i 2a var korten
     bara förslag.
@@ -539,11 +539,47 @@ när ni säger till.
   - Paketformatet har inget fält för vilka responser som motverkar
     varandra; motstridighet avgörs därför på samma område. Ett eget fält
     kan läggas till i paketet senare.
-  - Utvärdera/justera (`evaluated`, `adjusted`) kommer med fas 3a; fram
-    till dess slutar kedjan på *aktiv*.
+  - Utvärdera/justera (`evaluated`, `adjusted`) kom med 2c; i 2b
+    slutade kedjan på *aktiv*.
+
+- 2c. Utvärdering och justering av beslut (tabellen i §2 kallar det 2c;
+  ordningen hade lagt det i 3a, som nu bara har erfarenhetsdelen kvar).
+
+  **Byggt 2026-12-06:**
+  - En utvärdering är en post `kind = evaluation` (befintlig kind och
+    status: `working`, `partly`, `not_working`, `too_early`) med
+    `related_ids` = beslutet. `detail.type` = `quick` eller `deep`.
+  - **Snabb** (ett tryck i beslutets ark): Fungerar / Delvis / Fungerar
+    inte / För tidigt. Allt utom *För tidigt* gör beslutet *utvärderat*.
+  - **Fördjupad** (ark): effekt (vad det gav) skild från genomförande
+    (`execution`: bra/delvis/dåligt), antal situationer (0, 1–2, 3–5,
+    6+), paketets `evaluate`-effekter (+/−/neutrala), kommentar (högst
+    500 tecken) och fortsatt beslut (`decision`: behåll/justera/avsluta,
+    samma värden som gamla flödet). Justera tar en ny instruktion,
+    Avsluta stänger beslutet.
+  - **Justera** (även direkt i arket): ny instruktion, status *justerad*,
+    `adapted`; den gamla texten finns i auditloggen.
+  - **Påminnelse**: ett diskret ikon-byte på chippet i Aktiva när en
+    instruktion på planen (aktiv, utvärderad, justerad) gått 5
+    matchminuter sedan den började gälla (`active_from`, sätts vid
+    Aktivera och Justera) eller senast utvärderades. Utan matchklocka
+    ingen påminnelse.
+  - *Som nu* (`kind: keep`) föreslås när ett beslut i kraft senast
+    utvärderades som *Fungerar* (motorns `EngineDecision.evaluation`).
+  - Utvärdera kräver analysrätt; det som ändrar beslutet (utvärderat,
+    justerat, avslutat) kräver planrätt, som på servern. Ingen migration.
+  - Kod: `workspace_evaluations.dart` (del av kontrollern),
+    `workspace_evaluate.dart` (ark), `LiveRecords.evaluation`.
+  - Test: `live_analysis_evaluations_test.dart` (7).
+
+  **Avvikelser:**
+  - Påminnelsen räknar matchtid, inte klocktid: det är matchens förlopp
+    som avgör om en instruktion hunnit prövas.
+  - *Delvis* räknas inte som positiv för *Som nu*.
 
 **Fas 3 – Utvärdering och erfarenhet**
-- 3a. Snabb- och fördjupad utvärdering, effekt skild från genomförande.
+- 3a. (Utvärderingen byggdes i 2c.) Kvar: koppla den till
+  erfarenhetsbanken (3b).
 - 3b. Migration B: `tactical_experiences` + RPC:er + RLS-tester.
 - 3c. Likhet, rangordning, "tidigare liknande situationer" på kortet,
   sök-/filtervy.

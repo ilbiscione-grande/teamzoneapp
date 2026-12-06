@@ -19,6 +19,7 @@ abstract final class LiveKind {
   static const flag = 'flag';
   static const decision = 'decision';
   static const setPiece = 'set_piece';
+  static const evaluation = 'evaluation';
 }
 
 /// A set piece's type, with its name.
@@ -86,6 +87,7 @@ EngineState engineStateFrom(
   EngineContext context = const EngineContext(),
 }) {
   final answers = <String, EngineAnswer>{};
+  final evaluations = evaluationsByDecision(analysis);
   var order = 0;
   for (final item in answerItems(analysis)) {
     order++;
@@ -107,7 +109,11 @@ EngineState engineStateFrom(
     ],
     decisions: [
       for (final item in decisionItems(analysis))
-        EngineDecision('${item.detail['response']}', item.status ?? ''),
+        EngineDecision(
+          '${item.detail['response']}',
+          item.status ?? '',
+          evaluation: evaluations[item.id]?.last.status,
+        ),
     ],
     context: context,
   );
@@ -118,6 +124,34 @@ List<AnalysisItem> decisionItems(MatchAnalysis analysis) => [
   for (final item in analysis.items.values)
     if (item.isActive && item.kind == LiveKind.decision) item,
 ]..sort(_byMade);
+
+/// Decision id → its active evaluations, oldest first (step 2c).
+Map<String, List<AnalysisItem>> evaluationsByDecision(MatchAnalysis analysis) {
+  final found = <String, List<AnalysisItem>>{};
+  final items = [
+    for (final item in analysis.items.values)
+      if (item.isActive && item.kind == LiveKind.evaluation) item,
+  ]..sort(_byMade);
+  for (final item in items) {
+    for (final id in item.relatedIds) {
+      found.putIfAbsent(id, () => []).add(item);
+    }
+  }
+  return found;
+}
+
+/// The results a quick evaluation gives, in the order shown (the existing
+/// `evaluation` statuses).
+const evaluationResults = ['working', 'partly', 'not_working', 'too_early'];
+
+/// What follows an evaluation (as the old flow's `detail.decision`).
+const evaluationNext = ['keep', 'change', 'stop'];
+
+/// How it was carried out – apart from what it gave.
+const evaluationExecution = ['good', 'partly', 'poor'];
+
+/// How many situations it was tested in.
+const evaluationSituations = ['0', '1-2', '3-5', '6+'];
 
 /// Builds the device's new registrations at [time].
 class LiveRecords {
@@ -251,6 +285,43 @@ class LiveRecords {
     relatedIds: replaces,
     status: status,
   );
+
+  /// An evaluation of [decision]: [result] (what it gave) and, when deep,
+  /// how it was carried out, in how many situations, the package's effects
+  /// seen, a note, and what follows ([next]).
+  AnalysisItem evaluation(
+    AnalysisItem decision,
+    String result, {
+    required AnalysisTime time,
+    bool deep = false,
+    String? execution,
+    String? situations,
+    List<String> effects = const [],
+    String? note,
+    String? next,
+  }) {
+    final text = note?.trim() ?? '';
+    return _item(
+      kind: LiveKind.evaluation,
+      time: time,
+      definitionKey: decision.definitionKey,
+      snapshot: decision.definitionSnapshot,
+      detail: {
+        'type': deep ? 'deep' : 'quick',
+        'execution': ?execution,
+        'situations': ?situations,
+        if (effects.isNotEmpty) 'effects': effects,
+        if (text.isNotEmpty)
+          'note': text.length > maxInstructionLength
+              ? text.substring(0, maxInstructionLength)
+              : text,
+        'decision': ?next,
+        'content': content.versionKey,
+      },
+      relatedIds: [decision.id],
+      status: result,
+    );
+  }
 }
 
 /// The response id of the coach's own instruction.

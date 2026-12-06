@@ -101,7 +101,17 @@ extension LiveDecisions on LiveWorkspaceController {
   Future<void> advance(AnalysisItem item) async {
     final next = nextStep(item);
     if (next == null || !canDecide) return;
-    await sync.update(item, {'status': next});
+    // When it began to apply: the evaluation reminder counts from there.
+    final time = _clock();
+    await sync.update(item, {
+      'status': next,
+      if (next == 'active')
+        'detail': {
+          ...item.detail,
+          'active_from': ?time.elapsedSeconds,
+          'active_minute': ?time.displayMinute,
+        },
+    });
   }
 
   /// Done with: it stays in the history as closed, and can be suggested
