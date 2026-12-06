@@ -13,6 +13,7 @@ import 'package:teamzone_app/src/features/match/match_models.dart';
 import 'package:teamzone_app/src/features/match/match_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_profile.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_services.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_plan_services.dart';
 import 'package:teamzone_app/src/features/team_development/team_development_services.dart';
 import 'package:teamzone_app/src/features/workspaces/module_services.dart';
@@ -26,7 +27,11 @@ void main() {
       ..addFont(rootBundle.load('assets/fonts/Geist/Geist-Regular.ttf'));
     await font.load();
   });
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // These are the old Analys; Live Analysis 2.0 has its own tests.
+    LiveAnalysis2.enabled = false;
+  });
 
   /// Opens the played match in Live, as a leader would.
   Future<void> openLive(
@@ -83,6 +88,38 @@ void main() {
       await tester.pumpAndSettle();
     }
   }
+
+  testWidgets('Live Analysis 2.0 is Analys where it is on (step 1e)', (
+    tester,
+  ) async {
+    LiveAnalysis2.enabled = true;
+    addTearDown(() => LiveAnalysis2.enabled = false);
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('match-live-part')),
+        matching: find.text('Analys'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // The new workspace, not the old guide or Observera.
+    expect(find.byKey(const Key('live2-question')), findsOneWidget);
+    expect(find.byKey(const Key('analysis-guide')), findsNothing);
+    expect(find.byKey(const Key('analysis-view')), findsNothing);
+    await tester.tap(find.byKey(const Key('live2-answer-4-3-3')));
+    await tester.pumpAndSettle();
+    expect(server.items.values.single['kind'], 'answer');
+    // Rapportering is where it was.
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('match-live-part')),
+        matching: find.text('Rapportering'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   testWidgets('the guided start: one question, one tap, then the picture', (
     tester,

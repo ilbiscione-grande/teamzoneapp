@@ -2,7 +2,7 @@
 /// match picture as answers to tap and change, and Problem, Möjlighet,
 /// Övrigt, Fast situation and Ångra always in reach. Phone: one column;
 /// tablet and desktop: the question beside the picture. Shown in place of
-/// the old Analys when [liveAnalysis2Enabled].
+/// the old Analys when [LiveAnalysis2.enabled].
 library;
 
 import 'dart:async';

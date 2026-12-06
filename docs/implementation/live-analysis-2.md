@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1d klara** (2026-12-06; 1c:s migration bara på test-DB, 1d bakom byggflagga). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -452,6 +452,26 @@ när ni säger till.
   - Paketversioner 0.2.0 (uppspelsform 3+2 m.fl., presslinje 1+2) och
     0.3.0 skiljer svar gjorda med olika innehåll åt.
 - 1e. Byt Analys till den nya arbetsytan; gamla UI ej nåbar. Två-enhetstest.
+
+  **Byggt 2026-12-06:**
+  - `LiveAnalysis2.enabled` (i `workspace_content.dart`) är på i alla
+    byggen utom `TEAMZONE_ENV=production`; där finns den gamla Analys
+    kvar tills den nya godkänts för produktion. `LIVE_ANALYSIS_2` kan
+    fortfarande slå på eller av i vilket bygge som helst. I testbygget nås
+    den gamla Live-analysen inte längre (Efteranalysens äldre analys läses
+    som förut).
+  - Test: `test/live_analysis_two_devices_test.dart` (3): två enheter på
+    samma match – svar, ändring och Ångra (bara egna steg) når den andra;
+    Problem markerat på den ena bockas av på den andra; offline registreras
+    direkt och delas när nätet är tillbaka. I `match_live_analysis_ui_test`
+    öppnar Live → Analys den nya arbetsytan; de gamla testerna kör med den
+    gamla (avstängd i `setUp`).
+
+  **Avvikelser:**
+  - Ett test-värde i stället för en ren konstant: de gamla UI-testerna ska
+    gå tills koden tas bort i 4d.
+  - Produktion byts inte i 1e (planen sa "byt Analys"): det kräver ert
+    godkännande, och live-DB saknar 1c:s migration.
 
 **Fas 2 – Taktiskt beslutsstöd**
 - 2a. Responsdefinitioner i paketet, matchning, förutsättningar, max tre,

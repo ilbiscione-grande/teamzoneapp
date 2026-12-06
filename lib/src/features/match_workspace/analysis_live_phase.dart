@@ -163,7 +163,7 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
                     enabled: _analysis,
                     // Live Analysis 2.0 (step 1d) replaces the old Analys
                     // only in builds that ask for it.
-                    child: liveAnalysis2Enabled
+                    child: LiveAnalysis2.enabled
                         ? LiveAnalysisWorkspace(
                             sync: sync,
                             loadMatch: () =>

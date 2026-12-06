@@ -17,10 +17,17 @@ import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
 
-/// The new workspace replaces Analys in Live only in builds that ask for
-/// it (`--dart-define=LIVE_ANALYSIS_2=true`) until phase 1 is verified
-/// (docs/implementation/live-analysis-2.md §10).
-const liveAnalysis2Enabled = bool.fromEnvironment('LIVE_ANALYSIS_2');
+/// The new workspace is Analys in Live (step 1e) in every build but
+/// production, which keeps the old one until the new is approved for it
+/// (docs/implementation/live-analysis-2.md §10). `LIVE_ANALYSIS_2` can
+/// still turn it on or off in any build. Tests of the old Analys turn it
+/// off (it goes with the old code in step 4d).
+abstract final class LiveAnalysis2 {
+  static bool enabled = const bool.fromEnvironment(
+    'LIVE_ANALYSIS_2',
+    defaultValue: String.fromEnvironment('TEAMZONE_ENV') != 'production',
+  );
+}
 
 /// The package shipped with the app.
 const bundledContentAsset = 'assets/live_analysis/teamzone_example.json';
