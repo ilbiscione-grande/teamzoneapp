@@ -8,7 +8,8 @@
 /// * A check not answered yet: to look into.
 /// * Otherwise: first choice.
 /// * At most the package's `max_solutions`, the strongest first: standing,
-///   then priority with a bonus per support that holds.
+///   then priority with a bonus per support that holds and, from step 3c,
+///   at most a few points from earlier similar situations (experience).
 /// * A keep response (`kind: keep`) is only offered once an instruction in
 ///   force was evaluated as working (§6); a solution already decided on is not offered
 ///   again while in force.
@@ -74,8 +75,9 @@ class SolutionSuggestion {
 /// The solutions to suggest now, the strongest first.
 List<SolutionSuggestion> suggestSolutions(
   AnalysisContent content,
-  EngineState state,
-) {
+  EngineState state, {
+  Map<String, int> experience = const {},
+}) {
   bool holds(Condition condition) => conditionHolds(condition, content, state);
   final evaluated = state.decisions.any(
     (d) => decisionsInForce.contains(d.status) && d.evaluation == 'working',
@@ -117,7 +119,8 @@ List<SolutionSuggestion> suggestSolutions(
         standing,
         response.priority +
             supportsHeld * supportBonus -
-            unknown * uncheckedPenalty,
+            unknown * uncheckedPenalty +
+            (experience[response.id] ?? 0),
         checks,
         supportsHeld,
       ),

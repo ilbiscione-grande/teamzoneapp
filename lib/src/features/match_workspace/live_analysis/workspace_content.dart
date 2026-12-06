@@ -96,6 +96,14 @@ Future<AnalysisContent> loadLiveAnalysisContent(
     final content = row is Map ? _valid(row['content']) : null;
     if (content != null) return content;
   }
+  return loadBundledLiveAnalysisContent(bundle: bundle);
+}
+
+/// The package that comes with the app (names and labels where no match
+/// is at hand, e.g. the experience view).
+Future<AnalysisContent> loadBundledLiveAnalysisContent({
+  AssetBundle? bundle,
+}) async {
   final bundled = await (bundle ?? rootBundle).loadString(bundledContentAsset);
   return _valid(jsonDecode(bundled))!;
 }

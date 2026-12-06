@@ -12,6 +12,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_experience.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
@@ -39,9 +40,31 @@ class LiveSolutions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final solutions = controller.solutions;
-    if (solutions.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
+    if (solutions.isEmpty) {
+      // Nothing more to ask here and still nothing fits: say so, rather
+      // than leave the coach waiting for a suggestion.
+      if (controller.current != null || controller.answers.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Text(
+          swedish
+              ? 'Ingen lösning i innehållspaketet passar svaren än. Ändra '
+                    'ett svar, markera Problem/Möjlighet eller skriv en egen '
+                    'instruktion.'
+              : 'No solution in the content package fits the answers yet. '
+                    'Change an answer, mark a Problem/Opportunity or write '
+                    'your own instruction.',
+          key: const Key('live2-no-solutions'),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
@@ -109,6 +132,7 @@ class _SolutionCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(color: color),
                     ),
+                    ExperienceLine(summary: controller.summaries[response.id]),
                   ],
                 ),
               ),
@@ -221,6 +245,7 @@ Future<void> showLiveSolutionSheet(
               for (final prerequisite in response.prerequisites)
                 bullet(prerequisite),
             ]),
+          ExperienceSection(summary: controller.summaries[response.id]),
           if (response.risks.isNotEmpty)
             section(swedish ? 'Risker' : 'Risks', [
               for (final risk in response.risks) bullet(risk),

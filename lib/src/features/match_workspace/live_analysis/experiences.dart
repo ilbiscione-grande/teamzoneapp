@@ -199,10 +199,11 @@ class ExperienceQueue {
 
   /// Saves what is [ready] (its evaluation on the server). Stops at the
   /// first failure without an answer (no network); one the server refuses
-  /// is dropped and reported.
-  Future<void> flush(bool Function(String evaluationId) ready) async {
-    if (_busy) return;
+  /// is dropped and reported. Gives how many were saved.
+  Future<int> flush(bool Function(String evaluationId) ready) async {
+    if (_busy) return 0;
     _busy = true;
+    var saved = 0;
     try {
       final entries = await _load();
       for (final entry in List.of(entries)) {
@@ -215,6 +216,7 @@ class ExperienceQueue {
             Map<String, dynamic>.from(entry['extra'] as Map? ?? const {}),
           );
           entries.remove(entry);
+          saved++;
         } on AnalysisRejected catch (error) {
           AppErrors.caught('live_experiences.rejected', error);
           entries.remove(entry);
@@ -223,6 +225,7 @@ class ExperienceQueue {
         }
       }
       await _save();
+      return saved;
     } finally {
       _busy = false;
     }

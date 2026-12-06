@@ -186,6 +186,28 @@ void main() {
     );
   });
 
+  test('FÖRBI from either free-space question (package 0.3.1)', () {
+    // Individual counter-press: q.cp.free_player is never asked, the free
+    // space comes from q.loss.free_space.
+    final found = ids(
+      suggest({
+        'q.on_loss.type': ['counter_press'],
+        'q.loss.coordination': ['individual'],
+        'q.loss.free_space': ['far_side'],
+      }),
+    );
+    expect(found, contains('resp.play_past_counter_press'));
+    expect(
+      ids(
+        suggest({
+          'q.on_loss.type': ['counter_press'],
+          'q.loss.free_space': ['none'],
+        }),
+      ),
+      isNot(contains('resp.play_past_counter_press')),
+    );
+  });
+
   test('a solution in force is not offered again; a closed one is', () {
     List<String> withDecision(String status) => ids(
       suggest(inside, decisions: [EngineDecision('resp.close_inside', status)]),

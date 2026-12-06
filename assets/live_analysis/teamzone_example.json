@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package": {
     "key": "teamzone.example",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "scope": "global",
     "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
     "description": {
@@ -710,11 +710,14 @@
        "sv": "Första passningen efter bollvinst går till den fria spelaren utanför pressen; bortre sidans spelare håller bredd.",
        "en": "The first pass after winning the ball goes to the free player outside the press; far-side players keep the width."
      },
-     "why": {"sv": "De återerövrar samordnat men lämnar en fri spelare.", "en": "They counter-press together but leave a free player."},
+     "why": {"sv": "De återerövrar men lämnar en fri spelare eller yta.", "en": "They counter-press but leave a free player or space."},
      "effect": {"sv": "Överläge efter bollvinst.", "en": "An overload after winning the ball."},
      "requires": [
        {"answer": {"question": "q.on_loss.type", "in": ["counter_press"]}},
-       {"answer": {"question": "q.cp.free_player", "in": ["far_side", "behind", "back"]}}
+       {"any": [
+         {"answer": {"question": "q.cp.free_player", "in": ["far_side", "behind", "back"]}},
+         {"answer": {"question": "q.loss.free_space", "in": ["far_side", "behind"]}}
+       ]}
      ],
      "situational_when": {"answer": {"question": "q.cp.play_past", "in": ["partly"]}},
      "blocks": {"answer": {"question": "q.cp.play_past", "in": ["no"]}},

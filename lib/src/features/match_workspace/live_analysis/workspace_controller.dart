@@ -18,6 +18,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/experience_match.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experiences.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
@@ -89,6 +90,12 @@ class LiveWorkspaceController extends ChangeNotifier {
   String? _shown;
   EngineResult? _result;
   List<SolutionSuggestion>? _solutions;
+
+  /// The team's experiences (step 3c), what they show against the match
+  /// now, and whether they have been asked for.
+  List<Experience> _bank = const [];
+  Map<String, ExperienceSummary>? _summaries;
+  bool _bankAsked = false;
   bool _disposed = false;
 
   String get _skippedKey => 'live2.skipped.${sync.eventId}';
@@ -134,8 +141,20 @@ class LiveWorkspaceController extends ChangeNotifier {
   EngineResult get result => _result ??= evaluateEngine(content, state);
 
   /// The solutions to suggest now (step 2a), the strongest first.
-  List<SolutionSuggestion> get solutions =>
-      _solutions ??= suggestSolutions(content, state);
+  List<SolutionSuggestion> get solutions => _solutions ??= suggestSolutions(
+    content,
+    state,
+    experience: {
+      for (final entry in summaries.entries) entry.key: entry.value.bonus,
+    },
+  );
+
+  /// Earlier similar situations per solution (step 3c).
+  Map<String, ExperienceSummary> get summaries => _summaries ??=
+      summarizeExperiences(content, currentFactors(content, analysis), _bank);
+
+  /// The team's experiences as last read (or kept on the device).
+  List<Experience> get bank => _bank;
 
   Map<String, AnalysisItem> get answers => currentAnswerItems(analysis);
   List<AnalysisItem> get flags => openFlags(analysis);
@@ -271,19 +290,56 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// Saves the experiences whose evaluation is on the server.
   Future<void> _flushExperiences() async {
     try {
-      await experiences.flush((id) {
+      final saved = await experiences.flush((id) {
         final item = analysis.items[id];
         return !_disposed && item != null && !item.pending && item.isActive;
       });
+      if (saved > 0) await _loadBank(fresh: true);
     } catch (error) {
       AppErrors.caught('live_workspace.experiences', error);
     }
+  }
+
+  String get _bankKey => 'live2.bank.${analysis.teamId}';
+
+  /// The team's experiences: what the device kept first, then the server's.
+  /// [fresh]: only the server (after saving one).
+  Future<void> _loadBank({bool fresh = false}) async {
+    final teamId = analysis.teamId;
+    if (teamId == null) return;
+    _bankAsked = true;
+    if (!fresh) {
+      try {
+        final kept = await _store.read(_bankKey);
+        if (kept != null) _setBank(jsonDecode(kept) as List);
+      } catch (error) {
+        AppErrors.caught('live_workspace.bankKept', error);
+      }
+    }
+    try {
+      final rows = await _experienceSource.list(teamId);
+      _setBank(rows);
+      await _store.write(_bankKey, jsonEncode(rows));
+    } catch (error) {
+      // Offline, or no right to read it: what was kept stands.
+      AppErrors.caught('live_workspace.bank', error);
+    }
+  }
+
+  void _setBank(List<Object?> rows) {
+    _bank = [
+      for (final row in rows)
+        if (row is Map) Experience.fromJson(Map<String, dynamic>.from(row)),
+    ];
+    _changed();
   }
 
   void _changed() {
     if (_disposed) return;
     _result = null;
     _solutions = null;
+    _summaries = null;
+    if (!_bankAsked && analysis.teamId != null) unawaited(_loadBank());
     if (experiences.waiting > 0) unawaited(_flushExperiences());
     notifyListeners();
   }

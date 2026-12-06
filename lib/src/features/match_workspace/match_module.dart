@@ -42,6 +42,14 @@ abstract final class _MatchModule {
             roster: roster,
           ),
         ),
+        // Live Analysis 2.0 (step 3c): the team's tactical experiences.
+        if (LiveAnalysis2.enabled)
+          _ModuleSection(
+            label: 'Erfarenheter',
+            icon: Icons.history_edu_outlined,
+            selectedIcon: Icons.history_edu,
+            builder: (_) => TacticalExperiencesView(teamId: team.teamId!),
+          ),
       ],
     ),
   );

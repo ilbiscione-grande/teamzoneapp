@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e, 2a–2c och 3b klara** (2026-12-06; 1c:s och 3b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e, 2a–2c och 3b–3c klara** (2026-12-06; 1c:s och 3b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -619,6 +619,46 @@ när ni säger till.
     lösningen utan att genomförandet är känt).
 - 3c. Likhet, rangordning, "tidigare liknande situationer" på kortet,
   sök-/filtervy.
+
+  **Byggt 2026-12-06:**
+  - `live_analysis/experience_match.dart` (ren): likhet = viktad Jaccard
+    över faktorer (paketets vikter, annars 1), bara mot samma lösning;
+    annan version räknas × 0,8; minst 0,3 för att räknas som liknande.
+    Sammanfattning per lösning: fungerade/delvis/inte bland *tester*
+    (positiv, justera, ompröva), övriga som "ej fullvärdigt testade",
+    upp till tre positiva effekter och tre problem, antal gånger
+    genomförandet brast.
+  - Rangordning: `bonus` = balansen bland testerna × säkerhet (antal
+    tester / 5, högst 1) × 8 poäng. Högst ±8, mindre än ett uppfyllt
+    `supports` (10): flyttar lösningar som ligger nära varandra, aldrig
+    förbi en klart starkare och aldrig in en vars krav inte gäller.
+  - Arbetsytan läser lagets erfarenheter när matchen öppnas (sparas på
+    enheten för offline) och igen efter att en ny sparats.
+  - Lösningskortet: en rad "Tidigare liknande: 2 fungerade · 1 delvis ·
+    1 inte" (+ "litet underlag" under 3 tester). Arket: siffrorna, vad
+    som sågs när det fungerade, tidigare problem, ev. träningsbehov och
+    en rad om osäkerhet ("Samband i tid, inte bevisad orsak").
+  - Match → **Erfarenheter** (ny flik i Match-modulen, alla byggen utom
+    produktion): sök (motståndare, lösning, kommentar), filter på
+    lösning, klass och halvlek, och "Återkommande genomförandeproblem"
+    (lösningar där genomförandet brustit minst två gånger) med
+    lösningens träningsbehov.
+  - Test: `live_analysis_experience_match_test.dart` (7).
+
+  **Avvikelser:**
+  - Träningsbehov har bara id i paketet; vyn har svenska namn för
+    specens exempel (§25), annars visas id:t. Bör få etiketter i paketet.
+  - Vyn använder appens medföljande paket för namn (ingen match finns att
+    hämta paket via).
+
+  **Rättat efter test 2026-12-06 (paket 0.3.1):**
+  - FÖRBI läste bara "Var finns fri spelare utanför pressen?", som bara
+    ställs vid samordnad återerövring. Vid individuell återerövring
+    kom den fria ytan från "Fri yta utanför pressen" och lösningen
+    föreslogs aldrig. Nu räcker endera frågan.
+  - När blocket inte har fler frågor och ingen lösning passar säger
+    arbetsytan det (ändra ett svar, markera Problem/Möjlighet eller
+    skriv egen instruktion) i stället för att vara tyst.
 
 **Fas 4 – Sammanställning och kvalitet**
 - 4a. Halvtidsbild och efteranalys från nya poster (tre budskap,
