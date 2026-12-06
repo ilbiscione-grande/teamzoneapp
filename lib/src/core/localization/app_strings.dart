@@ -3431,6 +3431,15 @@ class AppStrings {
         'Switch to a team where you are a player or leader, or see your details in My zone.',
     'Min profil': 'My profile',
     'Min zon': 'My zone',
+    'Lag och ledare': 'Teams and leaders',
+    'Styrelse och ekonomi': 'Board and finances',
+    'Kassor, bokföring och attest': 'Accounts, bookkeeping and approval',
+    'Ledarnas resor och ersättning från klubben':
+        "Leaders' trips and reimbursement from the club",
+    'Klubbens avtal med spelare och ledare':
+        "The club's agreements with players and leaders",
+    'Roller och support': 'Roles and support',
+    'Paket och abonnemang': 'Packages and subscription',
     'Mitt i klubben': 'In the club',
     'Mina lag och koder': 'My teams and codes',
     'Vilka lag och roller du är kopplad till. Har du fått en inbjudan eller lagkod lägger du till den här.':

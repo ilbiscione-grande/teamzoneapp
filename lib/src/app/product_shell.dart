@@ -155,14 +155,6 @@ class _ProductShellState extends State<_ProductShell> {
       .where((club) => club.id == widget.contextValue.clubId)
       .firstOrNull;
 
-  String? get _refereeLabel {
-    final club = _refereeClub;
-    if (club == null) return null;
-    return AppStrings.of(
-      context,
-    ).feature(club.canManage ? 'Domartillsättning' : 'Domarersättning');
-  }
-
   /// Opens a destination from "Mer" or the quick actions: the router, the
   /// public page in the browser or the referee board.
   void _openAction(String route) {
@@ -222,7 +214,7 @@ class _ProductShellState extends State<_ProductShell> {
     context,
     widget.contextValue,
     publicUrl: _publicUrl,
-    refereeLabel: _refereeLabel,
+    contexts: widget.contexts,
   );
 
   Future<RefereeSummary> _loadRefereeSummary() async {
@@ -1370,7 +1362,6 @@ class _ProductShellState extends State<_ProductShell> {
           pendingTeamRequests: _pendingTeamRequests,
           onTeamRequestsChanged: _refreshPendingTeamRequests,
           refereeSummary: _refereeSummary,
-          onOpenRefereeBoard: _openRefereeBoard,
           onSignOut: widget.onSignOut,
           closeDrawer: usesSidebar
               ? null
@@ -1650,7 +1641,7 @@ class _ProductShellState extends State<_ProductShell> {
                                     currentLocation: _currentPageLocation,
                                     onNavigate: _openAction,
                                     publicUrl: _publicUrl,
-                                    refereeLabel: _refereeLabel,
+                                    contexts: widget.contexts,
                                   );
                                 }
                               },
@@ -2184,7 +2175,7 @@ List<_QuickAction> _moreActionsFor(
   BuildContext context,
   TeamZoneContext contextValue, {
   String? publicUrl,
-  String? refereeLabel,
+  List<TeamZoneContext> contexts = const [],
 }) {
   final strings = AppStrings.of(context);
   final leader =
@@ -2200,32 +2191,12 @@ List<_QuickAction> _moreActionsFor(
         route: ProductRouteContract.workspaces,
       ),
     // Lagstatistik lives in Laget → Statistik only (UI-01).
-    // Klubb: the club administrator's work in one place.
-    // The treasurer sees it for the fees, the chair and secretary for
-    // Styrelse and Ledargrupper.
-    if (_canOpenClub(contextValue))
+    // Klubben (UI-05): every club role's work, in sections per role.
+    if (_canOpenClub(contextValue, contexts))
       (
         icon: Icons.domain_outlined,
-        label: strings.feature('Klubb'),
+        label: strings.feature('Klubben'),
         route: ProductRouteContract.club,
-      ),
-    if (_hasEconomyCapability(contextValue))
-      (
-        icon: Icons.account_balance_wallet_outlined,
-        label: strings.feature('Ekonomi'),
-        route: ProductRouteContract.economy,
-      ),
-    if (_hasBoardCapability(contextValue))
-      (
-        icon: Icons.badge_outlined,
-        label: strings.feature('Styrelse'),
-        route: ProductRouteContract.board,
-      ),
-    if (refereeLabel != null)
-      (
-        icon: Icons.assignment_ind_outlined,
-        label: refereeLabel,
-        route: _refereeBoardRoute,
       ),
     // Webtools: tournaments for the teams a leader runs.
     if (leader && contextValue.can('event.manage'))
@@ -2234,20 +2205,20 @@ List<_QuickAction> _moreActionsFor(
         label: strings.feature('Turneringar'),
         route: _tournamentsRoute,
       ),
-    if (contextValue.can('club.billing.manage'))
-      (
-        icon: Icons.payments_outlined,
-        label: strings.feature('Abonnemang'),
-        route: ProductRouteContract.billing,
-      ),
-    if (contextValue.can('publication.manage'))
+    // A team's publisher keeps Nyhetsredaktion and Publika sidor here until
+    // Lagets inställningar (step 4); the club's communicators find them in
+    // Klubben.
+    if (contextValue.can('publication.manage') &&
+        !_canOpenClub(contextValue, contexts))
       (
         icon: Icons.newspaper_outlined,
         label: strings.feature('Nyhetsredaktion'),
         route: ProductRouteContract.editorial,
       ),
-    if (contextValue.can('publication.manage') ||
-        contextValue.can('team.roster.manage'))
+    if ((contextValue.can('team.roster.manage') ||
+            contextValue.can('publication.manage')) &&
+        !(_canOpenClub(contextValue, contexts) &&
+            contextValue.can('publication.manage')))
       (
         icon: Icons.public_outlined,
         label: strings.feature('Publika sidor'),
@@ -2328,7 +2299,7 @@ List<_QuickAction> _quickActionsFor(
   BuildContext context,
   TeamZoneContext contextValue, {
   String? publicUrl,
-  String? refereeLabel,
+  List<TeamZoneContext> contexts = const [],
 }) {
   final strings = AppStrings.of(context);
   final canManageRoster =
@@ -2415,7 +2386,7 @@ List<_QuickAction> _quickActionsFor(
       context,
       contextValue,
       publicUrl: publicUrl,
-      refereeLabel: refereeLabel,
+      contexts: contexts,
     ),
   ];
 }
@@ -2464,7 +2435,7 @@ Future<void> _showQuickActionsMenu({
   required String currentLocation,
   required ValueChanged<String> onNavigate,
   String? publicUrl,
-  String? refereeLabel,
+  List<TeamZoneContext> contexts = const [],
 }) {
   final strings = AppStrings.of(context);
   final groups = _groupQuickActions(
@@ -2472,7 +2443,7 @@ Future<void> _showQuickActionsMenu({
       context,
       contextValue,
       publicUrl: publicUrl,
-      refereeLabel: refereeLabel,
+      contexts: contexts,
     ),
     currentLocation,
   );

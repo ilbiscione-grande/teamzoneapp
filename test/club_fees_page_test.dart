@@ -282,7 +282,7 @@ void main() {
     expect(find.byKey(const ValueKey('club-admin-fees')), findsOneWidget);
     expect(find.byKey(const ValueKey('club-admin-register')), findsNothing);
     expect(find.byKey(const ValueKey('club-admin-applications')), findsNothing);
-    expect(find.text('Lag och uppdrag'), findsNothing);
+    expect(find.text('Lag och ledare'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -297,10 +297,20 @@ void main() {
 
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   // Klubb has tabs: open the one that holds the tile.
-  for (final tab in const ['pending', 'members', 'teams', 'club']) {
+  for (final tab in const [
+    'pending',
+    'members',
+    'teams',
+    'board',
+    'communication',
+    'referees',
+    'club',
+  ]) {
     if (finder.evaluate().isNotEmpty) break;
     final bar = find.byKey(ValueKey('club-admin-tabbar-$tab'));
     if (bar.evaluate().isEmpty) continue;
+    await tester.ensureVisible(bar);
+    await tester.pumpAndSettle();
     await tester.tap(bar);
     await tester.pumpAndSettle();
   }

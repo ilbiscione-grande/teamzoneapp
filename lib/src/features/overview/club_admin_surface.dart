@@ -18,15 +18,49 @@ bool _canHandleClubFees(TeamZoneContext context) =>
     _canHandleRegister(context) ||
     (context.teamId == null && context.can('economy.manage'));
 
-/// Klubb opens for the club administrator, Kansli, Sportansvarig (the
-/// teams' plans) and the treasurer (the
-/// register and the fees) and
-/// those who manage the board, the chair and secretary (Styrelse and
-/// Ledargrupper).
-bool _canOpenClub(TeamZoneContext context) =>
-    _canHandleClubFees(context) ||
-    context.can('board.manage') ||
-    context.can('club.teams.read');
+/// Every club right in decision package 14 (D3). Any of them, held in the
+/// club's own context, gives the department Klubben (UI-05).
+const _clubCapabilities = {
+  'club.admin',
+  'club.register.manage',
+  'club.teams.read',
+  'club.billing.manage',
+  'club.referees.manage',
+  'club.referees.pay',
+  'club.messaging.manage',
+  'publication.manage',
+  'board.read',
+  'board.manage',
+  'board.approve',
+  'economy.read',
+  'economy.manage',
+  'economy.post',
+  'economy.approve',
+  'economy.reverse',
+};
+
+/// Klubben opens for everyone with a club role in the active club, whatever
+/// team is active (UI-05): the club's own context decides, since a team
+/// right such as a team leader's publication.manage is not a club role.
+/// A context that itself carries the club's administration (a club context,
+/// or a team context with merged club rights) opens it too.
+bool _canOpenClub(
+  TeamZoneContext context, [
+  List<TeamZoneContext> contexts = const [],
+]) {
+  final club = _clubContextFor(context, contexts);
+  if (club != null && club.capabilities.any(_clubCapabilities.contains)) {
+    return true;
+  }
+  return _canHandleClubFees(context) ||
+      context.can('board.manage') ||
+      context.can('club.teams.read') ||
+      _hasBoardCapability(context) ||
+      _hasEconomyCapability(context) ||
+      context.can('club.billing.manage') ||
+      context.can('club.referees.manage') ||
+      context.can('club.referees.pay');
+}
 
 /// The club's own context (no team) for [active]'s club, if you have one.
 TeamZoneContext? _clubContextFor(
@@ -80,6 +114,22 @@ class _ClubAdminSurface extends StatefulWidget {
 class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
   late Future<ClubHome?> _home = _load();
 
+  /// The package Styrelse & ekonomi: Reseersättningar and Kontrakt.
+  late PackageAccess? _boardEconomy = ClubPackages.known(
+    widget.contextValue.clubId,
+  );
+
+  Future<void> _loadPackage() async {
+    try {
+      final access = await ClubPackages.boardEconomy(
+        widget.contextValue.clubId,
+      );
+      if (mounted) setState(() => _boardEconomy = access);
+    } catch (error) {
+      AppErrors.caught('club_admin_surface._loadPackage', error);
+    }
+  }
+
   /// The club's queues are the club context's; a team context would show
   /// only its own team's applications.
   TeamZoneContext get _clubContext =>
@@ -105,6 +155,7 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
   @override
   void initState() {
     super.initState();
+    unawaited(_loadPackage());
     if (widget.initialAction == 'support-actions') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openSupportActions();
@@ -153,7 +204,10 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
   @override
   void didUpdateWidget(covariant _ClubAdminSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.contextValue.id != widget.contextValue.id) _reload();
+    if (oldWidget.contextValue.id != widget.contextValue.id) {
+      _reload();
+      unawaited(_loadPackage());
+    }
   }
 
   Future<void> _openApplications() async {
@@ -252,11 +306,30 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final contextValue = widget.contextValue;
-    final title = strings.feature('Klubb');
-    final admin = contextValue.can('club.admin');
-    final board = contextValue.can('board.manage');
-    final teamsRead = contextValue.can('club.teams.read');
-    if (!_canOpenClub(contextValue)) {
+    final title = strings.feature('Klubben');
+    // The club's rights: the active context's (with merged club rights)
+    // or the club's own context's, so Klubben works whatever team is active.
+    final clubRights = _clubContextFor(contextValue, widget.contexts);
+    bool can(String capability) =>
+        contextValue.can(capability) || (clubRights?.can(capability) ?? false);
+    final admin = can('club.admin');
+    final board = can('board.manage');
+    final teamsRead = can('club.teams.read');
+    final boardRights = const [
+      'board.read',
+      'board.manage',
+      'board.approve',
+      'club.admin',
+    ].any(can);
+    final economyRights = const [
+      'economy.read',
+      'economy.manage',
+      'economy.post',
+      'economy.approve',
+      'economy.reverse',
+    ].any(can);
+    final boardEconomy = _boardEconomy?.visible == true;
+    if (!_canOpenClub(contextValue, widget.contexts)) {
       return Scaffold(
         appBar: AppBar(title: Text(title)),
         body: Padding(
@@ -282,9 +355,12 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
         final pendingCount =
             (members?.pendingApplications ?? 0) +
             (members?.pendingTeamRequests ?? 0) +
-            (contextValue.can('publication.manage')
+            (can('publication.manage')
                 ? home?.publication?.pendingTeamPages ?? 0
                 : 0);
+        // Klubben's sections follow the club roles (UI-03, 3.3 in
+        // docs/implementation/ui-structure.md); a section shows only the
+        // tiles its holder may open, and an empty one is left out.
         final tabs = <_ClubAdminTab>[
           if (admin)
             _ClubAdminTab(
@@ -311,7 +387,7 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                       badge: members?.pendingTeamRequests ?? 0,
                       onTap: _openTeamRequests,
                     ),
-                    if (contextValue.can('publication.manage'))
+                    if (can('publication.manage'))
                       _ClubAdminTile(
                         key: const ValueKey('club-admin-team-pages'),
                         icon: Icons.public_outlined,
@@ -336,7 +412,8 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                 title: null,
                 tiles: [
                   if (widget.membership case final ClubRegisterServices register
-                      when _canHandleRegister(contextValue))
+                      when _canHandleRegister(contextValue) ||
+                          can('club.register.manage'))
                     _ClubAdminTile(
                       key: const ValueKey('club-admin-register'),
                       icon: Icons.contacts_outlined,
@@ -372,7 +449,8 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                       ),
                     ),
                   if (widget.membership case final ClubFeesProvider fees
-                      when _canHandleClubFees(contextValue))
+                      when _canHandleClubFees(contextValue) ||
+                          _canHandleClubFees(_clubContext))
                     _ClubAdminTile(
                       key: const ValueKey('club-admin-fees'),
                       icon: Icons.payments_outlined,
@@ -398,130 +476,201 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
               ),
             ],
           ),
-          if (admin || board || teamsRead)
-            _ClubAdminTab(
-              id: 'teams',
-              label: strings.feature('Lag och uppdrag'),
-              groups: [
-                (
-                  title: strings.feature('Lag'),
-                  tiles: [
-                    if (teamsRead &&
-                        home != null &&
-                        widget.modules != null &&
-                        widget.calendar != null)
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-team-plans'),
-                        icon: Icons.event_note_outlined,
-                        title: strings.feature('Lagens säsongsplanering'),
-                        subtitle: strings.feature(
-                          'Läs varje lags plan. Aktiviteterna och närvaron öppnar du i kalendern.',
-                        ),
-                        onTap: () => _openTeamPlans(home.teams),
+          _ClubAdminTab(
+            id: 'teams',
+            label: strings.feature('Lag och ledare'),
+            groups: [
+              (
+                title: null,
+                tiles: [
+                  if (teamsRead &&
+                      home != null &&
+                      widget.modules != null &&
+                      widget.calendar != null)
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-team-plans'),
+                      icon: Icons.event_note_outlined,
+                      title: strings.feature('Lagens säsongsplanering'),
+                      subtitle: strings.feature(
+                        'Läs varje lags plan. Aktiviteterna och närvaron öppnar du i kalendern.',
                       ),
-                    if (admin && home != null)
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-teams'),
-                        icon: Icons.groups_outlined,
-                        title: strings.feature('Klubbens lag'),
-                        subtitle:
-                            '${home.teams.length} ${strings.feature('lag')}',
-                        onTap: () => _openTeams(home.teams),
+                      onTap: () => _openTeamPlans(home.teams),
+                    ),
+                  if (admin && home != null)
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-teams'),
+                      icon: Icons.groups_outlined,
+                      title: strings.feature('Klubbens lag'),
+                      subtitle:
+                          '${home.teams.length} ${strings.feature('lag')}',
+                      onTap: () => _openTeams(home.teams),
+                    ),
+                  if (admin)
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-create-team'),
+                      icon: Icons.add_circle_outline,
+                      title: strings.feature('Skapa ytterligare lag'),
+                      subtitle: strings.feature(
+                        'Lägg till ett nytt lag i klubben.',
                       ),
-                    if (admin)
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-create-team'),
-                        icon: Icons.add_circle_outline,
-                        title: strings.feature('Skapa ytterligare lag'),
-                        subtitle: strings.feature(
-                          'Lägg till ett nytt lag i klubben.',
-                        ),
-                        onTap: () => _createTeamFromContextPicker(
-                          context: context,
-                          activeContext: _clubContext,
-                          membership: widget.membership,
-                          onTeamCreated: widget.onTeamCreated,
-                        ),
+                      onTap: () => _createTeamFromContextPicker(
+                        context: context,
+                        activeContext: _clubContext,
+                        membership: widget.membership,
+                        onTeamCreated: widget.onTeamCreated,
                       ),
-                  ],
-                ),
-                (
-                  title: strings.feature('Uppdrag'),
-                  tiles: [
-                    if (_hasBoardCapability(contextValue))
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-board'),
-                        icon: Icons.badge_outlined,
-                        title: strings.feature('Styrelse'),
-                        subtitle: strings.feature(
-                          'Ordförande, kassör och övriga mandat',
-                        ),
-                        onTap: () =>
-                            widget.onNavigate(ProductRouteContract.board),
+                    ),
+                  if (admin || board)
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-leader-groups'),
+                      icon: Icons.diversity_3_outlined,
+                      title: strings.feature('Ledargrupper'),
+                      subtitle: strings.feature(
+                        'Sektioner och grupper med ledare från flera lag',
                       ),
-                    if (admin || board)
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-leader-groups'),
-                        icon: Icons.diversity_3_outlined,
-                        title: strings.feature('Ledargrupper'),
-                        subtitle: strings.feature(
-                          'Sektioner och grupper med ledare från flera lag',
-                        ),
-                        onTap: () => widget.onNavigate(
-                          ProductRouteContract.leaderGroups,
-                        ),
+                      onTap: () =>
+                          widget.onNavigate(ProductRouteContract.leaderGroups),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          _ClubAdminTab(
+            id: 'board',
+            label: strings.feature('Styrelse och ekonomi'),
+            groups: [
+              (
+                title: null,
+                tiles: [
+                  if (boardRights)
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-board'),
+                      icon: Icons.badge_outlined,
+                      title: strings.feature('Styrelse'),
+                      subtitle: strings.feature(
+                        'Ordförande, kassör och övriga mandat',
                       ),
-                    if (admin)
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-permissions'),
-                        icon: Icons.admin_panel_settings_outlined,
-                        title: strings.feature('Klubbens roller'),
-                        subtitle: strings.feature(
-                          'Klubbadmin, kansli, publicering, domare, trygghet och ekonomi',
-                        ),
-                        onTap: () => widget.onNavigate(
-                          ProductRouteContract.clubPermissions,
-                        ),
+                      onTap: () =>
+                          widget.onNavigate(ProductRouteContract.board),
+                    ),
+                  if (economyRights)
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-economy'),
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: strings.feature('Ekonomi'),
+                      subtitle: strings.feature('Kassor, bokföring och attest'),
+                      onTap: () =>
+                          widget.onNavigate(ProductRouteContract.economy),
+                    ),
+                  // Reseersättningar and Kontrakt come with the package
+                  // Styrelse & ekonomi.
+                  if (boardEconomy &&
+                      (can('economy.approve') ||
+                          can('economy.manage') ||
+                          admin))
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-travel-claims'),
+                      icon: Icons.commute_outlined,
+                      title: strings.feature('Reseersättningar'),
+                      subtitle: strings.feature(
+                        'Ledarnas resor och ersättning från klubben',
                       ),
-                    if (admin && widget.overview is ClubSupportActionServices)
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-support-actions'),
-                        icon: Icons.support_agent,
-                        title: strings.feature('Supportens åtgärder'),
-                        subtitle: strings.feature(
-                          'Vad TeamZones support har gjort i klubben, och varför.',
-                        ),
-                        onTap: _openSupportActions,
+                      onTap: () =>
+                          widget.onNavigate(ProductRouteContract.travelClaims),
+                    ),
+                  if (boardEconomy &&
+                      (admin ||
+                          can('board.read') ||
+                          can('board.manage') ||
+                          can('economy.manage')))
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-contracts'),
+                      icon: Icons.description_outlined,
+                      title: strings.feature('Kontrakt'),
+                      subtitle: strings.feature(
+                        'Klubbens avtal med spelare och ledare',
                       ),
-                    if (admin &&
-                        widget.overview is ClubTacticsboardSeatServices)
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-tacticsboard-seats'),
-                        icon: Icons.draw_outlined,
-                        title: TacticsboardSeatStrings.of(context).title,
-                        subtitle: TacticsboardSeatStrings.of(
-                          context,
-                        ).tileSubtitle,
-                        onTap: _openTacticsboardSeats,
+                      onTap: () =>
+                          widget.onNavigate(ProductRouteContract.contracts),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          _ClubAdminTab(
+            id: 'communication',
+            label: strings.feature('Kommunikation'),
+            groups: [
+              (
+                title: null,
+                tiles: [
+                  if (home?.canAnnounce == true)
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-announce'),
+                      icon: Icons.campaign_outlined,
+                      title: strings.feature('Skicka anslag'),
+                      subtitle: strings.feature(
+                        'Till ledare, spelare eller hela klubben',
                       ),
-                    if (contextValue.can('club.referees.manage'))
-                      _ClubAdminTile(
-                        key: const ValueKey('club-admin-referees'),
-                        icon: Icons.sports_outlined,
-                        title: strings.feature('Domartillsättning'),
-                        subtitle: strings.feature(
-                          'Klubbens matcher och domare',
-                        ),
-                        onTap: () => widget.onNavigate(_refereeBoardRoute),
+                      onTap: () => widget.onNavigate(
+                        ProductRouteContract.inboxAnnouncement(),
                       ),
-                  ],
-                ),
-              ],
-            ),
-          if (admin || contextValue.can('club.billing.manage'))
+                    ),
+                  if (can('publication.manage'))
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-editorial'),
+                      icon: Icons.newspaper_outlined,
+                      title: strings.feature('Nyhetsredaktion'),
+                      subtitle: strings.feature(
+                        'Skriv och publicera nyheter på klubbens publika sida.',
+                      ),
+                      onTap: () =>
+                          widget.onNavigate(ProductRouteContract.editorial),
+                    ),
+                  if (can('publication.manage'))
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-publication'),
+                      icon: Icons.public_outlined,
+                      title: strings.feature('Publika sidor'),
+                      subtitle: strings.feature(
+                        'Synlighet, webbadress och vad som visas publikt.',
+                      ),
+                      onTap: () =>
+                          widget.onNavigate(ProductRouteContract.publication),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          _ClubAdminTab(
+            id: 'referees',
+            label: strings.feature('Domare'),
+            groups: [
+              (
+                title: null,
+                tiles: [
+                  if (can('club.referees.manage') || can('club.referees.pay'))
+                    _ClubAdminTile(
+                      key: const ValueKey('club-admin-referees'),
+                      icon: can('club.referees.manage')
+                          ? Icons.sports_outlined
+                          : Icons.payments_outlined,
+                      title: strings.feature(
+                        can('club.referees.manage')
+                            ? 'Domartillsättning'
+                            : 'Domarersättning',
+                      ),
+                      subtitle: strings.feature('Klubbens matcher och domare'),
+                      onTap: () => widget.onNavigate(_refereeBoardRoute),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          if (admin || can('club.billing.manage'))
             _ClubAdminTab(
               id: 'club',
-              label: strings.feature('Klubben'),
+              label: strings.feature('Inställningar'),
               groups: [
                 if (admin)
                   (
@@ -578,10 +727,37 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                       ),
                     ],
                   ),
-                if (contextValue.can('club.billing.manage'))
+                if (admin)
                   (
-                    title: strings.feature('Abonnemang'),
+                    title: strings.feature('Roller och support'),
                     tiles: [
+                      _ClubAdminTile(
+                        key: const ValueKey('club-admin-permissions'),
+                        icon: Icons.admin_panel_settings_outlined,
+                        title: strings.feature('Klubbens roller'),
+                        subtitle: strings.feature(
+                          'Klubbadmin, kansli, publicering, domare, trygghet och ekonomi',
+                        ),
+                        onTap: () => widget.onNavigate(
+                          ProductRouteContract.clubPermissions,
+                        ),
+                      ),
+                      if (widget.overview is ClubSupportActionServices)
+                        _ClubAdminTile(
+                          key: const ValueKey('club-admin-support-actions'),
+                          icon: Icons.support_agent,
+                          title: strings.feature('Supportens åtgärder'),
+                          subtitle: strings.feature(
+                            'Vad TeamZones support har gjort i klubben, och varför.',
+                          ),
+                          onTap: _openSupportActions,
+                        ),
+                    ],
+                  ),
+                (
+                  title: strings.feature('Paket och abonnemang'),
+                  tiles: [
+                    if (can('club.billing.manage'))
                       _ClubAdminTile(
                         key: const ValueKey('club-admin-billing'),
                         icon: Icons.payments_outlined,
@@ -592,8 +768,19 @@ class _ClubAdminSurfaceState extends State<_ClubAdminSurface> {
                         onTap: () =>
                             widget.onNavigate(ProductRouteContract.billing),
                       ),
-                    ],
-                  ),
+                    if (admin &&
+                        widget.overview is ClubTacticsboardSeatServices)
+                      _ClubAdminTile(
+                        key: const ValueKey('club-admin-tacticsboard-seats'),
+                        icon: Icons.draw_outlined,
+                        title: TacticsboardSeatStrings.of(context).title,
+                        subtitle: TacticsboardSeatStrings.of(
+                          context,
+                        ).tileSubtitle,
+                        onTap: _openTacticsboardSeats,
+                      ),
+                  ],
+                ),
               ],
             ),
         ].where((tab) => tab.groups.any((g) => g.tiles.isNotEmpty)).toList();

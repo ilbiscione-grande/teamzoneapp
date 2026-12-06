@@ -246,7 +246,7 @@ void main() {
       expect(labels(tester).last, 'Mer');
     });
 
-    testWidgets('a club treasurer finds Ekonomi under Mer', (tester) async {
+    testWidgets('a club treasurer finds Klubben under Mer', (tester) async {
       await pumpPhone(
         tester,
         context0(
@@ -255,7 +255,10 @@ void main() {
           capabilities: {'economy.read'},
         ),
       );
-      expect(await moreLabels(tester), contains('Ekonomi'));
+      // UI-05: Ekonomi is a section of Klubben, not a row of its own.
+      final more = await moreLabels(tester);
+      expect(more, contains('Klubben'));
+      expect(more, isNot(contains('Ekonomi')));
     });
   });
 

@@ -132,8 +132,6 @@ void main() {
       'drawer-workspace-development',
       'drawer-tool-club',
       'drawer-tool-tournaments',
-      'drawer-tool-editorial',
-      'drawer-tool-publication',
     ]) {
       await tester.scrollUntilVisible(
         find.byKey(Key(key)),
@@ -142,7 +140,20 @@ void main() {
       );
       expect(find.byKey(Key(key)), findsOneWidget);
     }
-    await tester.tap(find.byKey(const Key('drawer-tool-editorial')));
+    // UI-05: a club communicator publishes from Klubben → Kommunikation.
+    expect(find.byKey(const Key('drawer-tool-editorial')), findsNothing);
+    expect(find.byKey(const Key('drawer-tool-publication')), findsNothing);
+    await tester.tap(find.byKey(const Key('drawer-tool-club')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('club-admin-tabbar-communication')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('club-admin-tabbar-communication')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('club-admin-editorial')));
     await tester.pumpAndSettle();
     expect(find.text('Nyhetsredaktion'), findsWidgets);
     // The + on the heading opens the page listing every module.

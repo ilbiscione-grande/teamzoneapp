@@ -83,11 +83,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final entry = find.text('Styrelse');
-    expect(entry, findsWidgets);
-    await tester.ensureVisible(entry.first);
-    await tester.tap(entry.first);
-    await tester.pumpAndSettle();
+    await _openBoard(tester);
     expect(find.byKey(const ValueKey('board-forming')), findsOneWidget);
     expect(find.text('Styrelsen bildas'), findsOneWidget);
     expect(find.byKey(const ValueKey('board-new-mandate')), findsOneWidget);
@@ -153,10 +149,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final entry = find.text('Styrelse');
-    await tester.ensureVisible(entry.first);
-    await tester.tap(entry.first);
-    await tester.pumpAndSettle();
+    await _openBoard(tester);
 
     expect(find.text('Sitter i styrelsen idag'), findsOneWidget);
     // The chair first, then the members; Ulf only under Tidigare mandat.
@@ -187,4 +180,19 @@ void main() {
       contains('if not internal.board_forming(change_row.club_id) and'),
     );
   });
+}
+
+/// Styrelse is a section of Klubben (UI-05): Klubben → Styrelse och ekonomi.
+Future<void> _openBoard(WidgetTester tester) async {
+  for (final key in const [
+    'drawer-tool-club',
+    'club-admin-tabbar-board',
+    'club-admin-board',
+  ]) {
+    final finder = find.byKey(ValueKey(key));
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
 }

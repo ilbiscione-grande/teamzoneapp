@@ -202,6 +202,19 @@ Data raderas först efter kontroll på live och produktägarens ja.
    kommer med Hem per roll (steg 6).
 3. **Klubben** – avsnitten i 3.3; Administration och klubbdelen av Verktyg och
    Inställningar → Klubb/Publika sidor flyttar in.
+   **Byggt 2026-12-06:** Klubben öppnas för varje klubbroll i aktivt lags
+   klubb (alla rättigheter i D3, lästa i klubbens egen kontext), oavsett lag.
+   Flikar: Att hantera, Medlemmar, Lag och ledare (säsongsplanering, lag,
+   ledargrupper), Styrelse och ekonomi (styrelse, ekonomi, reseersättningar,
+   kontrakt), Kommunikation (anslag, nyhetsredaktion, publika sidor), Domare
+   och Inställningar (utseende och status, roller och support, paket och
+   abonnemang). Menyns Administration och klubbraderna i Verktyg är borta;
+   en rad Klubben (med domarrapporternas antal) ersätter dem, likaså i Mer.
+   **Kvar till steg 4:** den som publicerar för sitt lag utan klubbroll har
+   Nyhetsredaktion och Publika sidor kvar i Verktyg/Mer, och Inställningar →
+   Publika sidor (lagens synlighet) ligger kvar. Trygghetsansvarig saknar
+   fortfarande gränssnitt. Klubbens Hem-rutor (Styrelse, Ekonomi, Domare,
+   Skicka anslag) städas i steg 6.
 4. **Lagets inställningar** under Laget; Genvägar leder dit.
 5. **Tränarzonen** ersätter Arbetsytor; Utveckling-sidan tas bort (UI-04, 4.1).
 6. **Hem per roll** – att göra-rader som pekar till funktionernas hem.

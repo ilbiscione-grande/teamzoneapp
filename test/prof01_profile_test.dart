@@ -811,6 +811,10 @@ Future<void> _openClubLook(WidgetTester tester, _Profile profile) async {
   );
   await tester.tap(club);
   await tester.pumpAndSettle();
+  await tester.ensureVisible(
+    find.byKey(const ValueKey('club-admin-tabbar-club')),
+  );
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('club-admin-tabbar-club')));
   await tester.pumpAndSettle();
 }

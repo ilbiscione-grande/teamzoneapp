@@ -37,6 +37,10 @@ void main() {
       await tester.pumpAndSettle();
       await _tapVisible(tester, find.byKey(const ValueKey('drawer-tool-club')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('club-admin-tabbar-club')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('club-admin-tabbar-club')));
       await tester.pumpAndSettle();
       final badge = find.byKey(const ValueKey('club-admin-badge'));
@@ -98,24 +102,50 @@ void main() {
 
     expect(find.byKey(const ValueKey('club-admin')), findsOneWidget);
     expect(find.text('Att hantera'), findsOneWidget);
-    expect(find.text('Lag och uppdrag'), findsOneWidget);
+    expect(find.text('Lag och ledare'), findsOneWidget);
+    expect(find.text('Styrelse och ekonomi'), findsOneWidget);
     expect(find.text('Medlemmar'), findsWidgets);
     expect(find.text('Klubben'), findsWidgets);
     expect(find.text('2 väntar på beslut'), findsOneWidget);
     expect(find.text('1 väntar på beslut'), findsOneWidget);
     // Att hantera shows the waiting count on its tab.
     expect(find.text('3'), findsWidgets);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('club-admin-tabbar-teams')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('club-admin-tabbar-teams')));
     await tester.pumpAndSettle();
     expect(find.text('3 lag'), findsOneWidget);
-    // Not given: referees stay hidden.
+    // Not given: referees stay hidden; no section of their own.
     expect(find.byKey(const ValueKey('club-admin-referees')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('club-admin-tabbar-referees')),
+      findsNothing,
+    );
+    // Styrelse sits with the economy, not with the teams (UI-03, 3.3).
+    expect(find.byKey(const ValueKey('club-admin-board')), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('club-admin-tabbar-board')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('club-admin-tabbar-board')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('club-admin-board')), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('club-admin-tabbar-club')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('club-admin-tabbar-club')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('club-admin-badge')), findsOneWidget);
     // Not given: billing stays hidden.
     expect(find.byKey(const ValueKey('club-admin-billing')), findsNothing);
     expect(overview.clubCalls, everyElement('club-ctx'));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('club-admin-tabbar-pending')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('club-admin-tabbar-pending')));
     await tester.pumpAndSettle();
 
@@ -540,10 +570,20 @@ void main() {
 
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   // Klubb has tabs: open the one that holds the tile.
-  for (final tab in const ['pending', 'members', 'teams', 'club']) {
+  for (final tab in const [
+    'pending',
+    'members',
+    'teams',
+    'board',
+    'communication',
+    'referees',
+    'club',
+  ]) {
     if (finder.evaluate().isNotEmpty) break;
     final bar = find.byKey(ValueKey('club-admin-tabbar-$tab'));
     if (bar.evaluate().isEmpty) continue;
+    await tester.ensureVisible(bar);
+    await tester.pumpAndSettle();
     await tester.tap(bar);
     await tester.pumpAndSettle();
   }

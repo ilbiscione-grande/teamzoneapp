@@ -487,16 +487,10 @@ class _AppNavigationPanel extends StatelessWidget {
     required this.onOpenOwnProfile,
     required this.ownSummary,
     this.refereeSummary,
-    this.onOpenRefereeBoard,
   });
 
-  /// REF-02: the clubs where the person is domaransvarig or pays referees.
+  /// REF-02: the referee board's pending reports, shown on Klubben.
   final Future<RefereeSummary>? refereeSummary;
-  final void Function(
-    ({String id, String name, bool canManage, bool canPay, int pendingReports})
-    club,
-  )?
-  onOpenRefereeBoard;
 
   final TeamZoneProfile profile;
   final TeamZoneContext contextValue;
@@ -525,54 +519,26 @@ class _AppNavigationPanel extends StatelessWidget {
     closeDrawer?.call();
   }
 
-  // Reseersättning and Kontrakt come with the package Styrelse & ekonomi.
   @override
-  Widget build(BuildContext context) => FutureBuilder<PackageAccess>(
-    future: ClubPackages.boardEconomy(contextValue.clubId),
-    initialData: ClubPackages.known(contextValue.clubId),
-    builder: (context, snapshot) =>
-        _buildPanel(context, snapshot.data?.visible == true),
-  );
-
-  Widget _buildPanel(BuildContext context, bool hasBoardEconomy) {
+  Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    // Reseersättning: the club's claims for the treasurer and club admins.
-    final canTravelClaims =
-        hasBoardEconomy &&
-        (contextValue.can('economy.approve') ||
-            contextValue.can('economy.manage') ||
-            contextValue.can('club.admin'));
-    // Kontrakt: club administrators and the board.
-    final canContracts =
-        hasBoardEconomy &&
-        (contextValue.can('club.admin') ||
-            contextValue.can('board.read') ||
-            contextValue.can('board.manage') ||
-            contextValue.can('economy.manage'));
-    final hasAdminLinks =
-        contextValue.can('club.billing.manage') ||
-        _hasEconomyCapability(contextValue) ||
-        _hasBoardCapability(contextValue) ||
-        canTravelClaims ||
-        canContracts;
     final isLeader =
         contextValue.rolePackage == 'leader' ||
         contextValue.rolePackages.contains('leader');
-    // Mina resor has one home, under Inställningar (UI-01), until Min zon.
-    final hasReferees = refereeSummary != null && onOpenRefereeBoard != null;
+    final canClub = _canOpenClub(contextValue, contexts);
     final canTournaments = isLeader && contextValue.can('event.manage');
+    // Publishing reached through Klubben for the club's communicators; a
+    // team's publisher keeps the rows until Lagets inställningar (step 4).
+    final publishesInClub = canClub && contextValue.can('publication.manage');
+    final canEditorial =
+        contextValue.can('publication.manage') && !publishesInClub;
     final canPublicPages =
-        contextValue.can('publication.manage') ||
-        contextValue.can('team.roster.manage');
-    final hasTools =
-        hasReferees ||
-        canTournaments ||
-        canPublicPages ||
-        _canOpenClub(contextValue) ||
-        contextValue.can('publication.manage');
-    const chevron = Icon(Icons.chevron_right);
+        (contextValue.can('team.roster.manage') ||
+            contextValue.can('publication.manage')) &&
+        !publishesInClub;
+    final hasTools = canTournaments || canEditorial || canPublicPages;
     // A short window gets a tighter footer, so the menu rows keep room.
     final compact = MediaQuery.sizeOf(context).height < 760;
     final divider = Divider(
@@ -663,20 +629,36 @@ class _AppNavigationPanel extends StatelessWidget {
                   ),
                   // Lagstatistik lives in Laget → Statistik only (UI-01).
                 ],
+                // Klubben (UI-05): one row for every club role; its sections
+                // hold what Verktyg and Administration used to list.
+                if (canClub) ...[
+                  divider,
+                  FutureBuilder<RefereeSummary>(
+                    future: refereeSummary,
+                    builder: (context, snapshot) {
+                      final referees = snapshot.data?.coordinatorClubs
+                          .where((item) => item.id == contextValue.clubId)
+                          .firstOrNull;
+                      final pending = referees != null && referees.canManage
+                          ? referees.pendingReports
+                          : 0;
+                      return _NavPanelRow(
+                        key: const Key('drawer-tool-club'),
+                        icon: Icons.domain_outlined,
+                        label: strings.feature('Klubben'),
+                        trailing: pending > 0 ? _NavPanelCount(pending) : null,
+                        selected: currentLocation.startsWith(
+                          ProductRouteContract.club,
+                        ),
+                        onTap: () => _go(ProductRouteContract.club),
+                      );
+                    },
+                  ),
+                ],
                 if (hasTools) ...[
                   divider,
                   _NavPanelSection(strings.feature('Verktyg')),
                 ],
-                if (_canOpenClub(contextValue))
-                  _NavPanelRow(
-                    key: const Key('drawer-tool-club'),
-                    icon: Icons.domain_outlined,
-                    label: strings.feature('Klubb'),
-                    selected: currentLocation.startsWith(
-                      ProductRouteContract.club,
-                    ),
-                    onTap: () => _go(ProductRouteContract.club),
-                  ),
                 if (canTournaments)
                   _NavPanelRow(
                     key: const Key('drawer-tool-tournaments'),
@@ -684,7 +666,7 @@ class _AppNavigationPanel extends StatelessWidget {
                     label: strings.feature('Turneringar'),
                     onTap: () => _go(_tournamentsRoute),
                   ),
-                if (contextValue.can('publication.manage'))
+                if (canEditorial)
                   _NavPanelRow(
                     key: const Key('drawer-tool-editorial'),
                     icon: Icons.newspaper_outlined,
@@ -704,82 +686,6 @@ class _AppNavigationPanel extends StatelessWidget {
                     ),
                     onTap: () => _go(ProductRouteContract.publication),
                   ),
-                // REF-02: one row for the active club's referees.
-                if (hasReferees)
-                  FutureBuilder<RefereeSummary>(
-                    future: refereeSummary,
-                    builder: (context, snapshot) {
-                      final club = snapshot.data?.coordinatorClubs
-                          .where((item) => item.id == contextValue.clubId)
-                          .firstOrNull;
-                      if (club == null) return const SizedBox.shrink();
-                      return _NavPanelRow(
-                        key: const Key('drawer-referee-board'),
-                        icon: club.canManage
-                            ? Icons.assignment_ind_outlined
-                            : Icons.payments_outlined,
-                        label: strings.feature(
-                          club.canManage
-                              ? 'Domartillsättning'
-                              : 'Domarersättning',
-                        ),
-                        trailing: club.canManage && club.pendingReports > 0
-                            ? _NavPanelCount(club.pendingReports)
-                            : null,
-                        selected: currentLocation == _refereeBoardRoute,
-                        onTap: () => onOpenRefereeBoard!(club),
-                      );
-                    },
-                  ),
-                if (hasAdminLinks) ...[
-                  divider,
-                  _NavPanelSection(strings.feature('Administration')),
-                  if (contextValue.can('club.billing.manage'))
-                    _NavPanelRow(
-                      icon: Icons.payments_outlined,
-                      label: strings.feature('Abonnemang'),
-                      trailing: chevron,
-                      onTap: () => _go('/billing'),
-                    ),
-                  if (_hasEconomyCapability(contextValue))
-                    _NavPanelRow(
-                      icon: Icons.account_balance_wallet_outlined,
-                      label: strings.feature('Ekonomi'),
-                      trailing: chevron,
-                      selected: currentLocation.startsWith('/economy'),
-                      onTap: () => _go('/economy'),
-                    ),
-                  if (canTravelClaims)
-                    _NavPanelRow(
-                      key: const Key('drawer-admin-travel-claims'),
-                      icon: Icons.commute_outlined,
-                      label: strings.feature('Reseersättningar'),
-                      trailing: chevron,
-                      selected: currentLocation.startsWith(
-                        ProductRouteContract.travelClaims,
-                      ),
-                      onTap: () => _go(ProductRouteContract.travelClaims),
-                    ),
-                  if (canContracts)
-                    _NavPanelRow(
-                      key: const Key('drawer-admin-contracts'),
-                      icon: Icons.description_outlined,
-                      label: strings.feature('Kontrakt'),
-                      trailing: chevron,
-                      selected: currentLocation.startsWith(
-                        ProductRouteContract.contracts,
-                      ),
-                      onTap: () => _go(ProductRouteContract.contracts),
-                    ),
-                  if (_hasBoardCapability(contextValue))
-                    _NavPanelRow(
-                      icon: Icons.badge_outlined,
-                      label: strings.feature('Styrelse'),
-                      trailing: chevron,
-                      selected: currentLocation.startsWith('/board'),
-                      onTap: () => _go('/board'),
-                    ),
-                ],
               ],
             ),
           ),

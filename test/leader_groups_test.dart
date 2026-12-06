@@ -226,12 +226,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('drawer-tool-club')));
-    // Styrelse and Ledargrupper, not the administrator's teams and rights.
+    // Styrelse (in Styrelse och ekonomi) and Ledargrupper (in Lag och
+    // ledare), not the administrator's teams and rights.
+    await _tap(tester, find.byKey(const ValueKey('club-admin-tabbar-board')));
     expect(find.byKey(const ValueKey('club-admin-board')), findsOneWidget);
     expect(find.byKey(const ValueKey('club-admin-teams')), findsNothing);
     expect(find.byKey(const ValueKey('club-admin-create-team')), findsNothing);
     expect(find.byKey(const ValueKey('club-admin-permissions')), findsNothing);
     expect(find.byKey(const ValueKey('club-admin-register')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('club-admin-tabbar-teams')));
     await _tap(tester, find.byKey(const ValueKey('club-admin-leader-groups')));
     expect(find.text('Herrsektionen'), findsOneWidget);
     expect(tester.takeException(), isNull);
