@@ -101,7 +101,9 @@ void main() {
         const preferences = SharedPreferencesLanguagePreferences();
         await tester.pumpWidget(_verifiedApp(languagePreferences: preferences));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Inställningar').first);
+        await tester.tap(find.byKey(const Key('drawer-my-zone')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('setting-language')));
         await tester.pumpAndSettle();
@@ -121,7 +123,9 @@ void main() {
           ).languageCode,
           'en',
         );
-        await tester.tap(find.text('Settings').first);
+        await tester.tap(find.byKey(const Key('drawer-my-zone')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('setting-language')));
         await tester.pumpAndSettle();
@@ -189,7 +193,7 @@ void main() {
           .toStringDeep();
       semantics.dispose();
       expect(tree, contains('Kalender'));
-      expect(tree, contains('Inställningar'));
+      expect(tree, contains('Min zon'));
       expect(tree, contains('Logga ut'));
     });
 

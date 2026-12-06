@@ -130,7 +130,6 @@ void main() {
       'drawer-workspace-training',
       'drawer-workspace-team_development',
       'drawer-workspace-development',
-      'drawer-workspace-statistics',
       'drawer-tool-club',
       'drawer-tool-tournaments',
       'drawer-tool-editorial',

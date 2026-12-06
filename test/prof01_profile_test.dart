@@ -254,7 +254,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     // The squad page's Hantera menu is the team's: club settings live
-    // under Inställningar > Klubb and on the club's admin page.
+    // on the club's admin page.
     await tester.tap(find.byTooltip('Hantera'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('manage-add-person')), findsOneWidget);
@@ -263,10 +263,8 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
-    await _openSettings(tester, profile, clubAdmin: true);
-    await tester.tap(find.widgetWithText(Tab, 'Klubb'));
-    await tester.pumpAndSettle();
-    final colors = find.byKey(const ValueKey('club-colors-club'));
+    await _openClubLook(tester, profile);
+    final colors = find.byKey(const ValueKey('club-admin-colors'));
     await tester.ensureVisible(colors);
     await tester.pumpAndSettle();
     await tester.tap(colors);
@@ -309,14 +307,16 @@ void main() {
         Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
     expect(brightness(), Brightness.light);
     await tester.scrollUntilVisible(
-      find.text('Inställningar').last,
+      find.byKey(const Key('drawer-my-zone')),
       250,
       scrollable: find.descendant(
         of: find.byKey(const Key('app-navigation-panel-list')),
         matching: find.byType(Scrollable),
       ),
     );
-    await tester.tap(find.text('Inställningar').last);
+    await tester.tap(find.byKey(const Key('drawer-my-zone')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
     await tester.pumpAndSettle();
     final selector = find.byKey(const ValueKey('setting-theme-mode'));
     expect(selector, findsOneWidget);
@@ -334,36 +334,21 @@ void main() {
     expect(await persistence.readBrightnessMode(), 'light');
   });
 
-  testWidgets('club settings are a tab for club administrators only', (
+  testWidgets('club look lives on Klubb, not in Inställningar (UI-01)', (
     tester,
   ) async {
     final profile = _Profile();
-    await _openSettings(tester, profile);
-    expect(find.widgetWithText(Tab, 'Klubb'), findsNothing);
-    await tester.pumpWidget(const SizedBox());
     await _openSettings(tester, profile, clubAdmin: true);
-    await tester.tap(find.widgetWithText(Tab, 'Klubb'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('club-settings-club')), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Klubb'), findsNothing);
+    expect(find.text('Min profil och statistik'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await _openClubLook(tester, profile);
+    expect(find.byKey(const ValueKey('club-admin-badge')), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('club-settings-club')),
-        matching: find.text('Testklubben'),
-      ),
+      find.byKey(const ValueKey('club-admin-verification')),
       findsOneWidget,
     );
-    // Public pages have their own settings tab.
-    expect(find.byKey(const ValueKey('club-public-club')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('club-badge-upload-club')),
-      findsOneWidget,
-    );
-    expect(find.text('Ladda upp klubbmärke'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('club-verification-club')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('club-colors-club')));
+    await tester.tap(find.byKey(const ValueKey('club-admin-colors')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('club-primary-#0b1f3a')));
     await tester.pump();
@@ -798,14 +783,35 @@ Future<void> _openSettings(
   await tester.pumpWidget(_app(profile, clubAdmin: clubAdmin));
   await tester.pumpAndSettle();
   await tester.scrollUntilVisible(
-    find.text('Inställningar').last,
+    find.byKey(const Key('drawer-my-zone')),
     250,
     scrollable: find.descendant(
       of: find.byKey(const Key('app-navigation-panel-list')),
       matching: find.byType(Scrollable),
     ),
   );
-  await tester.tap(find.text('Inställningar').last);
+  await tester.tap(find.byKey(const Key('drawer-my-zone')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
+  await tester.pumpAndSettle();
+}
+
+/// Klubb → Klubben: the club's badge, colours and verification.
+Future<void> _openClubLook(WidgetTester tester, _Profile profile) async {
+  await tester.pumpWidget(_app(profile, clubAdmin: true));
+  await tester.pumpAndSettle();
+  final club = find.byKey(const Key('drawer-tool-club'));
+  await tester.scrollUntilVisible(
+    club,
+    250,
+    scrollable: find.descendant(
+      of: find.byKey(const Key('app-navigation-panel-list')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.tap(club);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('club-admin-tabbar-club')));
   await tester.pumpAndSettle();
 }
 

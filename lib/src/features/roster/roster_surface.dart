@@ -315,7 +315,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
     if (widget.contextValue.teamId == null) {
       final noTeam = _NoTeamMembershipSurface(
         onManageConnections: () =>
-            GoRouter.of(context).go(ProductRouteContract.settings),
+            GoRouter.of(context).go(ProductRouteContract.myZone),
       );
       final clubHome = widget.clubHome;
       return clubHome == null
@@ -427,10 +427,9 @@ class _RosterSurfaceState extends State<_RosterSurface> {
           context,
         ).feature('Din roll saknar behörighet att visa den här truppen.'),
         action: OutlinedButton.icon(
-          onPressed: () =>
-              GoRouter.of(context).go(ProductRouteContract.settings),
-          icon: const Icon(Icons.settings_outlined),
-          label: Text(AppStrings.of(context).feature('Inställningar')),
+          onPressed: () => GoRouter.of(context).go(ProductRouteContract.myZone),
+          icon: const Icon(Icons.account_circle_outlined),
+          label: Text(AppStrings.of(context).feature('Min zon')),
         ),
       );
     }
@@ -756,19 +755,19 @@ class _RosterSurfaceState extends State<_RosterSurface> {
                                 // A brand-new team's empty roster used to have no action
                                 // here at all, unlike every other empty/blocked state on
                                 // this screen. Found via a physical walkthrough of a
-                                // freshly created team. Points at Inställningar, not
+                                // freshly created team. Points at Min zon, not
                                 // straight at the code dialog: "Använd kod" was removed
                                 // from the Trupp tab entirely and consolidated into the
-                                // profile settings page (see profile_settings_surface.dart).
+                                // Min zon (see my_zone_page.dart).
                                 action: OutlinedButton.icon(
                                   onPressed: () => GoRouter.of(
                                     context,
-                                  ).go(ProductRouteContract.settings),
-                                  icon: const Icon(Icons.settings_outlined),
+                                  ).go(ProductRouteContract.myZone),
+                                  icon: const Icon(
+                                    Icons.account_circle_outlined,
+                                  ),
                                   label: Text(
-                                    AppStrings.of(
-                                      context,
-                                    ).feature('Inställningar'),
+                                    AppStrings.of(context).feature('Min zon'),
                                   ),
                                 ),
                               ),
@@ -1335,8 +1334,8 @@ class _NoTeamMembershipSurface extends StatelessWidget {
     ),
     action: FilledButton.icon(
       onPressed: onManageConnections,
-      icon: const Icon(Icons.settings_outlined),
-      label: Text(AppStrings.of(context).feature('Inställningar')),
+      icon: const Icon(Icons.account_circle_outlined),
+      label: Text(AppStrings.of(context).feature('Min zon')),
     ),
   );
 }
@@ -4071,13 +4070,13 @@ class _RosterPersonDetailsView extends StatelessWidget {
           icon: Icons.person_off_outlined,
           title: strings.feature('Du har ingen profil i det här laget'),
           message: strings.feature(
-            'Byt till ett lag där du är spelare eller ledare, eller se dina kontouppgifter under Inställningar.',
+            'Byt till ett lag där du är spelare eller ledare, eller se dina uppgifter i Min zon.',
           ),
           action: OutlinedButton.icon(
             onPressed: () =>
-                GoRouter.of(context).go(ProductRouteContract.settings),
-            icon: const Icon(Icons.settings_outlined),
-            label: Text(strings.feature('Inställningar')),
+                GoRouter.of(context).go(ProductRouteContract.myZone),
+            icon: const Icon(Icons.account_circle_outlined),
+            label: Text(strings.feature('Min zon')),
           ),
         );
       }

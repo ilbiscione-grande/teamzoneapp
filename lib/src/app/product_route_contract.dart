@@ -44,6 +44,9 @@ class ProductRouteContract {
 
   /// Mina kontrakt: the signed-in person's own contracts.
   static const myContracts = '/my-contracts';
+
+  /// Min zon: everything about yourself (UI-03).
+  static const myZone = '/me';
   static const settings = '/settings';
   static const support = '/support';
 
@@ -72,6 +75,7 @@ class ProductRouteContract {
     travelClaims,
     contracts,
     myContracts,
+    myZone,
     settings,
     support,
   };

@@ -11,7 +11,7 @@ import 'package:teamzone_app/src/features/membership/membership_services.dart';
 
 // "Medlem i klubben" (2026-11-11): a club-wide role without a team or any
 // capability. Someone who only has it gets the app, not the waiting room,
-// and finds Mina avgifter under Inställningar.
+// and finds Mina avgifter in Min zon.
 void main() {
   testWidgets('a member of the club without a team gets the app', (
     tester,
@@ -41,9 +41,9 @@ void main() {
 
     await tester.tap(find.text('Mer').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Inställningar').last);
+    await tester.tap(find.text('Min zon').last);
     await tester.pumpAndSettle();
-    final myFees = find.byKey(const ValueKey('setting-my-fees'));
+    final myFees = find.byKey(const ValueKey('my-zone-fees'));
     await tester.ensureVisible(myFees);
     await tester.pumpAndSettle();
     await tester.tap(myFees);

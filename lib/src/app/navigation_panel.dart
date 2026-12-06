@@ -560,20 +560,13 @@ class _AppNavigationPanel extends StatelessWidget {
     final isLeader =
         contextValue.rolePackage == 'leader' ||
         contextValue.rolePackages.contains('leader');
-    // Mina resor: those who travel for the club. Everyone else finds it under
-    // Inställningar.
-    final hasTrips =
-        hasBoardEconomy &&
-        (isLeader ||
-            contextValue.rolePackage == 'club_functionary' ||
-            contextValue.rolePackages.contains('club_functionary'));
+    // Mina resor has one home, under Inställningar (UI-01), until Min zon.
     final hasReferees = refereeSummary != null && onOpenRefereeBoard != null;
     final canTournaments = isLeader && contextValue.can('event.manage');
     final canPublicPages =
         contextValue.can('publication.manage') ||
         contextValue.can('team.roster.manage');
     final hasTools =
-        hasTrips ||
         hasReferees ||
         canTournaments ||
         canPublicPages ||
@@ -668,14 +661,7 @@ class _AppNavigationPanel extends StatelessWidget {
                     ),
                     onTap: () => _go(ProductRouteContract.development),
                   ),
-                  if (contextValue.can('event.manage') ||
-                      contextValue.can('event.attendance.manage'))
-                    _NavPanelRow(
-                      key: const Key('drawer-workspace-statistics'),
-                      icon: Icons.query_stats_outlined,
-                      label: strings.feature('Lagstatistik'),
-                      onTap: () => _go(ProductRouteContract.teamStatistics),
-                    ),
+                  // Lagstatistik lives in Laget → Statistik only (UI-01).
                 ],
                 if (hasTools) ...[
                   divider,
@@ -690,16 +676,6 @@ class _AppNavigationPanel extends StatelessWidget {
                       ProductRouteContract.club,
                     ),
                     onTap: () => _go(ProductRouteContract.club),
-                  ),
-                if (hasTrips)
-                  _NavPanelRow(
-                    key: const Key('drawer-tool-trips'),
-                    icon: Icons.directions_car_outlined,
-                    label: strings.feature('Mina resor'),
-                    selected: currentLocation.startsWith(
-                      ProductRouteContract.trips,
-                    ),
-                    onTap: () => _go(ProductRouteContract.trips),
                   ),
                 if (canTournaments)
                   _NavPanelRow(
@@ -816,13 +792,15 @@ class _AppNavigationPanel extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
+                        // Min zon holds Inställningar (UI-03).
                         child: TextButton.icon(
+                          key: const Key('drawer-my-zone'),
                           style: TextButton.styleFrom(
                             foregroundColor: theme.colorScheme.onSurface,
                           ),
-                          onPressed: () => _go(ProductRouteContract.settings),
-                          icon: const Icon(Icons.settings_outlined),
-                          label: Text(strings.feature('Inställningar')),
+                          onPressed: () => _go(ProductRouteContract.myZone),
+                          icon: const Icon(Icons.account_circle_outlined),
+                          label: Text(strings.feature('Min zon')),
                         ),
                       ),
                       VerticalDivider(

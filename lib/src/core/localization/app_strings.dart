@@ -1959,8 +1959,8 @@ class AppStrings {
     'Nyheter': 'News',
     'Skriv och publicera nyheter på klubbens publika sida.':
         'Write and publish news on the club’s public site.',
-    'Klubbens och lagens publika sidor, vad som visas och nyheter.':
-        'Public club and team pages, what is shown and news.',
+    'Klubbens och lagens publika sidor och vad som visas.':
+        'The club and team public pages and what they show.',
     'Du har inga supportärenden.': 'You have no support cases.',
     'Svara eller be om uppgifter': 'Reply or request details',
     'Visa meddelanden': 'View messages',
@@ -3427,9 +3427,16 @@ class AppStrings {
     'Klubbfunktionär – hela klubben': 'Club functionary – whole club',
     'Inga spelare i truppen ännu.': 'No players in the squad yet.',
     'Du har ingen profil i det här laget': 'You have no profile in this team',
-    'Byt till ett lag där du är spelare eller ledare, eller se dina kontouppgifter under Inställningar.':
-        'Switch to a team where you are a player or leader, or see your account details under Settings.',
+    'Byt till ett lag där du är spelare eller ledare, eller se dina uppgifter i Min zon.':
+        'Switch to a team where you are a player or leader, or see your details in My zone.',
     'Min profil': 'My profile',
+    'Min zon': 'My zone',
+    'Mitt i klubben': 'In the club',
+    'Mina lag och koder': 'My teams and codes',
+    'Vilka lag och roller du är kopplad till. Har du fått en inbjudan eller lagkod lägger du till den här.':
+        'The teams and roles you are connected to. Add an invitation or team code you have received here.',
+    'Språk, utseende, kalender, notiser, integritet och konto.':
+        'Language, appearance, calendar, notifications, privacy and account.',
     'Sökningen kunde inte laddas. Lagets deltagare visas fortfarande.':
         'Search could not be loaded. The team\'s participants are still shown.',
     'Kallelserna är skickade.': 'The callups have been sent.',

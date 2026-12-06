@@ -164,7 +164,7 @@ class _ProductShellState extends State<_ProductShell> {
   }
 
   /// Opens a destination from "Mer" or the quick actions: the router, the
-  /// public page in the browser, the referee board or the own profile.
+  /// public page in the browser or the referee board.
   void _openAction(String route) {
     if (route.startsWith('http')) {
       unawaited(
@@ -173,8 +173,6 @@ class _ProductShellState extends State<_ProductShell> {
     } else if (route == _refereeBoardRoute) {
       final club = _refereeClub;
       if (club != null) unawaited(_openRefereeBoard(club));
-    } else if (route == _ownProfileRoute) {
-      _openOwnProfile();
     } else if (route == _tournamentsRoute) {
       unawaited(_openTournaments());
     } else {
@@ -204,14 +202,17 @@ class _ProductShellState extends State<_ProductShell> {
     );
   }
 
+  /// Your own member page exists in a team where you are not only guardian.
+  bool get _hasOwnTeamProfile =>
+      widget.contextValue.teamId != null &&
+      widget.contextValue.rolePackage != 'guardian';
+
+  /// Without a member page in the active team, Min zon is your own place.
   void _openOwnProfile() {
     _scaffoldKey.currentState?.closeDrawer();
     final location = _router.routeInformationProvider.value.uri.toString();
-    final hasTeamProfile =
-        widget.contextValue.teamId != null &&
-        widget.contextValue.rolePackage != 'guardian';
-    if (!hasTeamProfile) {
-      _router.go(ProductRouteContract.settings);
+    if (!_hasOwnTeamProfile) {
+      _router.go(ProductRouteContract.myZone);
     } else if (!location.startsWith(ProductRouteContract.ownTeamProfile)) {
       _router.push(ProductRouteContract.ownTeamProfile);
     }
@@ -572,6 +573,19 @@ class _ProductShellState extends State<_ProductShell> {
         builder: (_, _) => _PublicationSelfServiceSurface(
           clubId: widget.contextValue.clubId,
           editorial: widget.editorial,
+        ),
+      ),
+      GoRoute(
+        path: ProductRouteContract.myZone,
+        builder: (_, _) => _MyZoneSurface(
+          contextValue: widget.contextValue,
+          contexts: widget.contexts,
+          roster: widget.roster,
+          membership: widget.membership,
+          onContextsChanged: widget.onContextsChanged,
+          onOpenOwnProfile: _hasOwnTeamProfile
+              ? () => _router.push(ProductRouteContract.ownTeamProfile)
+              : null,
         ),
       ),
       GoRoute(
@@ -1362,19 +1376,7 @@ class _ProductShellState extends State<_ProductShell> {
               ? null
               : () => _scaffoldKey.currentState?.closeDrawer(),
           ownSummary: _ownSummary,
-          onOpenOwnProfile: () {
-            _scaffoldKey.currentState?.closeDrawer();
-            final hasTeamProfile =
-                widget.contextValue.teamId != null &&
-                widget.contextValue.rolePackage != 'guardian';
-            if (!hasTeamProfile) {
-              _router.go(ProductRouteContract.settings);
-            } else if (!location.startsWith(
-              ProductRouteContract.ownTeamProfile,
-            )) {
-              _router.push(ProductRouteContract.ownTeamProfile);
-            }
-          },
+          onOpenOwnProfile: _openOwnProfile,
         );
         return PopScope<void>(
           canPop: false,
@@ -2173,7 +2175,6 @@ extension on _QuickAction {
 /// Special routes the shell opens itself rather than through the router.
 const _refereeBoardRoute = 'teamzone:referee-board';
 const _clubTeamRequestsRoute = '/team?action=team-requests';
-const _ownProfileRoute = 'teamzone:own-profile';
 
 const _tournamentsRoute = 'teamzone:tournaments';
 
@@ -2198,13 +2199,7 @@ List<_QuickAction> _moreActionsFor(
         label: strings.destination(ProductRouteContract.workspaces),
         route: ProductRouteContract.workspaces,
       ),
-    if (contextValue.can('event.manage') ||
-        contextValue.can('event.attendance.manage'))
-      (
-        icon: Icons.query_stats_outlined,
-        label: strings.feature('Lagstatistik'),
-        route: ProductRouteContract.teamStatistics,
-      ),
+    // Lagstatistik lives in Laget → Statistik only (UI-01).
     // Klubb: the club administrator's work in one place.
     // The treasurer sees it for the fees, the chair and secretary for
     // Styrelse and Ledargrupper.
@@ -2264,15 +2259,11 @@ List<_QuickAction> _moreActionsFor(
         label: strings.feature('Vår publika sida'),
         route: publicUrl,
       ),
+    // Min zon holds the profile and Inställningar (UI-03).
     (
-      icon: Icons.person_outline,
-      label: strings.feature('Min profil'),
-      route: _ownProfileRoute,
-    ),
-    (
-      icon: Icons.settings_outlined,
-      label: strings.destination(ProductRouteContract.settings),
-      route: ProductRouteContract.settings,
+      icon: Icons.account_circle_outlined,
+      label: strings.feature('Min zon'),
+      route: ProductRouteContract.myZone,
     ),
   ];
 }

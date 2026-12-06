@@ -411,119 +411,9 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
     }
   }
 
-  Widget _buildTeamTab(BuildContext context, AppStrings strings) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: _teamItems(context, strings),
-  );
-
-  /// One entry per club the user administers.
-  List<TeamZoneContext> get _adminClubs => {
-    for (final item in widget.contexts)
-      if (item.capabilities.contains('club.admin')) item.clubId: item,
-  }.values.toList(growable: false);
-
-  Widget _buildClubTab(BuildContext context, AppStrings strings) => ListView(
-    key: const ValueKey('club-settings'),
-    padding: const EdgeInsets.all(16),
-    children: _clubItems(context, strings),
-  );
-
-  List<Widget> _clubItems(BuildContext context, AppStrings strings) {
-    final clubs = _adminClubs;
-    final theme = Theme.of(context);
-    return [
-      Text(
-        strings.feature('Klubbinställningar'),
-        style: theme.textTheme.titleMedium,
-      ),
-      const SizedBox(height: 8),
-      Text(
-        strings.feature(
-          'För klubbens administratörer: klubbmärke, färger och verifiering.',
-        ),
-        style: theme.textTheme.bodyMedium,
-      ),
-      for (final club in clubs) ...[
-        const SizedBox(height: 16),
-        Card(
-          key: ValueKey('club-settings-${club.clubId}'),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ClubSettingsHeader(
-                key: ValueKey('club-header-${club.clubId}'),
-                profile: widget.profileServices,
-                clubId: club.clubId,
-                clubName: club.clubName,
-              ),
-              const Divider(height: 1),
-              ListTile(
-                key: ValueKey('club-badge-${club.clubId}'),
-                leading: const Icon(Icons.verified_user_outlined),
-                title: Text(strings.feature('Klubbmärke')),
-                subtitle: Text(
-                  strings.feature('Visas på klubbens medlemskort.'),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _ClubBadgeDialog(
-                    profile: widget.profileServices,
-                    clubId: club.clubId,
-                    clubName: club.clubName,
-                  ),
-                ),
-              ),
-              ListTile(
-                key: ValueKey('club-colors-${club.clubId}'),
-                leading: const Icon(Icons.palette_outlined),
-                title: Text(strings.feature('Klubbens färger')),
-                subtitle: Text(
-                  strings.feature('Färger på klubbens publika sidor.'),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showDialog<bool>(
-                  context: context,
-                  builder: (_) => _ClubColorsDialog(
-                    profile: widget.profileServices,
-                    clubId: club.clubId,
-                    clubName: club.clubName,
-                  ),
-                ),
-              ),
-              ListTile(
-                key: ValueKey('club-verification-${club.clubId}'),
-                leading: const Icon(Icons.verified_outlined),
-                title: Text(strings.feature('Klubbverifiering')),
-                subtitle: Text(
-                  strings.feature(
-                    'Se officiell status eller skicka underlag till TeamZone.',
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => _ClubVerificationSheet(
-                    clubId: club.clubId,
-                    membership: widget.membership,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final showTeam = widget.contexts.any((item) => item.teamId != null);
-    final showClub = _adminClubs.isNotEmpty;
     final showPublic = _publicPageContexts.isNotEmpty;
     if (widget.embedded) {
       final sections = <(String, Widget)>[
@@ -541,17 +431,6 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
             ],
           ),
         ),
-        if (showTeam)
-          (
-            strings.feature('Lag'),
-            ListView(
-              key: const ValueKey('team-settings'),
-              padding: const EdgeInsets.all(16),
-              children: _teamItems(context, strings),
-            ),
-          ),
-        if (showClub)
-          (strings.feature('Klubb'), _buildClubTab(context, strings)),
         if (showPublic)
           (
             strings.feature('Publika sidor'),
@@ -579,16 +458,13 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
       );
     }
     return DefaultTabController(
-      length:
-          1 + (showTeam ? 1 : 0) + (showClub ? 1 : 0) + (showPublic ? 1 : 0),
+      length: 1 + (showPublic ? 1 : 0),
       child: Scaffold(
         appBar: AppBar(
           title: Text(strings.feature('Inställningar')),
           bottom: TabBar(
             tabs: [
               Tab(text: strings.feature('Personligt')),
-              if (showTeam) Tab(text: strings.feature('Lag')),
-              if (showClub) Tab(text: strings.feature('Klubb')),
               if (showPublic) Tab(text: strings.feature('Publika sidor')),
             ],
           ),
@@ -606,8 +482,6 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
                   ..._privacyItems(context, strings),
                 ],
               ),
-              if (showTeam) _buildTeamTab(context, strings),
-              if (showClub) _buildClubTab(context, strings),
               if (showPublic) _buildPublicPagesTab(context, strings),
             ],
           ),
@@ -616,91 +490,9 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
     );
   }
 
-  bool get _hasOwnTeamProfile => widget.contexts.any(
-    (item) => item.teamId != null && item.rolePackage != 'guardian',
-  );
-
   List<Widget> _generalItems(BuildContext context, AppStrings strings) => [
-    // The profile page embeds these settings; no link back to itself there.
-    if (!widget.embedded && _hasOwnTeamProfile) ...[
-      Card(
-        child: ListTile(
-          key: const ValueKey('setting-own-profile'),
-          leading: const Icon(Icons.person_outline),
-          title: Text(strings.feature('Min profil och statistik')),
-          subtitle: Text(
-            strings.feature(
-              'Dina uppgifter, din närvaro och dina kallelser i laget.',
-            ),
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () =>
-              GoRouter.of(context).push(ProductRouteContract.ownTeamProfile),
-        ),
-      ),
-      const SizedBox(height: 24),
-    ],
-    // Mina avgifter: before, reached only from a fee reminder (2026-11-11).
-    if (!widget.embedded && widget.membership is ClubFeesProvider) ...[
-      Card(
-        child: ListTile(
-          key: const ValueKey('setting-my-fees'),
-          leading: const Icon(Icons.receipt_long_outlined),
-          title: Text(strings.feature('Mina avgifter')),
-          subtitle: Text(
-            strings.feature(
-              'Medlems- och lagavgifter för dig och dina barn, och hur du betalar.',
-            ),
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => GoRouter.of(context).push(ProductRouteContract.fees),
-        ),
-      ),
-      const SizedBox(height: 24),
-    ],
-    // Mina resor: the user's own trip journal for travel reimbursement.
-    // Mina kontrakt too; both in the package Styrelse & ekonomi.
-    if (!widget.embedded && widget.activeClubId != null)
-      FutureBuilder<PackageAccess>(
-        future: ClubPackages.boardEconomy(widget.activeClubId!),
-        builder: (context, snapshot) {
-          if (snapshot.data?.visible != true) return const SizedBox.shrink();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Card(
-                child: ListTile(
-                  key: const ValueKey('setting-my-trips'),
-                  leading: const Icon(Icons.directions_car_outlined),
-                  title: Text(strings.feature('Mina resor')),
-                  subtitle: Text(
-                    strings.feature(
-                      'Dina resor till träningar, matcher och möten, och reseersättning från klubben.',
-                    ),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () =>
-                      GoRouter.of(context).push(ProductRouteContract.trips),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  key: const ValueKey('setting-my-contracts'),
-                  leading: const Icon(Icons.description_outlined),
-                  title: Text(strings.feature('Mina kontrakt')),
-                  subtitle: Text(strings.feature('Dina avtal med klubben.')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => GoRouter.of(
-                    context,
-                  ).push(ProductRouteContract.myContracts),
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
-          );
-        },
-      ),
+    // Min profil, Mina avgifter, kontrakt, resor and the team connections
+    // live in Min zon (UI-03); this page is the app and the account.
     Builder(
       builder: (context) {
         final scope = LanguagePreferenceScope.of(context);
@@ -896,51 +688,6 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
     ],
   ];
 
-  List<Widget> _teamItems(BuildContext context, AppStrings strings) => [
-    Text(
-      strings.feature('Mina lagkopplingar'),
-      style: Theme.of(context).textTheme.titleMedium,
-    ),
-    const SizedBox(height: 8),
-    Text(
-      strings.feature(
-        'Här ser du vilka lag och roller du är kopplad till, och '
-        'kan lägga till en ny koppling med en inbjudan eller '
-        'lagkod.',
-      ),
-      style: Theme.of(context).textTheme.bodyMedium,
-    ),
-    const SizedBox(height: 16),
-    FilledButton.icon(
-      onPressed: () => _showUseCodeDialog(
-        context,
-        roster: widget.roster,
-        onClaimed: widget.onContextsChanged,
-      ),
-      icon: const Icon(Icons.vpn_key_outlined),
-      label: Text(strings.feature('Använd kod')),
-    ),
-    const SizedBox(height: 16),
-    if (widget.contexts.isEmpty)
-      Text(strings.feature('Du har inga lagkopplingar ännu.'))
-    else
-      for (final item in widget.contexts)
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.shield_outlined),
-            title: Text(item.teamName ?? item.clubName),
-            subtitle: Text(
-              item.teamName == null
-                  ? _contextRolesLabel(strings, item)
-                  : '${item.clubName} · '
-                        '${_contextRolesLabel(strings, item)}',
-            ),
-          ),
-        ),
-    // attendance-export:hook (temporary laget.se export)
-    ...AttendanceExportFeature.teamSettingsEntries(context, widget.contexts),
-  ];
-
   /// Contexts that may work with public pages: publishers and the team
   /// leaders who apply for and follow their team page.
   List<TeamZoneContext> get _publicPageContexts => [
@@ -972,9 +719,7 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
       ),
       const SizedBox(height: 8),
       Text(
-        strings.feature(
-          'Klubbens och lagens publika sidor, vad som visas och nyheter.',
-        ),
+        strings.feature('Klubbens och lagens publika sidor och vad som visas.'),
         style: theme.textTheme.bodyMedium,
       ),
       for (final items in byClub.values) ...[
@@ -1035,31 +780,7 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
                     ),
                   ),
                 ),
-              // One newsroom per club, opened from a publishing context.
-              for (final item
-                  in items
-                      .where((item) => item.can('publication.manage'))
-                      .take(1))
-                ListTile(
-                  key: ValueKey('club-news-${item.clubId}'),
-                  leading: const Icon(Icons.newspaper_outlined),
-                  title: Text(strings.feature('Nyheter')),
-                  subtitle: Text(
-                    strings.feature(
-                      'Skriv och publicera nyheter på klubbens publika sida.',
-                    ),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => _EditorialSurface(
-                        contextValue: item,
-                        contexts: widget.contexts,
-                        editorial: widget.editorial,
-                      ),
-                    ),
-                  ),
-                ),
+              // Nyheter: the menu's Nyhetsredaktion is its one home (UI-01).
             ],
           ),
         ),
@@ -1223,90 +944,6 @@ class _ColorThemeSwatch extends StatelessWidget {
                 )
               : null,
         ),
-      ),
-    );
-  }
-}
-
-/// The club's name and current badge, with the badge upload one tap away.
-class _ClubSettingsHeader extends StatefulWidget {
-  const _ClubSettingsHeader({
-    super.key,
-    required this.profile,
-    required this.clubId,
-    required this.clubName,
-  });
-  final ProfileServices profile;
-  final String clubId, clubName;
-  @override
-  State<_ClubSettingsHeader> createState() => _ClubSettingsHeaderState();
-}
-
-class _ClubSettingsHeaderState extends State<_ClubSettingsHeader> {
-  late Future<String?> _badge = widget.profile.clubBadgeUrl(widget.clubId);
-
-  Future<void> _editBadge() async {
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _ClubBadgeDialog(
-        profile: widget.profile,
-        clubId: widget.clubId,
-        clubName: widget.clubName,
-      ),
-    );
-    if (mounted) {
-      setState(() => _badge = widget.profile.clubBadgeUrl(widget.clubId));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-      child: FutureBuilder<String?>(
-        future: _badge,
-        builder: (context, snapshot) {
-          final url = snapshot.data;
-          return Row(
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: _editBadge,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                  ),
-                  child: _ClubBadge(name: widget.clubName, url: url, size: 64),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.clubName, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 6),
-                    OutlinedButton.icon(
-                      key: ValueKey('club-badge-upload-${widget.clubId}'),
-                      onPressed: _editBadge,
-                      icon: const Icon(Icons.upload_outlined, size: 18),
-                      label: Text(
-                        strings.feature(
-                          url == null
-                              ? 'Ladda upp klubbmärke'
-                              : 'Byt klubbmärke',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
       ),
     );
   }

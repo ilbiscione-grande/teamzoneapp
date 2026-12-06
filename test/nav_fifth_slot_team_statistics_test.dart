@@ -216,18 +216,18 @@ void main() {
       expect(labels(tester), ['Laget', 'Kalender', 'Hem', 'Inkorg', 'Mer']);
     });
 
-    testWidgets('a player gets the profile and the settings, not Utveckling', (
-      tester,
-    ) async {
+    testWidgets('a player gets Min zon, not Utveckling', (tester) async {
       await pumpPhone(tester, context0(role: 'player'));
       final more = await moreLabels(tester);
-      expect(more, containsAll(['Min profil', 'Inställningar']));
+      // Min zon holds the profile and Inställningar (UI-03).
+      expect(more, contains('Min zon'));
+      expect(more, isNot(contains('Inställningar')));
       expect(more, isNot(contains('Utveckling')));
       expect(more, isNot(contains('Arbetsytor')));
       expect(more, isNot(contains('Lagstatistik')));
     });
 
-    testWidgets('leaders get Arbetsytor with Utveckling and Statistik', (
+    testWidgets('leaders get Arbetsytor; Lagstatistik lives only in Laget', (
       tester,
     ) async {
       await pumpPhone(
@@ -235,12 +235,14 @@ void main() {
         context0(role: 'leader', capabilities: {'event.manage'}),
       );
       final more = await moreLabels(tester);
-      expect(more, containsAll(['Arbetsytor', 'Lagstatistik']));
+      expect(more, contains('Arbetsytor'));
+      // UI-01: one home per function; statistics is Laget → Statistik.
+      expect(more, isNot(contains('Lagstatistik')));
       await tester.tap(find.text('Arbetsytor'));
       await tester.pumpAndSettle();
       expect(find.text('Moduler'), findsOneWidget);
       expect(find.byKey(const Key('workspace-development')), findsOneWidget);
-      expect(find.byKey(const Key('workspace-statistics')), findsOneWidget);
+      expect(find.byKey(const Key('workspace-statistics')), findsNothing);
       expect(labels(tester).last, 'Mer');
     });
 

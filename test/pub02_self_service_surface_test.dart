@@ -178,14 +178,16 @@ Future<void> _open(WidgetTester tester, _Editorial editorial) async {
   await tester.pumpAndSettle();
   // Public pages live under their own settings tab.
   await tester.scrollUntilVisible(
-    find.text('Inställningar').last,
+    find.byKey(const Key('drawer-my-zone')),
     250,
     scrollable: find.descendant(
       of: find.byKey(const Key('app-navigation-panel-list')),
       matching: find.byType(Scrollable),
     ),
   );
-  await tester.tap(find.text('Inställningar').last);
+  await tester.tap(find.byKey(const Key('drawer-my-zone')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(Tab, 'Publika sidor'));
   await tester.pumpAndSettle();

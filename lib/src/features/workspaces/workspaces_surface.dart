@@ -144,7 +144,6 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
 
   @override
   Widget build(BuildContext context) {
-    final contextValue = widget.contextValue;
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     return ListView(
@@ -171,21 +170,6 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
             onTap: () => widget.onNavigate(ProductRouteContract.development),
           ),
         ),
-        if (contextValue.can('event.manage') ||
-            contextValue.can('event.attendance.manage'))
-          Card(
-            child: ListTile(
-              key: const Key('workspace-statistics'),
-              leading: const Icon(Icons.query_stats_outlined),
-              title: Text(strings.feature('Lagstatistik')),
-              subtitle: Text(
-                strings.feature('Närvaro, svar och aktiviteter över tid'),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  widget.onNavigate(ProductRouteContract.teamStatistics),
-            ),
-          ),
         const SizedBox(height: 24),
         Text(strings.feature('Moduler'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
@@ -210,17 +194,25 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
                     onTap: _opener(module),
                     leading: Icon(_icons[module.key] ?? Icons.widgets_outlined),
                     title: Text(strings.moduleTitle(module.key, module.title)),
-                    subtitle: Text(
-                      _opener(module) != null
-                          ? strings.moduleDescription(
-                              module.key,
-                              module.description,
-                            )
-                          : '${strings.moduleDescription(module.key, module.description)}. ${strings.feature('Byggs nu.')}',
-                    ),
-                    trailing: Chip(
-                      label: Text(strings.feature(_status(module))),
-                      visualDensity: VisualDensity.compact,
+                    // The status sits under the text, not as a trailing chip
+                    // that a narrow tile cannot hold.
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _opener(module) != null
+                              ? strings.moduleDescription(
+                                  module.key,
+                                  module.description,
+                                )
+                              : '${strings.moduleDescription(module.key, module.description)}. ${strings.feature('Byggs nu.')}',
+                        ),
+                        const SizedBox(height: 4),
+                        Chip(
+                          label: Text(strings.feature(_status(module))),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
                     ),
                   ),
               ],

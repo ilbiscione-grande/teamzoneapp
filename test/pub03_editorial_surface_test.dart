@@ -434,14 +434,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Nyhetsredaktion'), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('Inställningar').last,
+      find.byKey(const Key('drawer-my-zone')),
       250,
       scrollable: find.descendant(
         of: find.byKey(const Key('app-navigation-panel-list')),
         matching: find.byType(Scrollable),
       ),
     );
-    await tester.tap(find.text('Inställningar').last);
+    await tester.tap(find.byKey(const Key('drawer-my-zone')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(Tab, 'Publika sidor'), findsNothing);
     expect(find.widgetWithText(ListTile, 'Nyheter'), findsNothing);
@@ -493,31 +495,31 @@ void main() {
 /// Settings › Publika sidor, where the newsroom sits next to the public pages.
 Future<void> _openPublicPagesSettings(WidgetTester tester) async {
   await tester.scrollUntilVisible(
-    find.text('Inställningar').last,
+    find.byKey(const Key('drawer-my-zone')),
     250,
     scrollable: find.descendant(
       of: find.byKey(const Key('app-navigation-panel-list')),
       matching: find.byType(Scrollable),
     ),
   );
-  await tester.tap(find.text('Inställningar').last);
+  await tester.tap(find.byKey(const Key('drawer-my-zone')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(Tab, 'Publika sidor'));
   await tester.pumpAndSettle();
 }
 
+/// The newsroom's one home is the menu's Nyhetsredaktion (UI-01).
 Future<void> _openNewsroom(WidgetTester tester) async {
-  await _openPublicPagesSettings(tester);
-  final news = find.widgetWithText(ListTile, 'Nyheter');
+  final news = find.byKey(const Key('drawer-tool-editorial'));
   await tester.scrollUntilVisible(
     news,
     250,
-    scrollable: find
-        .descendant(
-          of: find.byType(ListView).last,
-          matching: find.byType(Scrollable),
-        )
-        .first,
+    scrollable: find.descendant(
+      of: find.byKey(const Key('app-navigation-panel-list')),
+      matching: find.byType(Scrollable),
+    ),
   );
   await tester.tap(news);
 }

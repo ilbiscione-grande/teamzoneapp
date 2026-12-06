@@ -48,11 +48,9 @@ void main() {
     final roster = _Roster();
     await tester.pumpWidget(_app(roster));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Inställningar'));
+    await tester.tap(find.byKey(const Key('drawer-my-zone')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lag'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Använd kod'));
+    await tester.tap(find.byKey(const ValueKey('my-zone-use-code')));
     await tester.pumpAndSettle();
     await tester.enterText(
       _textFieldWithLabel('Säker inbjudningskod'),
