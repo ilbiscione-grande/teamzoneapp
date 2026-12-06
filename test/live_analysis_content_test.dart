@@ -91,7 +91,7 @@ void main() {
 
     test('has the ground picture in block 1 and branches after it', () {
       final content = validation.content!;
-      expect(content.versionKey, 'teamzone.example@0.1.0');
+      expect(content.versionKey, 'teamzone.example@0.2.0');
       expect(content.blocks.map((b) => b.id), ['b1', 'b2', 'b3']);
       final ground = content.questions.where((q) => q.suggested).toList();
       // Specification §6: about eight overall observations.

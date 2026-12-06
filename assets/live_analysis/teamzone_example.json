@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package": {
     "key": "teamzone.example",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scope": "global",
     "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
     "description": {
@@ -41,6 +41,10 @@
     {"id": "route.central", "label": {"sv": "Spelväg centralt", "en": "Central route"}, "weight": 1.5},
     {"id": "route.wide", "label": {"sv": "Spelväg via kanten", "en": "Route via the flank"}, "weight": 1.5},
     {"id": "first_line.4", "label": {"sv": "Fyra i första uppspelslinjen", "en": "Four in the first build-up line"}, "weight": 1},
+    {"id": "pivot.one", "label": {"sv": "En balansspelare på mitten", "en": "One holding player in midfield"}, "weight": 1},
+    {"id": "pivot.two", "label": {"sv": "Två balansspelare på mitten", "en": "Two holding players in midfield"}, "weight": 1},
+    {"id": "pivot.three", "label": {"sv": "Tre balansspelare på mitten", "en": "Three holding players in midfield"}, "weight": 1},
+    {"id": "press.wingers_jump", "label": {"sv": "Forwarden styr, yttrarna pressar hårt", "en": "Forward directs, wingers press hard"}, "weight": 1.5},
     {"id": "fb.inside", "label": {"sv": "Ytterbacken söker insidan", "en": "Full-back looks inside"}, "weight": 1},
     {"id": "our_six.marked", "label": {"sv": "Vår 6:a bevakas", "en": "Our 6 is marked"}, "weight": 1.5},
     {"id": "second_ball.theirs", "label": {"sv": "De vinner andrabollen", "en": "They win second balls"}, "weight": 1.5},
@@ -92,14 +96,19 @@
        {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
      ]},
 
-    {"id": "q.bu.first_line", "block": "b2", "area": "build_up", "type": "number", "priority": 70,
-     "label": {"sv": "Spelare i första uppspelslinjen (utan målvakt)", "en": "Players in the first build-up line (no keeper)"},
-     "short": {"sv": "Första linjen", "en": "First line"},
+    {"id": "q.bu.first_line", "block": "b2", "area": "build_up", "type": "single", "priority": 70,
+     "label": {"sv": "Första uppspelslinjen + balansspelare på mitten (utan målvakt)", "en": "First build-up line + holding players in midfield (no keeper)"},
+     "short": {"sv": "Uppspelsform", "en": "Build-up shape"},
      "answers": [
-       {"id": "2", "label": {"sv": "2", "en": "2"}},
-       {"id": "3", "label": {"sv": "3", "en": "3"}},
-       {"id": "4", "label": {"sv": "4", "en": "4"}, "factors": ["first_line.4"]},
-       {"id": "5", "label": {"sv": "5+", "en": "5+"}}
+       {"id": "2-1", "label": {"sv": "2+1", "en": "2+1"}, "factors": ["pivot.one"]},
+       {"id": "2-2", "label": {"sv": "2+2", "en": "2+2"}, "factors": ["pivot.two"]},
+       {"id": "2-3", "label": {"sv": "2+3", "en": "2+3"}, "factors": ["pivot.three"]},
+       {"id": "3-1", "label": {"sv": "3+1", "en": "3+1"}, "factors": ["pivot.one"]},
+       {"id": "3-2", "label": {"sv": "3+2", "en": "3+2"}, "factors": ["pivot.two"]},
+       {"id": "4-1", "label": {"sv": "4+1", "en": "4+1"}, "factors": ["first_line.4", "pivot.one"]},
+       {"id": "4-2", "label": {"sv": "4+2", "en": "4+2"}, "factors": ["first_line.4", "pivot.two"]},
+       {"id": "5-1", "label": {"sv": "5+1", "en": "5+1"}, "factors": ["pivot.one"]},
+       {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}
      ]},
     {"id": "q.bu.keeper", "block": "b2", "area": "build_up", "type": "yes_no_sometimes", "priority": 55,
      "label": {"sv": "Är målvakten delaktig?", "en": "Is the keeper involved?"}, "short": {"sv": "Målvakt", "en": "Keeper"}},
@@ -207,13 +216,17 @@
        {"id": "no_change", "label": {"sv": "Ingen skillnad", "en": "No difference"}, "meaning": "absent"}
      ]},
 
-    {"id": "q.press.first_line", "block": "b2", "area": "press", "type": "number", "priority": 70,
-     "label": {"sv": "Spelare i första presslinjen", "en": "Players in the first press line"},
+    {"id": "q.press.first_line", "block": "b2", "area": "press", "type": "single", "priority": 70,
+     "label": {"sv": "Spelare i första presslinjen (+ yttrar som hoppar upp)", "en": "Players in the first press line (+ wingers who jump)"},
+     "short": {"sv": "Första presslinjen", "en": "First press line"},
      "answers": [
        {"id": "1", "label": {"sv": "1", "en": "1"}},
+       {"id": "1-2", "label": {"sv": "1+2", "en": "1+2"}, "factors": ["press.wingers_jump"]},
        {"id": "2", "label": {"sv": "2", "en": "2"}},
+       {"id": "2-2", "label": {"sv": "2+2", "en": "2+2"}, "factors": ["press.wingers_jump"]},
        {"id": "3", "label": {"sv": "3", "en": "3"}},
-       {"id": "4", "label": {"sv": "4+", "en": "4+"}}
+       {"id": "4", "label": {"sv": "4+", "en": "4+"}},
+       {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}
      ]},
     {"id": "q.press.direction", "block": "b2", "area": "press", "type": "direction", "priority": 65,
      "label": {"sv": "Pressriktning", "en": "Press direction"},
@@ -588,7 +601,7 @@
      ],
      "supports": [
        {"answer": {"question": "q.wide.can_close", "in": ["yes", "partly"]}},
-       {"answer": {"question": "q.bu.first_line", "in": ["4"]}}
+       {"answer": {"question": "q.bu.first_line", "in": ["4-1", "4-2"]}}
      ],
      "blocks": {"answer": {"question": "q.wide.can_close", "in": ["no"]}},
      "prerequisites": [{"sv": "Närmaste CM hinner stänga passningen in.", "en": "The nearest CM can close the pass inside in time."}],

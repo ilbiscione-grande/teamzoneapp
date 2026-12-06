@@ -152,6 +152,40 @@ void main() {
     expect(card('q.shape.formation'), findsOneWidget);
   });
 
+  testWidgets('the build-up shape: first line plus holding players', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await open(tester, server);
+    await tap(tester, 'live2-other');
+    await tap(tester, 'live2-other-area-build_up');
+    await tap(tester, 'live2-other-q.bu.first_line');
+    for (final shape in ['2+1', '2+3', '3+2', '4+1', '4+2', '5+1']) {
+      expect(find.text(shape), findsOneWidget);
+    }
+    await tap(tester, 'live2-answer-3-2');
+    final answer = kind(server, 'answer').single;
+    expect(answer['detail']['values'], ['3-2']);
+    expect(answer['definition_snapshot']['answers'], [
+      {'id': '3-2', 'sv': '3+2', 'en': '3+2'},
+    ]);
+  });
+
+  testWidgets('the first press line: the forward alone, or with wingers', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await open(tester, server);
+    await tap(tester, 'live2-other');
+    await tap(tester, 'live2-other-area-press');
+    await tap(tester, 'live2-other-q.press.first_line');
+    for (final line in ['1', '1+2', '2', '2+2', '3', '4+']) {
+      expect(find.text(line), findsOneWidget);
+    }
+    await tap(tester, 'live2-answer-1-2');
+    expect(kind(server, 'answer').single['detail']['values'], ['1-2']);
+  });
+
   testWidgets('Oklart is an answer of its own', (tester) async {
     final server = FakeAnalysisServer();
     await open(tester, server);
