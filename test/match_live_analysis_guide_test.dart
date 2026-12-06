@@ -28,12 +28,14 @@ AnalysisItem _item(
   recordedAt: DateTime.utc(2026, 12, 5, 18).add(Duration(minutes: _ids)),
 );
 
-AnalysisItem _seen(String key, {String state = 'active'}) => _item(
-  AnalysisKind.observation,
-  key.split('.').first,
-  key: key,
-  state: state,
-);
+AnalysisItem _seen(String key, {String state = 'active', bool guide = false}) =>
+    _item(
+      AnalysisKind.observation,
+      key.split('.').first,
+      key: key,
+      state: state,
+      detail: guide ? guideDetail : const {},
+    );
 
 MatchAnalysis _analysis(List<AnalysisItem> items) => MatchAnalysis(
   eventId: 'e1',
@@ -118,5 +120,31 @@ void main() {
       (zonal.key, zonal.label.sv, zonal.count),
       ('opp_press.zonal', 'Zon', 2),
     );
+  });
+
+  test('a changed answer takes back only what the guide registered', () {
+    final question = guideQuestions.firstWhere((q) => q.id == 'press_type');
+    final guided = _seen('opp_press.man_oriented', guide: true);
+    final observed = _seen('opp_press.man_oriented');
+    final analysis = _analysis([guided, observed]);
+    expect(guideSelected(question, analysis), {'opp_press.man_oriented'});
+
+    var change = guideChoose(question, analysis, 'opp_press.zonal');
+    expect(change.voided, [guided]);
+    expect(change.add, isTrue);
+
+    // The answer already given: nothing more.
+    change = guideChoose(question, analysis, 'opp_press.man_oriented');
+    expect(change.voided, isEmpty);
+    expect(change.add, isFalse);
+
+    change = guideChoose(
+      question,
+      analysis,
+      'opp_press.man_oriented',
+      remove: true,
+    );
+    expect(change.voided, [guided]);
+    expect(change.add, isFalse);
   });
 }

@@ -841,12 +841,21 @@ innan nästa steg. Inga produktionsdriftsättningar utan godkännande.
     period 1, i paus och för den som bara läser visas den inte.
   - Varje fråga är en rubrik på 1–3 ord och 2–4 svar på högst 16 tecken,
     i stora knappar. Framsteg som stapel och "3/11". Ett svar registreras
-    direkt och nästa fråga kommer; **Ångra** tar tillbaka det. Svar från en
-    annan enhet räknas också.
-  - Motståndarbilden: varje besvarad fråga med sina svar (`Zon ×2`); ett
-    tryck på ett svar registrerar det igen. Knappar *Fri registrering* och
+    direkt och nästa fråga kommer. Svar från en annan enhet räknas också.
+  - **Byta val** (användarens återkoppling samma kväll: ett tryck la bara
+    till): pilen bakåt går till tidigare frågor, där det givna svaret är
+    markerat. Ett tryck på ett annat svar **byter** – guidens tidigare svar
+    makuleras och det nya registreras; samma svar igen ändrar inget.
+    Guidens svar märks `detail.via = 'guide'`, så ett byte tar bara
+    tillbaka det guiden registrerade, aldrig det som setts i Observera.
+    En formation byts som ersatt struktur (finns kvar i historiken).
+    Ångra-knappen togs bort (bytet ersätter den).
+  - Motståndarbilden: alla frågor med sina svar som val; det givna är
+    markerat, ett tryck på ett annat byter, ett tryck på det givna tar
+    tillbaka det. Formationen öppnar sin fråga. Upprepningar registreras i
+    Fri registrering, inte här. Knappar *Fri registrering* och
     *Sammanfatta* (samma sammanfattning som halvtid, "hittills").
-  - Tester: `test/match_live_analysis_guide_test.dart` (fyra enhetstester)
+  - Tester: `test/match_live_analysis_guide_test.dart` (fem enhetstester)
     och ett UI-test i `match_live_analysis_ui_test.dart`. Övriga UI-tester
     går via Fri registrering.
 

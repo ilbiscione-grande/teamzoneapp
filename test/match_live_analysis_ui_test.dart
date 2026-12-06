@@ -109,23 +109,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('De söker'), findsOneWidget);
 
-    // Ångra takes the answer back, and the question with it.
+    // Back to an earlier question: another answer changes it, nothing is
+    // added.
     await tester.tap(
       find.byKey(const Key('analysis-guide-answer-opp_attack.seeks_winger')),
     );
     await tester.pumpAndSettle();
     expect(find.text('Pressar högt'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('analysis-guide-undo')));
+    await tester.tap(find.byKey(const Key('analysis-guide-back')));
     await tester.pumpAndSettle();
     expect(find.text('De söker'), findsOneWidget);
     await tester.tap(
-      find.byKey(const Key('analysis-guide-answer-opp_attack.seeks_winger')),
+      find.byKey(const Key('analysis-guide-answer-opp_attack.seeks_striker')),
     );
     await tester.pumpAndSettle();
-    expect(
-      server.items.values.where((item) => item['state'] == 'active').length,
-      2,
-    );
+    expect(find.text('Pressar högt'), findsOneWidget);
+    // What stands now (a replaced formation stays in the history).
+    List<String?> active() => [
+      for (final item in server.items.values)
+        if (item['state'] == 'active' && item['status'] != 'replaced')
+          item['definition_key'] as String?,
+    ];
+    expect(active(), ['formation:4-3-3', 'opp_attack.seeks_striker']);
 
     // The rest: press first line answered, the others skipped; Uppspel
     // comes back last.
@@ -146,20 +151,65 @@ void main() {
     expect(find.byKey(const Key('analysis-guide-picture')), findsOneWidget);
     expect(find.text('11/11'), findsOneWidget);
     expect(find.text('4-3-3'), findsOneWidget);
-    // A tap on an answer sees it again.
-    await tester.tap(
-      find.byKey(const Key('analysis-guide-again-opp_press.first_line_two')),
+    // In the picture a tap changes the answer: 2 becomes 3.
+    final three = find.byKey(
+      const Key('analysis-guide-pick-opp_press.first_line_three'),
     );
+    await tester.scrollUntilVisible(
+      three,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('analysis-guide-picture')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(three);
     await tester.pumpAndSettle();
-    expect(find.text('2 ×2'), findsOneWidget);
+    expect(active(), contains('opp_press.first_line_three'));
+    expect(active(), isNot(contains('opp_press.first_line_two')));
+    expect(active(), hasLength(4));
+    // The formation opens its question; another one replaces it.
+    final formation = find.byKey(const Key('analysis-guide-change-formation'));
+    await tester.scrollUntilVisible(
+      formation,
+      -100,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('analysis-guide-picture')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(formation);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('analysis-guide-answer-4-4-2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('analysis-guide-picture')), findsOneWidget);
+    expect(active(), contains('formation:4-4-2'));
+    expect(active(), isNot(contains('formation:4-3-3')));
 
     // Fri registrering: the full Analys, and the guide can come back.
-    await tester.tap(find.byKey(const Key('analysis-guide-done')));
+    final done = find.byKey(const Key('analysis-guide-done'));
+    await tester.scrollUntilVisible(
+      done,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('analysis-guide-picture')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(done);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('analysis-guide')), findsNothing);
     expect(find.byKey(const Key('analysis-view')), findsOneWidget);
     expect(
-      find.byKey(const Key('analysis-observe-count-opp_press.first_line_two')),
+      find.byKey(
+        const Key('analysis-observe-count-opp_press.first_line_three'),
+      ),
       findsOneWidget, // The guide registered as Observera does.
     );
     await tester.tap(find.byKey(const Key('analysis-guide-open')));

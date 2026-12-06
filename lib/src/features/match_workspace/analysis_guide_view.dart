@@ -1,16 +1,22 @@
 part of '../../app/teamzone_app.dart';
 
-/// Guidad matchstart: one short question, large answers, nothing else to
-/// read. An answer registers at once and the next question follows; Vet
-/// inte än asks it again later, Hoppa över leaves it. At the end the
-/// opponent picture, where a tap on an answer registers it again (a
-/// repeat, so a pattern rather than one look).
-/// This device's order and skipped questions for the guided start.
+/// This device's order, skipped questions and the question gone back to,
+/// for the guided start. Kept while Analys is open (also when the guide is
+/// closed and opened again).
 class _GuideMemory {
   List<String>? order;
   final skipped = <String>{};
+
+  /// A question gone back to with the arrow (null: the next unanswered).
+  String? revisit;
 }
 
+/// Guidad matchstart: one short question, large answers, nothing else to
+/// read. An answer registers at once and the next question follows; Vet
+/// inte än asks it again later, Hoppa över leaves it. The arrow goes back
+/// to earlier questions, where a tap on another answer changes it (the
+/// guide's earlier answer is taken back, nothing is added). At the end the
+/// opponent picture, where every answer can be changed the same way.
 class _AnalysisGuide extends StatefulWidget {
   const _AnalysisGuide({
     required this.sync,
@@ -25,9 +31,6 @@ class _AnalysisGuide extends StatefulWidget {
 
   /// Fri registrering: the full Analys from here on, on this device.
   final VoidCallback onFree;
-
-  /// Vet inte än and Hoppa över, kept while Analys is open (also when the
-  /// guide is closed and opened again).
   final _GuideMemory memory;
 
   @override
@@ -36,30 +39,63 @@ class _AnalysisGuide extends StatefulWidget {
 
 class _AnalysisGuideState extends State<_AnalysisGuide> {
   _GuideMemory get _memory => widget.memory;
-
-  /// The last answer given here, for Ångra.
-  AnalysisItem? _last;
-
   AnalysisSync get _sync => widget.sync;
 
-  Future<void> _answer(GuideQuestion question, String key) async {
+  /// Chooses [key]: registers it, or changes the guide's earlier answer to
+  /// it. The answer already chosen is left as it is.
+  Future<void> _choose(
+    GuideQuestion question,
+    String key, {
+    bool remove = false,
+  }) async {
     unawaited(HapticFeedback.selectionClick());
-    final AnalysisItem item;
+    final analysis = _sync.analysis;
+    _memory.skipped.remove(question.id);
     if (question.formationPhase case final phase?) {
-      item = await _sync.recordStructure(phase, key, match: widget.match());
+      if (!guideSelected(question, analysis).contains(key)) {
+        await _sync.recordStructure(phase, key, match: widget.match());
+      }
     } else {
+      final change = guideChoose(question, analysis, key, remove: remove);
+      for (final item in change.voided) {
+        await _sync.voidItem(item);
+      }
       final definition = observationByKey(key);
-      if (definition == null) return;
-      item = await _sync.observe(definition, match: widget.match());
+      if (change.add && definition != null) {
+        await _sync.observe(
+          definition,
+          match: widget.match(),
+          detail: guideDetail,
+        );
+      }
     }
-    if (mounted) setState(() => _last = item);
+    // A changed answer: back to where the guide stands.
+    if (mounted && _memory.revisit == question.id) {
+      setState(() => _memory.revisit = null);
+    }
   }
 
-  Future<void> _undo() async {
-    final item = _sync.analysis.items[_last?.id];
-    if (item == null) return;
-    await _sync.voidItem(item);
-    if (mounted) setState(() => _last = null);
+  /// The question after [id] in this device's order, while it is answered
+  /// (otherwise the guide's own next question takes over).
+  String? _after(String id) {
+    final questions = guideOrdered(_memory.order);
+    final at = questions.indexWhere((question) => question.id == id);
+    if (at < 0 || at + 1 >= questions.length) return null;
+    final next = questions[at + 1];
+    final answered =
+        _memory.skipped.contains(next.id) ||
+        guideAnsweredOf(next, _sync.analysis) != null;
+    return answered ? next.id : null;
+  }
+
+  /// Back one question from [shownId] (the last one from the picture).
+  void _back(String? shownId) {
+    final questions = guideOrdered(_memory.order);
+    final at = shownId == null
+        ? questions.length
+        : questions.indexWhere((question) => question.id == shownId);
+    if (at <= 0) return;
+    setState(() => _memory.revisit = questions[at - 1].id);
   }
 
   @override
@@ -70,8 +106,12 @@ class _AnalysisGuideState extends State<_AnalysisGuide> {
       order: _memory.order,
       skipped: _memory.skipped,
     );
+    final revisit = guideQuestions
+        .where((question) => question.id == _memory.revisit)
+        .firstOrNull;
+    final shown = revisit ?? progress.current;
+    final first = guideOrdered(_memory.order).first;
     final strings = AppStrings.of(context);
-    final undo = analysis.items[_last?.id]?.isActive ?? false;
     return Column(
       key: const Key('analysis-guide'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -103,15 +143,33 @@ class _AnalysisGuideState extends State<_AnalysisGuide> {
           ),
         ),
         Expanded(
-          child: progress.current == null
+          child: shown == null
               ? _picture(context, analysis)
-              : _question(context, progress.current!),
+              : _question(context, shown, analysis),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Row(
             children: [
-              if (progress.current case final question?) ...[
+              if (shown?.id != first.id) ...[
+                IconButton.outlined(
+                  key: const Key('analysis-guide-back'),
+                  tooltip: strings.pick('Föregående', 'Previous'),
+                  onPressed: () => _back(shown?.id),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (shown != null && revisit != null) ...[
+                const Spacer(),
+                IconButton.outlined(
+                  key: const Key('analysis-guide-forward'),
+                  tooltip: strings.pick('Nästa', 'Next'),
+                  onPressed: () =>
+                      setState(() => _memory.revisit = _after(shown.id)),
+                  icon: const Icon(Icons.arrow_forward),
+                ),
+              ] else if (shown != null) ...[
                 Expanded(
                   child: OutlinedButton(
                     key: const Key('analysis-guide-later'),
@@ -119,10 +177,7 @@ class _AnalysisGuideState extends State<_AnalysisGuide> {
                       minimumSize: const Size.fromHeight(52),
                     ),
                     onPressed: () => setState(
-                      () => _memory.order = guideDefer(
-                        _memory.order,
-                        question.id,
-                      ),
+                      () => _memory.order = guideDefer(_memory.order, shown.id),
                     ),
                     child: Text(strings.pick('Vet inte än', 'Not yet')),
                   ),
@@ -135,18 +190,9 @@ class _AnalysisGuideState extends State<_AnalysisGuide> {
                       minimumSize: const Size.fromHeight(52),
                     ),
                     onPressed: () =>
-                        setState(() => _memory.skipped.add(question.id)),
+                        setState(() => _memory.skipped.add(shown.id)),
                     child: Text(strings.pick('Hoppa över', 'Skip')),
                   ),
-                ),
-              ],
-              if (undo) ...[
-                const SizedBox(width: 8),
-                IconButton.outlined(
-                  key: const Key('analysis-guide-undo'),
-                  tooltip: strings.pick('Ångra', 'Undo'),
-                  onPressed: _undo,
-                  icon: const Icon(Icons.undo),
                 ),
               ],
             ],
@@ -156,31 +202,65 @@ class _AnalysisGuideState extends State<_AnalysisGuide> {
     );
   }
 
-  Widget _question(BuildContext context, GuideQuestion question) {
+  /// The answers of [question], as (key, text).
+  List<({String key, String label})> _answers(
+    GuideQuestion question,
+    bool swedish,
+  ) => question.isFormation
+      ? [
+          for (final formation in analysisFormationsFor(widget.format))
+            (key: formation, label: formation),
+        ]
+      : [
+          for (final answer in question.answers)
+            (key: answer.key, label: answer.label.of(swedish: swedish)),
+        ];
+
+  Widget _question(
+    BuildContext context,
+    GuideQuestion question,
+    MatchAnalysis analysis,
+  ) {
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
-    final canEdit = _sync.analysis.canEdit;
-    final answers = question.isFormation
-        ? [
-            for (final formation in analysisFormationsFor(widget.format))
-              (key: formation, label: formation),
-          ]
-        : [
-            for (final answer in question.answers)
-              (key: answer.key, label: answer.label.of(swedish: swedish)),
-          ];
+    final canEdit = analysis.canEdit;
+    final selected = guideSelected(question, analysis);
     final style = theme.textTheme.titleLarge?.copyWith(
       fontWeight: FontWeight.w600,
     );
-    Widget button(({String key, String label}) answer, double height) =>
-        FilledButton.tonal(
-          key: Key('analysis-guide-answer-${answer.key}'),
-          style: FilledButton.styleFrom(minimumSize: Size.fromHeight(height)),
-          onPressed: canEdit
-              ? () => unawaited(_answer(question, answer.key))
-              : null,
-          child: Text(answer.label, style: style, textAlign: TextAlign.center),
-        );
+    Widget button(({String key, String label}) answer, double height) {
+      final chosen = selected.contains(answer.key);
+      final onPressed = canEdit
+          ? () => unawaited(_choose(question, answer.key))
+          : null;
+      final child = Text(
+        answer.label,
+        style: chosen
+            ? style?.copyWith(color: theme.colorScheme.onPrimary)
+            : style,
+        textAlign: TextAlign.center,
+      );
+      final buttonStyle = FilledButton.styleFrom(
+        minimumSize: Size.fromHeight(height),
+      );
+      // The answer given is filled; another is a tap away.
+      return chosen
+          ? FilledButton.icon(
+              key: Key('analysis-guide-answer-${answer.key}'),
+              style: buttonStyle,
+              onPressed: onPressed,
+              icon: const Icon(Icons.check),
+              label: child,
+            )
+          : FilledButton.tonal(
+              key: Key('analysis-guide-answer-${answer.key}'),
+              style: buttonStyle,
+              onPressed: onPressed,
+              child: child,
+            );
+    }
+
+    final answers = _answers(question, swedish);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       children: [
@@ -212,12 +292,14 @@ class _AnalysisGuideState extends State<_AnalysisGuide> {
     );
   }
 
-  /// Motståndarbilden: every answer, one row per question.
+  /// Motståndarbilden: every question with its answers; the chosen one is
+  /// marked, a tap on another changes it, a tap on the chosen one takes it
+  /// back. The formation opens its question.
   Widget _picture(BuildContext context, MatchAnalysis analysis) {
     final theme = Theme.of(context);
     final strings = AppStrings.of(context);
     final swedish = strings.isSwedish;
-    final picture = guidePicture(analysis);
+    final canEdit = analysis.canEdit;
     return ListView(
       key: const Key('analysis-guide-picture'),
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
@@ -229,50 +311,70 @@ class _AnalysisGuideState extends State<_AnalysisGuide> {
           ),
         ),
         const SizedBox(height: 12),
-        for (final answered in picture)
+        for (final question in guideQuestions)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 130,
-                  child: Text(
-                    answered.question.title.of(swedish: swedish),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                Text(
+                  question.title.of(swedish: swedish),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final given in answered.labels)
-                        ActionChip(
-                          key: Key('analysis-guide-again-${given.key}'),
-                          label: Text(
-                            given.count > 1
-                                ? '${given.label.of(swedish: swedish)} ×${given.count}'
-                                : given.label.of(swedish: swedish),
-                            style: theme.textTheme.titleMedium,
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: question.isFormation
+                      ? [
+                          ActionChip(
+                            key: const Key('analysis-guide-change-formation'),
+                            avatar: const Icon(Icons.edit, size: 18),
+                            label: Text(
+                              guideSelected(question, analysis).isEmpty
+                                  ? '–'
+                                  : guideSelected(
+                                      question,
+                                      analysis,
+                                    ).join(', '),
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            onPressed: canEdit
+                                ? () => setState(
+                                    () => _memory.revisit = question.id,
+                                  )
+                                : null,
                           ),
-                          // A formation changes on Observera; an
-                          // observation is seen again with a tap.
-                          onPressed: given.key == null || !analysis.canEdit
-                              ? null
-                              : () => unawaited(
-                                  _answer(answered.question, given.key!),
-                                ),
-                        ),
-                    ],
-                  ),
+                        ]
+                      : [
+                          for (final answer in question.answers)
+                            ChoiceChip(
+                              key: Key('analysis-guide-pick-${answer.key}'),
+                              label: Text(
+                                answer.label.of(swedish: swedish),
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              selected: guideSelected(
+                                question,
+                                analysis,
+                              ).contains(answer.key),
+                              onSelected: canEdit
+                                  ? (on) => unawaited(
+                                      _choose(
+                                        question,
+                                        answer.key,
+                                        remove: !on,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                        ],
                 ),
               ],
             ),
           ),
-        if (picture.isEmpty)
-          Text(strings.pick('Inget besvarat.', 'Nothing answered.')),
         const SizedBox(height: 16),
         FilledButton(
           key: const Key('analysis-guide-done'),

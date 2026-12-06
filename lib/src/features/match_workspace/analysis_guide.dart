@@ -228,29 +228,78 @@ GuideProgress guideProgress(
   List<String>? order,
   Set<String> skipped = const {},
 }) {
-  final byId = {for (final question in guideQuestions) question.id: question};
-  final ids = [
-    ...?order?.where(byId.containsKey),
-    for (final question in guideQuestions)
-      if (!(order?.contains(question.id) ?? false)) question.id,
-  ];
+  final questions = guideOrdered(order);
   GuideQuestion? current;
   var done = 0;
-  for (final id in ids) {
-    final question = byId[id]!;
-    if (skipped.contains(id) || guideAnsweredOf(question, analysis) != null) {
+  for (final question in questions) {
+    if (skipped.contains(question.id) ||
+        guideAnsweredOf(question, analysis) != null) {
       done++;
     } else {
       current ??= question;
     }
   }
-  return GuideProgress(current: current, done: done, total: ids.length);
+  return GuideProgress(current: current, done: done, total: questions.length);
+}
+
+/// The questions in this device's order.
+List<GuideQuestion> guideOrdered(List<String>? order) {
+  final byId = {for (final question in guideQuestions) question.id: question};
+  return [
+    ...?order?.map((id) => byId[id]).nonNulls,
+    for (final question in guideQuestions)
+      if (!(order?.contains(question.id) ?? false)) question,
+  ];
+}
+
+/// Marks a registration as the guide's answer, so a changed answer takes
+/// back only what the guide registered, never what was seen on Observera.
+const guideDetail = <String, dynamic>{'via': 'guide'};
+
+/// The answers chosen now: the observations seen (on any device), or the
+/// current formation.
+Set<String> guideSelected(GuideQuestion question, MatchAnalysis analysis) {
+  if (question.isFormation) {
+    return {
+      for (final item
+          in analysis.currentStructures[question.formationPhase] ?? const [])
+        '${item.detail['formation'] ?? ''}',
+    };
+  }
+  final counts = analysis.observationCounts();
+  return {
+    for (final answer in question.answers)
+      if ((counts[answer.key] ?? 0) > 0) answer.key,
+  };
+}
+
+/// Choosing [key] (an observation question): the guide's earlier answers
+/// to take back, and whether [key] is to be registered. The answer already
+/// chosen changes nothing; with [remove] it is taken back instead.
+({List<AnalysisItem> voided, bool add}) guideChoose(
+  GuideQuestion question,
+  MatchAnalysis analysis,
+  String key, {
+  bool remove = false,
+}) {
+  final keys = {for (final answer in question.answers) answer.key};
+  final voided = [
+    for (final item in analysis.items.values)
+      if (item.isActive &&
+          item.kind == AnalysisKind.observation &&
+          keys.contains(item.definitionKey) &&
+          item.detail['via'] == 'guide' &&
+          (remove ? item.definitionKey == key : item.definitionKey != key))
+        item,
+  ];
+  final add = !remove && !guideSelected(question, analysis).contains(key);
+  return (voided: voided, add: add);
 }
 
 /// The order after Vet inte än on [id]: it comes back after the others.
 List<String> guideDefer(List<String>? order, String id) => [
-  for (final question in order ?? [for (final q in guideQuestions) q.id])
-    if (question != id) question,
+  for (final question in guideOrdered(order))
+    if (question.id != id) question.id,
   id,
 ];
 
