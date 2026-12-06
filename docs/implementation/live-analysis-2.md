@@ -1,0 +1,452 @@
+# Live Analysis 2.0 – förändringsplan
+
+Status: **plan godkänd, steg 1a–1c klara** (2026-12-06; 1c:s migration bara på test-DB). Underlag: kravspecifikationen
+"TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
+ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
+integration, säkerhet, behörigheter och infrastruktur därifrån gäller
+fortfarande. Inget i den gamla liveanalysens arbetsflöde byggs vidare.
+
+---
+
+## 1. Så är nuvarande liveanalys uppbyggd
+
+**Databas** (två migrationer, **bara på test-DB** – live-DB har inga
+analystabeller och därmed inga produktionsdata att migrera):
+- `20270521090000_match_live_analysis.sql`: `core.match_analysis_items`
+  (append-only poster med klientgenererat id, `kind`, `phase`,
+  `definition_key`, `definition_snapshot`, matchtid, `detail`,
+  `related_ids`, `status`, `state` active/voided, `revision`), revision i
+  `audit.match_analysis_item_versions`, `core.team_analysis_profiles`
+  (fri JSON per lag), RPC:er `api.get/record/update/void_match_analysis_item`,
+  `api.save_team_analysis_profile`, realtidstopic `match:analysis:<event>`.
+  Behörighet `match.analysis` (registrera) och `match.plan` (besluta),
+  RLS per lag/klubb, PT409 vid konflikt.
+- `20270524090000_club_analysis_responses.sql`: klubbens responsbank
+  `core.club_analysis_responses` med spara/arkivera-RPC.
+
+**Klient** (`lib/src/features/match_workspace/analysis_*.dart`, 31 filer,
+≈ 12 100 rader):
+
+| Lager | Filer |
+|---|---|
+| Data/synk | `analysis_models`, `analysis_services`, `analysis_outbox`, `analysis_sync` (outbox + cache + realtid, offline-kö), `analysis_live_phase` (inkoppling i Live) |
+| Innehåll (hårdkodat) | `analysis_bank` (≈ 120 observationer i 7 faser, formationer), `analysis_response_bank` (allmänna responser), `analysis_profile` (favoriter, egna observationer, trösklar), `analysis_play_idea` (spelidé) |
+| Motor | `analysis_patterns` (upprepning → mönster), `analysis_responses` (mönster → förslag), `analysis_adjustments` (justeringar, före/efter), `analysis_windows` (systematiska fönster), `analysis_summary` (halvtidsbild), `analysis_review` (efteranalys), `analysis_guide` (guidad start 3e) |
+| UI | `analysis_live_view` (flikarna Observera/Matchbild/Taktik/Logg), `analysis_observe`, `analysis_picture`, `analysis_tactics`, `analysis_log`, `analysis_sheets`, `analysis_adjustment_sheet/_cards`, `analysis_response_editor`, `analysis_window_view`, `analysis_summary_view`, `analysis_play_idea_view`, `analysis_guide_view`, `analysis_review_view` + `_pdf` |
+
+**Kopplingar utanför:** `match_page.dart` (Live = Rapportering | Analys),
+`match_analysis_view.dart` (Efteranalys visar Taktisk analys),
+`calendar_services.dart` (tjänsten), `leader_permissions.dart`,
+`teamzone_app.dart` (imports/parts). Matchklockan läses från
+`MatchSnapshot` (`analysisTimeNow`). Liverapporteringen (`match_live_*`,
+`reporting_queue`) är separat och rörs inte.
+
+**Tester:** 11 Dart-filer (`test/match_live_analysis_*_test.dart`,
+`match_analysis_test.dart` gäller den äldre efteranalysen) och
+`supabase/tests/match_live_analysis.local.mjs`.
+
+## 2. Klassificering
+
+| Del | Klass | Kommentar |
+|---|---|---|
+| `match_analysis_items` + audit + RPC:er + RLS | **Återanvänd**, utökas | Nya `kind` och statusar (§6). Append-only + revision + void ger historik och ändring utan förlust (§10, §26). |
+| `AnalysisSync` (outbox, cache, realtid, offline, konflikter) | **Återanvänd** | Oförändrad kärna; nya poster går samma väg. |
+| Matchklocka, Live-växeln Rapportering/Analys, behörigheter | **Återanvänd** | Ingen ny klocka (§4). |
+| `team_analysis_profiles` + spelidé (3d) | **Anpassa** | Blir lagnivån i innehållsprofilen (§21): formationer, principer, kommandon, inövade lösningar. Eksjö-seeden återanvänds. |
+| `club_analysis_responses` | **Anpassa** | Klubbens responser blir klubbnivån i innehållspaket (§20–21). Tabellen ersätts av paket (se §8); test-data konverteras eller arkiveras. |
+| Observationsbank (`analysis_bank`) | **Ersätt** | Hårdkodad Dart → datadrivet innehållspaket. Nycklarna kan bli frågor/svar i startpaketet. |
+| Responsbank (`analysis_response_bank`) | **Ersätt** | → responsdefinitioner i innehållspaket. |
+| Mönstermotor, förslagsmotor, fönster | **Ersätt** | → en regelbaserad beroendemotor (§7). Fönster (procent) avvecklas. |
+| Justeringar + utvärdering (2c) | **Anpassa** | Statuskedjan finns nästan (proposed…replaced); utökas med *vald* och *justerad*, kontextögonblicksbild, snabb + fördjupad utvärdering, effekt skild från genomförande. |
+| Halvtidsbild (3a), efteranalys + PDF (3b) | **Anpassa** | Samma tre budskap; innehållet byggs från de nya posterna. |
+| UI: flikar, Observera-rutnät, Matchbild, Taktik, Logg, guide 3e, fönstervy | **Ersätt → avveckla** | En sammanhängande arbetsyta (§10). Koden tas bort när den nya är verifierad (fas 4). |
+| Erfarenhetsbank, innehållsimport, likhetssökning | **Nytt** | |
+
+## 3. Konflikter med tidigare specifikation (den nya gäller)
+
+- *Selektiv observation som förval, bank i flikar* → guidat, beroendestyrt
+  flöde i tre tidsblock.
+- *Mönster av upprepade tryck (3 gånger)* → svar på frågor; upprepning
+  blir frekvens-svar där frågan kräver det.
+- *Fyra flikar* → en arbetsyta.
+- *Systematiska fönster med procent* → avvecklas.
+- *Klubbens responsbank i egen tabell, allmän bank i kod* → versionerade
+  innehållspaket på global/klubb/lag/match-nivå.
+- *Guidad matchstart 3e* (byggd 2026-12-05) → ersätts av block 1–3.
+- *Justeringens statusar* → specens åtta statusar (§14).
+
+## 4. Ny arkitektur
+
+```
+Innehållspaket (JSON, versionerat)  ──►  AnalysisContent (validerad modell)
+         global / klubb / lag / match         │
+                                              ▼
+Poster (match_analysis_items) ──► AnalysisState ──► Beroendemotor (ren Dart)
+  svar, markeringar, beslut,         (aktuella svar,      │ frågor + prioritet + "varför"
+  utvärderingar                       historik)           │ fokusområden
+                                                          │ lösningar + förutsättningar
+Erfarenhetsbank (server) ─────────────────────────────────┘ rangordning
+                                              ▼
+                              Arbetsytan (en vy, mobil/surfplatta/desktop)
+```
+
+- **Motorn är ren Dart** utan I/O: `evaluate(content, state, context,
+  experiences) → Suggestions`. Deterministisk, testbar, ingen AI (§19).
+- **Innehållet styr allt fotbollsmässigt**; UI känner bara svarstyper.
+- **Paketet låses per match** vid första registreringen (versionen sparas
+  på posterna), så ett nytt paket mitt i en match inte ändrar frågorna
+  och historiska analyser inte förändras (§26).
+
+## 5. Datamodell
+
+Allt matchnära i `core.match_analysis_items` (samma realtid, offline,
+behörighet). Migrationen är **additiv** (vidgar check-villkor, nya
+tabeller), inte destruktiv.
+
+| kind | Innehåll | Status |
+|---|---|---|
+| `answer` | `definition_key` = fråge-id, `detail.values` (svar-id:n), `detail.qualifier` = `observed`/`unclear`/`absent`, `detail.content` = paket + version, snapshot av fråga och svar | `current` / `replaced` (ändrat svar ersätter, det gamla finns kvar) / `stale` (överordnat svar ändrat – behöver verifieras) |
+| `flag` | Problem eller möjlighet: `detail.type`, `detail.area` (+ ev. svar) | `open` / `resolved` |
+| `decision` | Vald lösning: respons-id + version, instruktion, förväntad effekt, bekräftade förutsättningar, **kontextögonblicksbild** (minut, period, resultat, relevanta svar-id:n med värden) | `suggested`, `chosen`, `communicated`, `active`, `evaluated`, `adjusted`, `closed`, `replaced` |
+| `evaluation` | Till ett beslut: `quick` (fungerade/delvis/inte/för tidigt + behåll/justera/avsluta) eller `deep` (genomförande, antal situationer, effekter +/−, kommentar, fortsatt beslut) | – |
+| `summary` | Halvtidsbild / efteranalys (finns) | – |
+| `set_piece` | Fast situation (typ, sida, utfall) | – |
+
+"Ej observerat" = ingen post. "Oklart" och "frånvarande" är explicita
+svar (§9). Gamla `kind` (observation, structure, …) får finnas kvar som
+läsbar historik men skapas inte längre.
+
+**Nya tabeller:**
+- `core.analysis_content_packages`: `id`, `scope` (`global`/`club`/`team`),
+  `club_id?`, `team_id?`, `package_key`, `version` (semver),
+  `schema_version`, `content jsonb`, `checksum`, `status`
+  (`draft`/`active`/`retired`), `imported_by/at`. Aktiva paket är
+  oföränderliga; ny version = ny rad. Global läses av alla inloggade, klubb/lag
+  enligt RLS.
+- `core.tactical_experiences` (§17): `team_id`, `club_id`, `event_id`,
+  `decision_item_id`, motståndare, datum, minut, period, resultat,
+  `response_key` + version, `factors jsonb` (taktiska faktorer, se §9),
+  `own_setup jsonb`, förväntad/observerad effekt, `execution`,
+  `situations`, `side_effects`, `next_step`, `comment`, `classification`
+  (beräknad enligt §16), `content_version`. Skapas av en RPC när ett beslut
+  utvärderas fördjupat (eller efter match), uppdateras om utvärderingen
+  kompletteras. RLS: lagets ledare med `match.analysis`; klubbens
+  sportansvariga läser klubbens. Aldrig mellan klubbar.
+
+## 6. Beroendemotorn
+
+**Villkor** (JSON, ingen kod): `all` / `any` / `not` över
+- `answer`: fråga har svar ∈ mängd (med qualifier),
+- `answered` / `unanswered`, `unclear`,
+- `flag`: problem/möjlighet inom område,
+- `context`: block, period, minut, resultat (leder/lika/under),
+- `count`: antal svar inom ett område,
+- `decision`: lösning aktiv.
+
+**Regeltyper** (de fyra i §10 är olika villkor på samma format):
+1. `activate`: fråga/gren blir föreslagen med prioritet och förklaring.
+2. `deprioritize`: fråga blir mindre relevant (t.ex. *Nej* → följdfrågor ned).
+3. `focus`: fokusområde i block 3 (2–3 visas).
+4. `response`: lösning med `requires` (måste), `supports` (stärker),
+   `verify` (saknas → "behöver verifieras"), `blocks`.
+
+**Utvärdering per tick** (vid varje ny post): räkna fram aktuella svar →
+aktiva regler → kandidatfrågor sorterade på (prioritet, block, beroende
+av nyss besvarad, inte redan besvarad/hoppad) → topp N per block
+(konfigurerbart, standard 8–12 i block 2, 4–6 i block 3). Lösningar:
+alla `requires` uppfyllda → förstahandsförslag; delvis (svar *ibland*,
+*delvis*) → situationsberoende; `verify` saknas → att undersöka. Max tre,
+rangordnade på regelns prioritet × stöd × erfarenhet (§9). En
+*behåll*-respons föreslås när aktiv instruktion utvärderats positivt.
+
+**Förklaringar:** varje förslag bär de villkor som uppfylldes ("Kort
+uppspel + spelväg kant") – det är texten bakom "Varför".
+
+**Stabilitet i UI:** frågan som visas byts inte medan den är öppen; nya
+förslag läggs i kön och syns efter svar/hoppa.
+
+**Ändrat överordnat svar:** beroende svar markeras `stale` (lokalt
+beräknat, ingen radering); de visas med "verifiera" och kan bekräftas
+med ett tryck.
+
+## 7. Innehållsschema
+
+`docs/content/live-analysis-content.schema.json` (JSON Schema 2020-12)
+och en validator i Dart (`analysis_content_validate.dart`) som används
+vid import och i tester. Paketets delar, alla med stabila id:n och
+texter `{sv, en}`:
+
+```json
+{
+  "schema_version": 1,
+  "package": {"key": "teamzone.global", "version": "1.0.0", "scope": "global"},
+  "blocks": [{"id": "b1", "minutes": [0, 5]}, …],
+  "areas": [{"id": "build_up", "label": {…}}, …],
+  "questions": [{
+    "id": "q.build_up.type", "block": "b1", "area": "build_up",
+    "type": "single",           // single|multi|yes_no_sometimes|yes_partly_no|number|formation|position|shirt|direction|zone|frequency|outcome
+    "label": {"sv": "Uppspel", "en": "Build-up"},
+    "answers": [{"id": "short", "label": {…}}, {"id": "long", …}, {"id": "varied", …}],
+    "exclusive": ["none", "unclear"], "allow_unclear": true, "allow_other": false,
+    "priority": 50
+  }],
+  "rules": [{"id": "r.short_build_up", "type": "activate",
+             "when": {"answer": {"q": "q.build_up.type", "in": ["short"]}},
+             "then": ["q.build_up.first_line", "q.build_up.keeper", …], "priority": 80}],
+  "responses": [{"id": "resp.close_inside", "version": 1, "name": {…},
+                 "command": {…}, "instruction": {…}, "effect": {…},
+                 "requires": […], "supports": […], "verify": […],
+                 "risks": […], "abort": {…}, "evaluate": {"effects": [...]},
+                 "factors": ["build_up.short", "route.wide", …],
+                 "tacticsboard": null}],
+  "principles": […], "profiles": […]
+}
+```
+
+- Import/export: JSON-fil via Webtools eller appen (klubbadmin för klubb,
+  huvudtränare för lag, TeamZone-admin för global). Valideras i klienten
+  och i en `api.import_analysis_content`-RPC (storlek, schema_version,
+  unika id:n, alla referenser finns, inga okända regeltyper). Ingen
+  exekverbar kod finns i formatet.
+- **Sammanslagning:** global ← klubb ← lag ← match: senare nivå kan lägga
+  till frågor/responser, ändra prioritet, dölja och sätta lagets
+  terminologi/kommando; aldrig ändra ett annat pakets id.
+- **Startinnehåll:** ett litet *exempelpaket* från specens exempel (block 1
+  komplett, grenarna i §7 och exempel A–D i §8, referenslösningarna i
+  §13), uttryckligen inte slutgiltigt. Ert eget innehåll importeras sedan.
+
+## 8. Erfarenhetsbanken
+
+- Rad per utvärderat beslut (§5). **Klassificering** (§16) beräknas av
+  genomförande × effekt × antal situationer: positiv, justera,
+  ompröva, otillräckligt testad, ej rättvisande test, för lite underlag.
+- **Faktorer**: varje svar kan i innehållet ha taktiska faktor-taggar
+  (`press.high`, `build_up.short`, `route.wide`, …) med vikt. Vid beslut
+  sparas matchens faktorer.
+- **Likhet**: viktad Jaccard över faktorer + samma respons (oavsett
+  version eller med versionsavdrag) + egna förutsättningar. Bara
+  erfarenheter med klassen *positiv/justera/ompröva* räknas som tester;
+  övriga visas som "otillräckligt testad".
+- **Rangordning**: erfarenhet justerar en lösnings ordning med en
+  begränsad faktor; `requires` avgör alltid först (§18). Under 3 tester
+  visas "litet underlag".
+- **Läsning**: `api.list_tactical_experiences(team, response_keys)`
+  hämtas vid analysstart och cachas offline; skrivs via
+  `api.save_tactical_experience` (kräver nät, köas annars).
+- **Sökning/filter**: egen vy under Match → Erfarenheter (motståndare,
+  lösning, klass, period); återkommande genomförandeproblem per lösning.
+- **Förbered**: `training_need`-tagg per lösning för framtida koppling
+  till Säsongsplanering (§25), Tacticsboard-referens på responsen.
+
+## 9. Användargränssnitt
+
+En arbetsyta i Analys (Live-växeln Rapportering | Analys finns kvar).
+
+```
+┌────────────────────────────────────────────┐
+│ 1–0 · 12' · 1:a halvlek            Synkat  │
+│ Block 2 · Beteenden  ●●○   (Nästa block ›) │
+│ 4-3-3 · Kort · Hög press · Återerövrar  ✎  │  ← matchbild, tryck = ändra
+├────────────────────────────────────────────┤
+│ Antal i första uppspelslinjen              │  ← en fråga i taget (mobil)
+│ [ 2 ]  [ 3 ]  [ 4 ]  [ 5+ ]                │
+│ [ Oklart ]                       Hoppa ›   │
+├────────────────────────────────────────────┤
+│ ▸ Lösning: STÄNG INSIDAN (förstahand)      │  ← syns när motorn har en
+├────────────────────────────────────────────┤
+│ Problem  Möjlighet  Övrigt  Ångra  Aktiva 2│  ← alltid synlig
+└────────────────────────────────────────────┘
+```
+
+- Besvarade frågor fälls ihop i matchbildsraden; ett tryck öppnar och
+  ändrar (ersätter, historiken finns kvar).
+- **Problem/Möjlighet**: ett tryck → område (uppspel, press, kant, djup …)
+  → motorn prioriterar om.
+- **Övrigt**: alla frågor per område + fasta situationer, utan att lämna
+  arbetsytan.
+- **Lösningskort**: namn, kommando, instruktion, kort varför; "Mer" visar
+  förutsättningar (✓/?/✗), risker, avbrott, utvärdering, erfarenhet.
+  Knappar *Välj*, *Kommunicerad*, *Aktivera*, *Spara till senare*.
+- **Aktiva**: aktiva instruktioner med snabbutvärdering (ett tryck) och
+  diskret påminnelse; fördjupad utvärdering i ett ark.
+- **Surfplatta/desktop**: tre kolumner – frågor | matchbild | lösningar +
+  aktiva. Samma flöde.
+
+## 10. Migreringsstrategi
+
+- Inga analysdata finns på live-DB. På test-DB finns testmatcher: de
+  gamla posterna behålls skrivskyddat (läses i Efteranalys som "Äldre
+  analys" tills fas 4) – ingen radering utan godkännande.
+- Migrationer är additiva: vidgade `kind`/status-villkor, två nya
+  tabeller, nya RPC:er. `club_analysis_responses` lämnas orörd tills
+  klubbens innehåll flyttats till paket; borttagning blir ett separat,
+  godkänt steg.
+- **Ingen parallell upplevelse:** den nya arbetsytan byggs bakom en
+  byggflagga som bara är på i testbygget tills fas 1 är verifierad; då
+  byts Analys helt och den gamla UI:n nås inte längre. Koden tas bort i
+  fas 4.
+- Produktion (live-DB och app.teamzoneapp.se) först efter ert godkännande.
+
+## 11. Implementationsordning
+
+Varje steg avslutas med tester, analys och verifiering; commit/driftsättning
+när ni säger till.
+
+**Fas 1 – Ersätt arbetsflödet**
+- 1a. Innehållsschema + Dart-modell + validator + exempelpaket (block 1,
+  grenar för kort/långt/varierat uppspel, hög/mellan/låg press,
+  omställningar). Enhetstester. *Ingen DB.*
+
+  **Byggt 2026-12-06:**
+  - Schema `docs/content/live-analysis-content.schema.json` och guide
+    `docs/content/README.md` för den som skriver innehåll.
+  - `lib/src/features/match_workspace/live_analysis/` (ny mapp, så det
+    gamla kan tas bort i sin helhet senare): `content_model.dart`
+    (paket, block, områden, faktorer, frågor med standardsvar och Oklart/
+    Annat, regler, responser), `content_conditions.dart` (villkoren som
+    data), `content_validate.dart` + `content_validate_refs.dart`
+    (form, unika id:n, referenser, svar som hör till frågan, gränser:
+    2 MB, åtta nivåer villkor; okända nycklar är fel; fel med JSON-plats).
+  - Exempelpaket `assets/live_analysis/teamzone_example.json`
+    (`teamzone.example@0.1.0`): 68 frågor (8 i grundbilden), 19 regler
+    (grenarna i specens §7, fokus A–D, ett problem- och ett
+    möjlighetsberoende, nedprioritering vid Nej), 6 lösningar (de tre
+    referenslösningarna i §13, andrabollar, spela förbi återerövring,
+    behåll). Inte registrerat i pubspec än (görs när appen läser det, 1d).
+  - Tester: `test/live_analysis_content_test.dart` (16): exempelpaketet
+    är giltigt, schema och kod har samma uppräkningar, trasiga paket
+    avvisas med rätt plats.
+
+  **Avvikelser:**
+  - Ingen generell JSON Schema-motor i appen (inget nytt beroende):
+    Dart-validatorn är den som gäller, och ett test håller schemats
+    uppräkningar i takt med koden.
+  - Sammanslagning av nivåer (global ← klubb ← lag ← match) flyttas till
+    4b, där import byggs; motorn i 1b arbetar mot ett paket.
+  - Eksjös spelprinciper ligger inte i det globala exempelpaketet (de är
+    lagets, §22) utan kommer som lagpaket.
+  - `$schema` får finnas i paketets rot (för redigerare).
+- 1b. Beroendemotorn (frågor, prioritet, förklaring, stale, block 3
+  fokusområden). Enhetstester per acceptanskriterium 3–10, 13–14.
+
+  **Byggt 2026-12-06:**
+  - `live_analysis/engine_state.dart`: vad motorn läser (aktuella svar med
+    ordning och första ordning, hoppade frågor, Problem/Möjlighet, beslut,
+    block/period/minut/resultat), `tapAnswer` (enkelval ersätter, flerval
+    växlar, exklusiva svar står ensamma), `validAnswer`, `blockAt`.
+  - `live_analysis/engine.dart`: `conditionHolds` (alla villkorstyper)
+    och `evaluateEngine` → föreslagna frågor i ordning med "varför",
+    sänkta frågor, fokusområden (högst paketets antal), varje svars
+    ställning och framsteg per block.
+  - **Rangordning:** styrka = högsta prioritet bland reglerna som håller
+    (grundbildens frågor: frågans egen) + 15 om en regel läser frågan som
+    nyss besvarades (följdfrågan direkt) + 10 om regeln läser en
+    Problem/Möjlighet-markering − 20 per block före det aktuella − 10 per
+    block efter. Lika poäng: ordningen i den starkaste regelns lista, sedan
+    frågans prioritet, sedan paketets ordning. Högst paketets antal per
+    block. En `deprioritize`-regel som är minst lika stark som det som
+    för fram frågan tar den ur förslagen (den finns kvar i Övrigt).
+  - **Ställning:** *historisk* = ingen regel för fram frågan längre (svaret
+    finns kvar, används inte); *verifiera* = en fråga dess regler läser har
+    ändrats efter svaret. Ett nytt svar (samma eller annat) gör den
+    aktuell igen. Inget raderas.
+  - Tester: `test/live_analysis_engine_test.dart` (14), spårade mot
+    acceptanskriterierna 3–14 i specen.
+
+  **Avvikelser och beslut:**
+  - I block 1 går grundbilden före följdfrågorna; följdfrågorna föreslås
+    och leder så fort tränaren är i block 2 (eller går vidare). Problem
+    och Möjlighet går före oavsett block.
+  - Att frågan som visas inte byts under tummen är arbetsytans sak (1d):
+    motorn är tillståndslös och räknar om vid varje registrering.
+  - Lösningar (responser) räknas i 2a, inte här.
+- 1c. Migration A (test-DB): nya `kind`/statusar, `analysis_content_packages`
+  + läs-RPC. SQL-test.
+
+  **Byggt 2026-12-06:**
+  - `supabase/migrations/20270526090000_live_analysis_2_items.sql`, körd
+    och loggad på test-DB (hgcshgunvooyudvrcpig), inte live. Additiv: inget
+    tas bort, gamla poster (49 på test-DB) orörda.
+  - Nya `kind` `answer`, `flag`, `decision`, `set_piece` med formkontroller
+    (svar: fråge-id + 1–20 svar-id:n; flagga: typ + område; beslut:
+    respons-id) och statusar enligt §5. Beslut efter `suggested` kräver
+    `match.plan`, som justeringar.
+  - Ändrat svar: en ny `answer`-post som nämner den gamla i `related_ids`;
+    en trigger sätter den gamla till `replaced` (med versionsrad). Inget
+    raderas.
+  - `core.analysis_content_packages`: RLS på och inga direkta rättigheter;
+    aktivt paket är fryst, utgånget kan inte bli aktivt igen; unikt per
+    scope/ägare/nyckel/version; checksumma och rad måste stämma med
+    innehållet.
+  - `api.get_analysis_content(event)`: matchens aktiva paket (global, klubb,
+    lag) för den som får analysera matchen.
+  - Test: `supabase/tests/live_analysis_2.local.mjs`; det gamla
+    `match_live_analysis.local.mjs` passerar oförändrat.
+
+  **Avvikelser:**
+  - Ingen status `stale` och inget `detail.qualifier`: att ett svar behöver
+    verifieras räknar motorn fram (1b), och Oklart/frånvarande är vanliga
+    svar-id:n i paketet. Färre lagrade tillstånd som kan bli fel.
+  - Paket läses inte direkt ur tabellen (planen sa RLS per scope) utan bara
+    via matchen, med matchens analysrätt. Import kommer med 4b.
+  - Utvärdering av beslut använder befintlig `evaluation`.
+- 1d. Arbetsytan (mobil + surfplatta) med svar, ändra, ångra, hoppa,
+  oklart, Övrigt, Problem/Möjlighet, fasta situationer. Byggflagga.
+- 1e. Byt Analys till den nya arbetsytan; gamla UI ej nåbar. Två-enhetstest.
+
+**Fas 2 – Taktiskt beslutsstöd**
+- 2a. Responsdefinitioner i paketet, matchning, förutsättningar, max tre,
+  referenslösningarna från §13.
+- 2b. Lösningskort, beslut med statuskedja och kontextögonblicksbild,
+  aktiva instruktioner, motstridighetsvarning, egen/anpassad instruktion.
+
+**Fas 3 – Utvärdering och erfarenhet**
+- 3a. Snabb- och fördjupad utvärdering, effekt skild från genomförande.
+- 3b. Migration B: `tactical_experiences` + RPC:er + RLS-tester.
+- 3c. Likhet, rangordning, "tidigare liknande situationer" på kortet,
+  sök-/filtervy.
+
+**Fas 4 – Sammanställning och kvalitet**
+- 4a. Halvtidsbild och efteranalys från nya poster (tre budskap,
+  kronologi, slutföra utvärderingar efter match), återaktivera grenar i
+  andra halvlek.
+- 4b. Import/export av innehåll (validering i klient + RPC), Eksjö-profilen
+  som lagpaket.
+- 4c. Simulerat matchtest i matchtempo (skärmtid mäts mot 75 s/25 min),
+  behörighetstester, alla skärmstorlekar.
+- 4d. Avveckla gamla filer, gamla tabeller efter godkännande.
+
+## 12. Risker och begränsningar
+
+- **Innehållet finns inte än.** Motorn är bara så bra som paketet;
+  exempelpaketet räcker för acceptanstest men inte för match. Ert innehåll
+  behöver komma i schemaformatet – därför schemat först.
+- **Skärmtid 75 s** kräver att varje fråga tar ~2 s: få och stora svar,
+  ingen läsning. Mäts i 4c; justeras via innehållets antal frågor.
+- **Instabilt UI** när förslag ändras – hanteras med kö (frågan byts aldrig
+  under tummen).
+- **Två ledare svarar samtidigt** på samma fråga: senaste ersätter, båda
+  finns i historiken; konflikt visas som "ändrad av …".
+- **Paketversion mitt i match** – låses per match.
+- **Erfarenhet med lite data** – visas som osäker; ingen kausalitet
+  påstås.
+- **Offline**: svar/beslut/utvärdering köas som i dag; import och
+  erfarenhetssparande kräver nät (köas).
+- **Omfång**: fyra faser är stort; varje steg är självständigt testbart
+  och kan pausas.
+
+## 13. Teststrategi
+
+- **Enhetstester** (ren Dart): schema/validator (giltiga + trasiga paket),
+  motor (alla villkorstyper, beroendekedjor A–D, stale, prioritet,
+  ömsesidigt uteslutande flerval), lösningsmatchning (förstahand/
+  situationsberoende/verifiera), klassificering §16, likhet §18.
+- **SQL-tester** (`supabase/tests/*.local.mjs`): nya kind/status,
+  innehålls-RLS (global/klubb/lag), erfarenheter isolerade mellan
+  klubbar, obehörig läser inget.
+- **Widgettester**: arbetsytan i stående/liggande/surfplatta, ett tryck
+  per svar, ändra/ångra, Problem/Möjlighet, lösning → aktiv →
+  snabbutvärdering, Rapportering opåverkad.
+- **Acceptans**: en testfil per kriterium-grupp i §29 med spårbar lista.
+- **Manuellt**: två enheter mot test-DB, simulerad match 25 min i
+  matchtempo med tidtagning.

@@ -1,0 +1,133 @@
+/// What the dependency engine reads (Live Analysis 2.0, step 1b): the
+/// current answers, skipped questions, Problem/Möjlighet flags, decisions
+/// and where the match is. Built by the workspace from the registrations;
+/// the engine itself has no I/O.
+library;
+
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+
+/// The answer a question has now. [order] grows with every registration
+/// (the engine compares it to see what changed after what); [firstOrder]
+/// is when the question was first answered, so a change can be told from
+/// a first answer.
+class EngineAnswer {
+  const EngineAnswer(
+    this.question,
+    this.values, {
+    required this.order,
+    int? firstOrder,
+  }) : firstOrder = firstOrder ?? order;
+  final String question;
+  final Set<String> values;
+  final int order, firstOrder;
+
+  /// Changed since it was first given.
+  bool get changed => order != firstOrder;
+}
+
+/// An open Problem or Möjlighet.
+class EngineFlag {
+  const EngineFlag(this.type, this.area);
+
+  /// `problem` or `opportunity`.
+  final String type;
+  final String area;
+}
+
+class EngineDecision {
+  const EngineDecision(this.response, this.status);
+  final String response, status;
+}
+
+/// Leading, level or trailing, from the score.
+String scoreState(int us, int them) => us > them
+    ? 'leading'
+    : us < them
+    ? 'trailing'
+    : 'level';
+
+/// Where in the match.
+class EngineContext {
+  const EngineContext({
+    this.block,
+    this.period,
+    this.minute,
+    this.score = 'level',
+  });
+
+  /// The block the workspace is in (the coach can go ahead or stay).
+  final String? block;
+  final int? period;
+  final int? minute;
+  final String score;
+}
+
+class EngineState {
+  const EngineState({
+    this.answers = const {},
+    this.skipped = const {},
+    this.flags = const [],
+    this.decisions = const [],
+    this.context = const EngineContext(),
+  });
+
+  /// Question id → its current answer.
+  final Map<String, EngineAnswer> answers;
+
+  /// Questions set aside (Hoppa över): not suggested again by themselves.
+  final Set<String> skipped;
+  final List<EngineFlag> flags;
+  final List<EngineDecision> decisions;
+  final EngineContext context;
+
+  /// The question answered last, if any.
+  String? get lastAnswered {
+    EngineAnswer? last;
+    for (final answer in answers.values) {
+      if (last == null || answer.order > last.order) last = answer;
+    }
+    return last?.question;
+  }
+}
+
+/// The block a minute falls in: the one whose range holds it, else the
+/// last one started; the first before any.
+ContentBlock? blockAt(AnalysisContent content, int minute) {
+  ContentBlock? started;
+  for (final block in content.blocks) {
+    if (minute >= block.fromMinute && minute <= block.toMinute) return block;
+    if (block.fromMinute <= minute) started = block;
+  }
+  return started ?? content.blocks.firstOrNull;
+}
+
+/// The answers after a tap on [answer] in [question], given [current]:
+/// a single choice replaces; a multi toggles, and an exclusive answer
+/// (Inget, Oklart, …) stands alone – choosing it clears the others,
+/// choosing another clears it. An unknown answer changes nothing.
+Set<String> tapAnswer(
+  ContentQuestion question,
+  Set<String> current,
+  String answer,
+) {
+  final chosen = question.answer(answer);
+  if (chosen == null) return current;
+  if (!question.isMulti) return {answer};
+  if (current.contains(answer)) return {...current}..remove(answer);
+  if (chosen.isExclusive) return {answer};
+  return {
+    for (final id in current)
+      if (!(question.answer(id)?.isExclusive ?? false)) id,
+    answer,
+  };
+}
+
+/// Whether [values] is a valid answer to [question]: known answers, and
+/// an exclusive one alone (only a multi takes several).
+bool validAnswer(ContentQuestion question, Set<String> values) {
+  if (values.isEmpty) return false;
+  if (values.any((id) => question.answer(id) == null)) return false;
+  if (values.length == 1) return true;
+  if (!question.isMulti) return false;
+  return !values.any((id) => question.answer(id)!.isExclusive);
+}

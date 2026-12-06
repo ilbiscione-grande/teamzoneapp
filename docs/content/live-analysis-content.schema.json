@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teamzoneapp.se/schemas/live-analysis-content-1.json",
+  "title": "TeamZone Live Analysis – innehållspaket",
+  "description": "Frågor, svar, beroenden och taktiska responser för liveanalysen (Live Analysis 2.0, docs/implementation/live-analysis-2.md §7). Rent data: inga uttryck eller kod. Appen validerar dessutom referenser och unika id:n (lib/src/features/match_workspace/live_analysis/content_validate.dart).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "package"],
+  "properties": {
+    "$schema": {"type": "string", "maxLength": 300, "description": "Valfri: schemats adress, för redigerare."},
+    "schema_version": {"const": 1},
+    "package": {"$ref": "#/$defs/package"},
+    "settings": {"$ref": "#/$defs/settings"},
+    "blocks": {"type": "array", "maxItems": 10, "items": {"$ref": "#/$defs/block"}},
+    "areas": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/area"}},
+    "factors": {"type": "array", "maxItems": 300, "items": {"$ref": "#/$defs/factor"}},
+    "questions": {"type": "array", "maxItems": 600, "items": {"$ref": "#/$defs/question"}},
+    "rules": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/rule"}},
+    "responses": {"type": "array", "maxItems": 300, "items": {"$ref": "#/$defs/response"}},
+    "principles": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/principle"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,79}$"},
+    "ids": {"type": "array", "maxItems": 60, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sv", "en"],
+      "properties": {
+        "sv": {"type": "string", "minLength": 1, "maxLength": 300},
+        "en": {"type": "string", "minLength": 1, "maxLength": 300}
+      }
+    },
+    "labels": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/label"}},
+    "priority": {"type": "integer", "minimum": 0, "maximum": 100},
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "version", "scope", "title"],
+      "properties": {
+        "key": {"$ref": "#/$defs/id"},
+        "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+        "scope": {"enum": ["global", "club", "team", "match"]},
+        "title": {"$ref": "#/$defs/label"},
+        "description": {"$ref": "#/$defs/label"},
+        "extends": {"type": "array", "maxItems": 5, "items": {"$ref": "#/$defs/id"}}
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suggestions_per_block": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 30}
+        },
+        "focus_areas": {"type": "integer", "minimum": 1, "maximum": 6},
+        "max_solutions": {"type": "integer", "minimum": 1, "maximum": 5}
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "from_minute", "to_minute"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/label"},
+        "from_minute": {"type": "integer", "minimum": 0, "maximum": 130},
+        "to_minute": {"type": "integer", "minimum": 0, "maximum": 130}
+      }
+    },
+    "area": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/label"},
+        "flaggable": {"type": "boolean", "description": "Kan markeras som problem eller möjlighet."}
+      }
+    },
+    "factor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/label"},
+        "weight": {"type": "number", "minimum": 0, "maximum": 10}
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/label"},
+        "meaning": {
+          "enum": ["present", "absent", "unclear", "varies", "other"],
+          "description": "present = observerat; absent = observerat och bedömt som frånvarande (t.ex. Inget, Nej); unclear = observerat men oklart; varies = varierande; other = annat. Ej observerat är frånvaron av svar."
+        },
+        "exclusive": {"type": "boolean", "description": "Kan inte kombineras med andra svar i ett flerval. absent och unclear är alltid exklusiva."},
+        "factors": {"$ref": "#/$defs/ids"}
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "block", "area", "type", "label"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "block": {"$ref": "#/$defs/id"},
+        "area": {"$ref": "#/$defs/id"},
+        "type": {
+          "enum": ["single", "multi", "yes_no_sometimes", "yes_partly_no", "number", "formation", "position", "shirt_number", "direction", "zone", "frequency", "outcome"],
+          "description": "yes_no_sometimes, yes_partly_no och formation har standardsvar; övriga typer listar sina svar i answers."
+        },
+        "label": {"$ref": "#/$defs/label"},
+        "short": {"$ref": "#/$defs/label", "description": "Kort text i den hopfällda matchbilden."},
+        "answers": {"type": "array", "maxItems": 20, "items": {"$ref": "#/$defs/answer"}},
+        "allow_unclear": {"type": "boolean", "default": true},
+        "allow_other": {"type": "boolean", "default": false},
+        "allow_note": {"type": "boolean", "default": false},
+        "priority": {"$ref": "#/$defs/priority"},
+        "suggested": {"type": "boolean", "description": "Föreslås utan regel (normalt block 1). Andra frågor föreslås av regler och nås alltid via Övrigt.", "default": false}
+      }
+    },
+    "condition": {
+      "description": "Ett villkor. Exakt en nyckel.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "all": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"$ref": "#/$defs/condition"}},
+        "any": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"$ref": "#/$defs/condition"}},
+        "not": {"$ref": "#/$defs/condition"},
+        "answer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["question", "in"],
+          "properties": {
+            "question": {"$ref": "#/$defs/id"},
+            "in": {"$ref": "#/$defs/ids"}
+          }
+        },
+        "answered": {"$ref": "#/$defs/id"},
+        "unanswered": {"$ref": "#/$defs/id"},
+        "unclear": {"$ref": "#/$defs/id"},
+        "flag": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {"enum": ["problem", "opportunity"]},
+            "area": {"$ref": "#/$defs/id"}
+          }
+        },
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "block": {"$ref": "#/$defs/ids"},
+            "period": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 6}},
+            "from_minute": {"type": "integer", "minimum": 0, "maximum": 130},
+            "to_minute": {"type": "integer", "minimum": 0, "maximum": 130},
+            "score": {"type": "array", "items": {"enum": ["leading", "level", "trailing"]}}
+          }
+        },
+        "count": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["area", "min"],
+          "properties": {
+            "area": {"$ref": "#/$defs/id"},
+            "min": {"type": "integer", "minimum": 1, "maximum": 100}
+          }
+        },
+        "decision": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["response"],
+          "properties": {
+            "response": {"$ref": "#/$defs/id"},
+            "status": {"type": "array", "items": {"enum": ["chosen", "communicated", "active", "evaluated", "adjusted", "closed", "replaced"]}}
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "when"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"enum": ["activate", "deprioritize", "focus"]},
+        "when": {"$ref": "#/$defs/condition"},
+        "questions": {"$ref": "#/$defs/ids", "description": "activate/deprioritize: frågorna som påverkas, i föreslagen ordning."},
+        "focus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "label"],
+          "properties": {
+            "id": {"$ref": "#/$defs/id"},
+            "label": {"$ref": "#/$defs/label"},
+            "questions": {"$ref": "#/$defs/ids"}
+          }
+        },
+        "priority": {"$ref": "#/$defs/priority"},
+        "explain": {"$ref": "#/$defs/label", "description": "Varför förslaget görs, som det visas för tränaren."}
+      }
+    },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "in"],
+      "properties": {
+        "question": {"$ref": "#/$defs/id"},
+        "in": {"$ref": "#/$defs/ids"},
+        "label": {"$ref": "#/$defs/label"}
+      }
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "sign"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/label"},
+        "sign": {"enum": ["positive", "negative", "neutral"]}
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "area", "name", "command", "instruction", "requires"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "version": {"type": "integer", "minimum": 1},
+        "area": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["change", "keep"], "default": "change"},
+        "name": {"$ref": "#/$defs/label"},
+        "command": {"$ref": "#/$defs/label"},
+        "instruction": {"$ref": "#/$defs/label"},
+        "why": {"$ref": "#/$defs/label"},
+        "effect": {"$ref": "#/$defs/label"},
+        "requires": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/condition"}},
+        "situational_when": {"$ref": "#/$defs/condition", "description": "Uppfylld: lösningen visas som situationsberoende, inte förstahand."},
+        "blocks": {"$ref": "#/$defs/condition", "description": "Uppfylld: lösningen föreslås inte."},
+        "supports": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/condition"}},
+        "verify": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/verify"}},
+        "prerequisites": {"$ref": "#/$defs/labels"},
+        "risks": {"$ref": "#/$defs/labels"},
+        "abort": {"$ref": "#/$defs/label"},
+        "evaluate": {"type": "array", "maxItems": 12, "items": {"$ref": "#/$defs/effect"}},
+        "factors": {"$ref": "#/$defs/ids"},
+        "priority": {"$ref": "#/$defs/priority"},
+        "training_needs": {"$ref": "#/$defs/ids"},
+        "tacticsboard": {"type": "string", "maxLength": 120}
+      }
+    },
+    "principle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "label": {"$ref": "#/$defs/label"},
+        "area": {"$ref": "#/$defs/id"}
+      }
+    }
+  }
+}

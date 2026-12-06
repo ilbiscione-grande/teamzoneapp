@@ -1,0 +1,720 @@
+{
+  "schema_version": 1,
+  "package": {
+    "key": "teamzone.example",
+    "version": "0.1.0",
+    "scope": "global",
+    "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
+    "description": {
+      "sv": "Byggt från exemplen i kravspecifikationen Live Analysis 2.0 för test av motor och arbetsyta. Ersätts av levererat innehåll.",
+      "en": "Built from the examples in the Live Analysis 2.0 specification to test the engine and workspace. To be replaced by delivered content."
+    }
+  },
+  "settings": {
+    "suggestions_per_block": {"b1": 8, "b2": 10, "b3": 5},
+    "focus_areas": 3,
+    "max_solutions": 3
+  },
+  "blocks": [
+    {"id": "b1", "label": {"sv": "Grundbilden", "en": "The ground picture"}, "from_minute": 0, "to_minute": 5},
+    {"id": "b2", "label": {"sv": "Beteenden", "en": "Behaviours"}, "from_minute": 6, "to_minute": 15},
+    {"id": "b3", "label": {"sv": "Fördjupning", "en": "In depth"}, "from_minute": 16, "to_minute": 25}
+  ],
+  "areas": [
+    {"id": "organisation", "label": {"sv": "Organisation", "en": "Organisation"}},
+    {"id": "build_up", "label": {"sv": "Deras uppspel", "en": "Their build-up"}, "flaggable": true},
+    {"id": "press", "label": {"sv": "Deras press", "en": "Their press"}, "flaggable": true},
+    {"id": "defence", "label": {"sv": "Deras försvar", "en": "Their defence"}, "flaggable": true},
+    {"id": "on_win", "label": {"sv": "När de vinner bollen", "en": "When they win the ball"}, "flaggable": true},
+    {"id": "on_loss", "label": {"sv": "När de tappar bollen", "en": "When they lose the ball"}, "flaggable": true},
+    {"id": "our_build_up", "label": {"sv": "Vårt uppspel", "en": "Our build-up"}, "flaggable": true},
+    {"id": "wide_depth", "label": {"sv": "Djupled på kanten", "en": "Depth out wide"}, "flaggable": true}
+  ],
+  "factors": [
+    {"id": "build_up.short", "label": {"sv": "Kort uppspel", "en": "Short build-up"}, "weight": 2},
+    {"id": "build_up.long", "label": {"sv": "Långt uppspel", "en": "Long build-up"}, "weight": 2},
+    {"id": "build_up.varied", "label": {"sv": "Varierat uppspel", "en": "Varied build-up"}, "weight": 1},
+    {"id": "press.high", "label": {"sv": "Hög press", "en": "High press"}, "weight": 2},
+    {"id": "press.mid", "label": {"sv": "Mellanhög press", "en": "Mid press"}, "weight": 2},
+    {"id": "press.low", "label": {"sv": "Lågt försvar", "en": "Low block"}, "weight": 2},
+    {"id": "press.aggressive", "label": {"sv": "Aggressiv press", "en": "Aggressive press"}, "weight": 1},
+    {"id": "route.central", "label": {"sv": "Spelväg centralt", "en": "Central route"}, "weight": 1.5},
+    {"id": "route.wide", "label": {"sv": "Spelväg via kanten", "en": "Route via the flank"}, "weight": 1.5},
+    {"id": "first_line.4", "label": {"sv": "Fyra i första uppspelslinjen", "en": "Four in the first build-up line"}, "weight": 1},
+    {"id": "fb.inside", "label": {"sv": "Ytterbacken söker insidan", "en": "Full-back looks inside"}, "weight": 1},
+    {"id": "our_six.marked", "label": {"sv": "Vår 6:a bevakas", "en": "Our 6 is marked"}, "weight": 1.5},
+    {"id": "second_ball.theirs", "label": {"sv": "De vinner andrabollen", "en": "They win second balls"}, "weight": 1.5},
+    {"id": "on_win.direct", "label": {"sv": "Direkt omställning", "en": "Direct transition"}, "weight": 1},
+    {"id": "on_loss.counter_press", "label": {"sv": "Direkt återerövring", "en": "Counter-press"}, "weight": 1.5}
+  ],
+  "questions": [
+    {"id": "q.shape.formation", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "priority": 90,
+     "label": {"sv": "Grundformation", "en": "Base formation"}},
+    {"id": "q.shape.with_ball", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "priority": 60,
+     "label": {"sv": "Formation med boll", "en": "Formation with the ball"}},
+    {"id": "q.shape.without_ball", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "priority": 60,
+     "label": {"sv": "Formation utan boll", "en": "Formation without the ball"}},
+    {"id": "q.press.height", "block": "b1", "area": "press", "type": "single", "suggested": true, "priority": 85,
+     "label": {"sv": "Presshöjd", "en": "Press height"},
+     "answers": [
+       {"id": "high", "label": {"sv": "Hög", "en": "High"}, "factors": ["press.high"]},
+       {"id": "mid", "label": {"sv": "Mellanhög", "en": "Mid"}, "factors": ["press.mid"]},
+       {"id": "low", "label": {"sv": "Låg", "en": "Low"}, "factors": ["press.low"]},
+       {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
+     ]},
+    {"id": "q.press.character", "block": "b1", "area": "press", "type": "single", "suggested": true, "priority": 70,
+     "label": {"sv": "Presskaraktär", "en": "Press character"},
+     "answers": [
+       {"id": "aggressive", "label": {"sv": "Aggressiv", "en": "Aggressive"}, "factors": ["press.aggressive"]},
+       {"id": "directing", "label": {"sv": "Styrande", "en": "Directing"}},
+       {"id": "waiting", "label": {"sv": "Avvaktande", "en": "Waiting"}},
+       {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
+     ]},
+    {"id": "q.build_up.type", "block": "b1", "area": "build_up", "type": "single", "suggested": true, "priority": 85,
+     "label": {"sv": "Speluppbyggnad", "en": "Build-up"},
+     "answers": [
+       {"id": "short", "label": {"sv": "Kort", "en": "Short"}, "factors": ["build_up.short"]},
+       {"id": "long", "label": {"sv": "Lång", "en": "Long"}, "factors": ["build_up.long"]},
+       {"id": "varied", "label": {"sv": "Varierad", "en": "Varied"}, "meaning": "varies", "factors": ["build_up.varied"]}
+     ]},
+    {"id": "q.on_win.type", "block": "b1", "area": "on_win", "type": "single", "suggested": true, "priority": 75,
+     "label": {"sv": "Vid bollvinst", "en": "When they win the ball"},
+     "answers": [
+       {"id": "direct", "label": {"sv": "Direkt omställning", "en": "Direct transition"}, "factors": ["on_win.direct"]},
+       {"id": "secure", "label": {"sv": "Säkrar bollen", "en": "Secure the ball"}},
+       {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
+     ]},
+    {"id": "q.on_loss.type", "block": "b1", "area": "on_loss", "type": "single", "suggested": true, "priority": 75,
+     "label": {"sv": "Vid bollförlust", "en": "When they lose the ball"},
+     "answers": [
+       {"id": "counter_press", "label": {"sv": "Direkt återerövring", "en": "Counter-press"}, "factors": ["on_loss.counter_press"]},
+       {"id": "retreat", "label": {"sv": "Reträtt", "en": "Retreat"}},
+       {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
+     ]},
+
+    {"id": "q.bu.first_line", "block": "b2", "area": "build_up", "type": "number", "priority": 70,
+     "label": {"sv": "Spelare i första uppspelslinjen (utan målvakt)", "en": "Players in the first build-up line (no keeper)"},
+     "short": {"sv": "Första linjen", "en": "First line"},
+     "answers": [
+       {"id": "2", "label": {"sv": "2", "en": "2"}},
+       {"id": "3", "label": {"sv": "3", "en": "3"}},
+       {"id": "4", "label": {"sv": "4", "en": "4"}, "factors": ["first_line.4"]},
+       {"id": "5", "label": {"sv": "5+", "en": "5+"}}
+     ]},
+    {"id": "q.bu.keeper", "block": "b2", "area": "build_up", "type": "yes_no_sometimes", "priority": 55,
+     "label": {"sv": "Är målvakten delaktig?", "en": "Is the keeper involved?"}, "short": {"sv": "Målvakt", "en": "Keeper"}},
+    {"id": "q.bu.central_options", "block": "b2", "area": "build_up", "type": "number", "priority": 60,
+     "label": {"sv": "Centrala uppspelsalternativ", "en": "Central build-up options"},
+     "answers": [
+       {"id": "0", "label": {"sv": "0", "en": "0"}, "meaning": "absent"},
+       {"id": "1", "label": {"sv": "1", "en": "1"}},
+       {"id": "2", "label": {"sv": "2", "en": "2"}},
+       {"id": "3", "label": {"sv": "3+", "en": "3+"}}
+     ]},
+    {"id": "q.bu.route", "block": "b2", "area": "build_up", "type": "direction", "priority": 75,
+     "label": {"sv": "Primär spelväg", "en": "Main route"}, "short": {"sv": "Spelväg", "en": "Route"},
+     "answers": [
+       {"id": "central", "label": {"sv": "Centralt", "en": "Central"}, "factors": ["route.central"]},
+       {"id": "wide", "label": {"sv": "Kant", "en": "Wide"}, "factors": ["route.wide"]},
+       {"id": "varies", "label": {"sv": "Varierad", "en": "Varied"}, "meaning": "varies"}
+     ]},
+    {"id": "q.bu.dropping_mid", "block": "b2", "area": "build_up", "type": "yes_no_sometimes", "priority": 50,
+     "label": {"sv": "Nedfallande mittfältare?", "en": "Dropping midfielder?"}},
+    {"id": "q.bu.full_backs", "block": "b2", "area": "build_up", "type": "single", "priority": 50,
+     "label": {"sv": "Ytterbackarnas positioner", "en": "Full-back positions"},
+     "answers": [
+       {"id": "high_wide", "label": {"sv": "Högt och brett", "en": "High and wide"}},
+       {"id": "low_wide", "label": {"sv": "Lågt och brett", "en": "Low and wide"}},
+       {"id": "inverted", "label": {"sv": "Inverterade", "en": "Inverted"}},
+       {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}
+     ]},
+    {"id": "q.bu.under_press", "block": "b2", "area": "build_up", "type": "single", "priority": 60,
+     "label": {"sv": "Under press", "en": "Under pressure"},
+     "answers": [
+       {"id": "plays_through", "label": {"sv": "Spelar sig ur", "en": "Play through"}},
+       {"id": "goes_long", "label": {"sv": "Slår långt", "en": "Go long"}},
+       {"id": "loses_ball", "label": {"sv": "Tappar bollen", "en": "Lose the ball"}}
+     ]},
+
+    {"id": "q.long.target", "block": "b2", "area": "build_up", "type": "single", "priority": 70,
+     "label": {"sv": "Långa bollens mål", "en": "Target of the long ball"},
+     "answers": [
+       {"id": "target", "label": {"sv": "Targetspelare", "en": "Target player"}},
+       {"id": "depth", "label": {"sv": "Djupled", "en": "In behind"}},
+       {"id": "wide", "label": {"sv": "Kant", "en": "Wide"}}
+     ]},
+    {"id": "q.long.receiver", "block": "b2", "area": "build_up", "type": "position", "priority": 55,
+     "label": {"sv": "Primär mottagare", "en": "Main receiver"},
+     "answers": [
+       {"id": "cf", "label": {"sv": "CF", "en": "CF"}},
+       {"id": "wf", "label": {"sv": "YF", "en": "W"}},
+       {"id": "am", "label": {"sv": "OM", "en": "AM"}},
+       {"id": "cm", "label": {"sv": "CM", "en": "CM"}}
+     ]},
+    {"id": "q.long.side", "block": "b2", "area": "build_up", "type": "direction", "priority": 45,
+     "label": {"sv": "Föredragen sida", "en": "Preferred side"},
+     "answers": [
+       {"id": "left", "label": {"sv": "Vänster", "en": "Left"}},
+       {"id": "centre", "label": {"sv": "Mitten", "en": "Centre"}},
+       {"id": "right", "label": {"sv": "Höger", "en": "Right"}},
+       {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}
+     ]},
+    {"id": "q.long.first_ball", "block": "b2", "area": "build_up", "type": "outcome", "priority": 65,
+     "label": {"sv": "Förstabollen", "en": "First ball"},
+     "answers": [
+       {"id": "ours", "label": {"sv": "Vi vinner", "en": "We win"}},
+       {"id": "even", "label": {"sv": "Jämnt", "en": "Even"}},
+       {"id": "theirs", "label": {"sv": "De vinner", "en": "They win"}}
+     ]},
+    {"id": "q.long.second_ball", "block": "b2", "area": "build_up", "type": "outcome", "priority": 70,
+     "label": {"sv": "Andrabollen", "en": "Second ball"},
+     "answers": [
+       {"id": "ours", "label": {"sv": "Vi vinner", "en": "We win"}},
+       {"id": "even", "label": {"sv": "Jämnt", "en": "Even"}},
+       {"id": "theirs", "label": {"sv": "De vinner", "en": "They win"}, "factors": ["second_ball.theirs"]}
+     ]},
+    {"id": "q.long.support", "block": "b2", "area": "build_up", "type": "number", "priority": 50,
+     "label": {"sv": "Spelare som följer upp", "en": "Players following up"},
+     "answers": [
+       {"id": "1", "label": {"sv": "0–1", "en": "0–1"}},
+       {"id": "2", "label": {"sv": "2", "en": "2"}},
+       {"id": "3", "label": {"sv": "3+", "en": "3+"}}
+     ]},
+    {"id": "q.long.landing", "block": "b2", "area": "build_up", "type": "single", "priority": 45,
+     "label": {"sv": "Runt nedslagsytan", "en": "Around the landing zone"},
+     "answers": [
+       {"id": "compact", "label": {"sv": "Samlade", "en": "Compact"}},
+       {"id": "spread", "label": {"sv": "Utspridda", "en": "Spread"}}
+     ]},
+
+    {"id": "q.var.first_choice", "block": "b2", "area": "build_up", "type": "single", "priority": 65,
+     "label": {"sv": "Förstahandsval", "en": "First choice"},
+     "answers": [
+       {"id": "short", "label": {"sv": "Kort", "en": "Short"}},
+       {"id": "long", "label": {"sv": "Långt", "en": "Long"}}
+     ]},
+    {"id": "q.var.when_long", "block": "b2", "area": "build_up", "type": "single", "priority": 55,
+     "label": {"sv": "När slår de långt?", "en": "When do they go long?"},
+     "answers": [
+       {"id": "under_press", "label": {"sv": "Under press", "en": "Under pressure"}},
+       {"id": "restarts", "label": {"sv": "Vid fasta", "en": "At restarts"}},
+       {"id": "keeper", "label": {"sv": "Från målvakt", "en": "From the keeper"}}
+     ]},
+    {"id": "q.var.our_press", "block": "b2", "area": "build_up", "type": "single", "priority": 60,
+     "label": {"sv": "Vår press påverkar valet", "en": "Our press affects the choice"},
+     "answers": [
+       {"id": "goes_long", "label": {"sv": "De slår långt", "en": "They go long"}},
+       {"id": "no_change", "label": {"sv": "Ingen skillnad", "en": "No difference"}, "meaning": "absent"}
+     ]},
+
+    {"id": "q.press.first_line", "block": "b2", "area": "press", "type": "number", "priority": 70,
+     "label": {"sv": "Spelare i första presslinjen", "en": "Players in the first press line"},
+     "answers": [
+       {"id": "1", "label": {"sv": "1", "en": "1"}},
+       {"id": "2", "label": {"sv": "2", "en": "2"}},
+       {"id": "3", "label": {"sv": "3", "en": "3"}},
+       {"id": "4", "label": {"sv": "4+", "en": "4+"}}
+     ]},
+    {"id": "q.press.direction", "block": "b2", "area": "press", "type": "direction", "priority": 65,
+     "label": {"sv": "Pressriktning", "en": "Press direction"},
+     "answers": [
+       {"id": "outside", "label": {"sv": "Ut mot kant", "en": "Out wide"}},
+       {"id": "inside", "label": {"sv": "In centralt", "en": "Inside"}},
+       {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}
+     ]},
+    {"id": "q.press.our_six", "block": "b2", "area": "press", "type": "yes_no_sometimes", "priority": 75,
+     "label": {"sv": "Bevakar de vår defensiva mittfältare?", "en": "Do they mark our holding midfielder?"},
+     "short": {"sv": "Vår 6:a bevakas", "en": "Our 6 marked"},
+     "answers": [
+       {"id": "yes", "label": {"sv": "Ja", "en": "Yes"}, "factors": ["our_six.marked"]},
+       {"id": "sometimes", "label": {"sv": "Ibland", "en": "Sometimes"}, "factors": ["our_six.marked"]},
+       {"id": "no", "label": {"sv": "Nej", "en": "No"}, "meaning": "absent"}
+     ]},
+    {"id": "q.press.keeper", "block": "b2", "area": "press", "type": "yes_no_sometimes", "priority": 55,
+     "label": {"sv": "Pressar de vår målvakt?", "en": "Do they press our keeper?"}},
+    {"id": "q.press.free_player", "block": "b2", "area": "press", "type": "position", "priority": 60,
+     "label": {"sv": "Vem blir fri uppspelare?", "en": "Who is the free player?"},
+     "answers": [
+       {"id": "cb", "label": {"sv": "MB", "en": "CB"}},
+       {"id": "fb", "label": {"sv": "YB", "en": "FB"}},
+       {"id": "six", "label": {"sv": "6:an", "en": "The 6"}},
+       {"id": "none", "label": {"sv": "Ingen", "en": "None"}, "meaning": "absent"}
+     ]},
+    {"id": "q.press.coordination", "block": "b2", "area": "press", "type": "single", "priority": 55,
+     "label": {"sv": "Samordning mellan lagdelar", "en": "Coordination between units"},
+     "answers": [
+       {"id": "together", "label": {"sv": "Samlad", "en": "Together"}},
+       {"id": "split", "label": {"sv": "Splittrad", "en": "Split"}}
+     ]},
+
+    {"id": "q.mid.start", "block": "b2", "area": "press", "type": "zone", "priority": 60,
+     "label": {"sv": "Var startar pressen?", "en": "Where does the press start?"},
+     "answers": [
+       {"id": "their_half", "label": {"sv": "Deras planhalva", "en": "Their half"}},
+       {"id": "halfway", "label": {"sv": "Mittlinjen", "en": "Halfway"}},
+       {"id": "our_half", "label": {"sv": "Vår planhalva", "en": "Our half"}}
+     ]},
+    {"id": "q.mid.central_lanes", "block": "b2", "area": "defence", "type": "single", "priority": 65,
+     "label": {"sv": "Centrala passningsvägar", "en": "Central passing lanes"},
+     "answers": [
+       {"id": "closed", "label": {"sv": "Stängda", "en": "Closed"}},
+       {"id": "open", "label": {"sv": "Öppna", "en": "Open"}}
+     ]},
+    {"id": "q.mid.width", "block": "b2", "area": "defence", "type": "single", "priority": 50,
+     "label": {"sv": "Blockets bredd", "en": "Width of the block"},
+     "answers": [
+       {"id": "narrow", "label": {"sv": "Smalt", "en": "Narrow"}},
+       {"id": "wide", "label": {"sv": "Brett", "en": "Wide"}}
+     ]},
+    {"id": "q.mid.shift", "block": "b2", "area": "defence", "type": "single", "priority": 55,
+     "label": {"sv": "Överflyttning", "en": "Shifting"},
+     "answers": [
+       {"id": "quick", "label": {"sv": "Snabb", "en": "Quick"}},
+       {"id": "slow", "label": {"sv": "Långsam", "en": "Slow"}}
+     ]},
+    {"id": "q.mid.distances", "block": "b2", "area": "defence", "type": "single", "priority": 55,
+     "label": {"sv": "Avstånd mellan lagdelar", "en": "Distances between units"},
+     "answers": [
+       {"id": "compact", "label": {"sv": "Korta", "en": "Short"}},
+       {"id": "large", "label": {"sv": "Stora", "en": "Large"}}
+     ]},
+
+    {"id": "q.low.back_line", "block": "b2", "area": "defence", "type": "number", "priority": 60,
+     "label": {"sv": "Spelare i backlinjen", "en": "Players in the back line"},
+     "answers": [
+       {"id": "4", "label": {"sv": "4", "en": "4"}},
+       {"id": "5", "label": {"sv": "5", "en": "5"}},
+       {"id": "6", "label": {"sv": "6+", "en": "6+"}}
+     ]},
+    {"id": "q.low.width", "block": "b2", "area": "defence", "type": "single", "priority": 50,
+     "label": {"sv": "Blockets bredd", "en": "Width of the block"},
+     "answers": [
+       {"id": "narrow", "label": {"sv": "Smalt", "en": "Narrow"}},
+       {"id": "wide", "label": {"sv": "Brett", "en": "Wide"}}
+     ]},
+    {"id": "q.low.gaps", "block": "b2", "area": "defence", "type": "multi", "priority": 65,
+     "label": {"sv": "Tillgängliga mellanrum", "en": "Available gaps"},
+     "answers": [
+       {"id": "between_lines", "label": {"sv": "Mellan lagdelar", "en": "Between lines"}},
+       {"id": "half_spaces", "label": {"sv": "Halvytor", "en": "Half-spaces"}},
+       {"id": "wide", "label": {"sv": "Kanter", "en": "Wide"}},
+       {"id": "none", "label": {"sv": "Inga", "en": "None"}, "meaning": "absent"}
+     ]},
+    {"id": "q.low.full_backs", "block": "b2", "area": "defence", "type": "single", "priority": 55,
+     "label": {"sv": "Ytterbackarnas agerande", "en": "Full-backs' behaviour"},
+     "answers": [
+       {"id": "step_out", "label": {"sv": "Kliver ut", "en": "Step out"}},
+       {"id": "stay", "label": {"sv": "Stannar i linjen", "en": "Stay in line"}}
+     ]},
+    {"id": "q.low.far_side", "block": "b2", "area": "defence", "type": "single", "priority": 55,
+     "label": {"sv": "Bortre sidans täckning", "en": "Far-side cover"},
+     "answers": [
+       {"id": "covered", "label": {"sv": "Täckt", "en": "Covered"}},
+       {"id": "open", "label": {"sv": "Öppen", "en": "Open"}}
+     ]},
+
+    {"id": "q.win.first_pass", "block": "b2", "area": "on_win", "type": "direction", "priority": 60,
+     "label": {"sv": "Första passningens riktning", "en": "Direction of the first pass"},
+     "answers": [
+       {"id": "forward", "label": {"sv": "Framåt", "en": "Forward"}},
+       {"id": "wide", "label": {"sv": "Ut mot kant", "en": "Wide"}},
+       {"id": "back", "label": {"sv": "Bakåt", "en": "Back"}}
+     ]},
+    {"id": "q.win.receiver", "block": "b2", "area": "on_win", "type": "position", "priority": 55,
+     "label": {"sv": "Primär mottagare", "en": "Main receiver"},
+     "answers": [
+       {"id": "cf", "label": {"sv": "CF", "en": "CF"}},
+       {"id": "wf", "label": {"sv": "YF", "en": "W"}},
+       {"id": "am", "label": {"sv": "OM", "en": "AM"}}
+     ]},
+    {"id": "q.win.runs", "block": "b2", "area": "on_win", "type": "yes_no_sometimes", "priority": 55,
+     "label": {"sv": "Djupledslöpningar direkt?", "en": "Immediate runs in behind?"}},
+    {"id": "q.win.numbers", "block": "b2", "area": "on_win", "type": "number", "priority": 50,
+     "label": {"sv": "Spelare som följer med", "en": "Players joining"},
+     "answers": [
+       {"id": "1", "label": {"sv": "1–2", "en": "1–2"}},
+       {"id": "3", "label": {"sv": "3", "en": "3"}},
+       {"id": "4", "label": {"sv": "4+", "en": "4+"}}
+     ]},
+
+    {"id": "q.loss.numbers", "block": "b2", "area": "on_loss", "type": "number", "priority": 60,
+     "label": {"sv": "Spelare som deltar i återerövringen", "en": "Players in the counter-press"},
+     "answers": [
+       {"id": "1", "label": {"sv": "1–2", "en": "1–2"}},
+       {"id": "3", "label": {"sv": "3", "en": "3"}},
+       {"id": "4", "label": {"sv": "4+", "en": "4+"}}
+     ]},
+    {"id": "q.loss.coordination", "block": "b2", "area": "on_loss", "type": "single", "priority": 60,
+     "label": {"sv": "Samordning", "en": "Coordination"},
+     "answers": [
+       {"id": "coordinated", "label": {"sv": "Samordnad", "en": "Coordinated"}},
+       {"id": "individual", "label": {"sv": "Enskild", "en": "Individual"}}
+     ]},
+    {"id": "q.loss.free_space", "block": "b2", "area": "on_loss", "type": "zone", "priority": 55,
+     "label": {"sv": "Fri yta utanför pressen", "en": "Free space outside the press"},
+     "answers": [
+       {"id": "behind", "label": {"sv": "Bakom", "en": "Behind"}},
+       {"id": "far_side", "label": {"sv": "Bortre sidan", "en": "Far side"}},
+       {"id": "centre", "label": {"sv": "Centralt", "en": "Centre"}},
+       {"id": "none", "label": {"sv": "Ingen", "en": "None"}, "meaning": "absent"}
+     ]},
+    {"id": "q.loss.rest_defence", "block": "b2", "area": "on_loss", "type": "single", "priority": 50,
+     "label": {"sv": "Deras restförsvar", "en": "Their rest defence"},
+     "answers": [
+       {"id": "strong", "label": {"sv": "Starkt", "en": "Strong"}},
+       {"id": "weak", "label": {"sv": "Svagt", "en": "Weak"}}
+     ]},
+
+    {"id": "q.six.follow", "block": "b3", "area": "press", "type": "yes_no_sometimes", "priority": 80,
+     "label": {"sv": "Följer de vår 6:a vid positionsbyte?", "en": "Do they follow our 6 when it moves?"}},
+    {"id": "q.six.who", "block": "b3", "area": "press", "type": "multi", "priority": 70,
+     "label": {"sv": "Vem följer med?", "en": "Who follows?"},
+     "answers": [
+       {"id": "cf", "label": {"sv": "CF", "en": "CF"}},
+       {"id": "cm", "label": {"sv": "CM", "en": "CM"}},
+       {"id": "am", "label": {"sv": "OM", "en": "AM"}},
+       {"id": "wf", "label": {"sv": "YF", "en": "W"}},
+       {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies", "exclusive": true}
+     ], "allow_other": true},
+    {"id": "q.six.space", "block": "b3", "area": "press", "type": "zone", "priority": 70,
+     "label": {"sv": "Vilken yta öppnas?", "en": "Which space opens?"},
+     "answers": [
+       {"id": "central", "label": {"sv": "Centralt", "en": "Central"}},
+       {"id": "left_half", "label": {"sv": "Vänster halvyta", "en": "Left half-space"}},
+       {"id": "right_half", "label": {"sv": "Höger halvyta", "en": "Right half-space"}},
+       {"id": "none", "label": {"sv": "Ingen tydlig yta", "en": "No clear space"}, "meaning": "absent"}
+     ]},
+    {"id": "q.six.eight_use", "block": "b3", "area": "press", "type": "yes_partly_no", "priority": 70,
+     "label": {"sv": "Kan vår 8/10 utnyttja ytan?", "en": "Can our 8/10 use the space?"}},
+    {"id": "q.six.rotation", "block": "b3", "area": "press", "type": "yes_partly_no", "priority": 65,
+     "label": {"sv": "Kan vår 6:a bli spelbar genom positionsbyte?", "en": "Can our 6 get free by rotating?"}},
+
+    {"id": "q.wide.support", "block": "b3", "area": "build_up", "type": "multi", "priority": 75,
+     "label": {"sv": "Understöd till deras ytterback", "en": "Support for their full-back"},
+     "answers": [
+       {"id": "cm", "label": {"sv": "CM", "en": "CM"}},
+       {"id": "wf", "label": {"sv": "YF", "en": "W"}},
+       {"id": "cb", "label": {"sv": "MB", "en": "CB"}},
+       {"id": "none", "label": {"sv": "Inget", "en": "None"}, "meaning": "absent"}
+     ]},
+    {"id": "q.wide.path", "block": "b3", "area": "build_up", "type": "direction", "priority": 75,
+     "label": {"sv": "Vart söker de från ytterbacken?", "en": "Where do they go from the full-back?"},
+     "answers": [
+       {"id": "inside", "label": {"sv": "Insida", "en": "Inside"}, "factors": ["fb.inside"]},
+       {"id": "line", "label": {"sv": "Längs kanten", "en": "Down the line"}},
+       {"id": "back", "label": {"sv": "Bakåt", "en": "Back"}},
+       {"id": "depth", "label": {"sv": "Djupled", "en": "In behind"}},
+       {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}
+     ]},
+    {"id": "q.wide.can_close", "block": "b3", "area": "build_up", "type": "yes_partly_no", "priority": 70,
+     "label": {"sv": "Kan vi stänga tillbakaspel och insida?", "en": "Can we close the back pass and inside?"}},
+    {"id": "q.wide.our_fb", "block": "b3", "area": "build_up", "type": "yes_no_sometimes", "priority": 70,
+     "label": {"sv": "Kan vår ytterback kliva utan att vi tappar djupkontroll?", "en": "Can our full-back step up and keep depth control?"}},
+    {"id": "q.wide.cm_sensitive", "block": "b3", "area": "build_up", "type": "yes_partly_no", "priority": 60,
+     "label": {"sv": "Är deras CM presskänslig som mottagare?", "en": "Is their CM vulnerable when receiving?"}},
+
+    {"id": "q.second.where", "block": "b3", "area": "build_up", "type": "zone", "priority": 70,
+     "label": {"sv": "Var hamnar andrabollen?", "en": "Where does the second ball land?"},
+     "answers": [
+       {"id": "in_front", "label": {"sv": "Framför vår backlinje", "en": "In front of our back line"}},
+       {"id": "wide", "label": {"sv": "Kant", "en": "Wide"}},
+       {"id": "behind_mid", "label": {"sv": "Bakom vårt mittfält", "en": "Behind our midfield"}}
+     ]},
+    {"id": "q.second.picker", "block": "b3", "area": "build_up", "type": "position", "priority": 60,
+     "label": {"sv": "Vem plockar upp den?", "en": "Who picks it up?"},
+     "answers": [
+       {"id": "cm", "label": {"sv": "CM", "en": "CM"}},
+       {"id": "am", "label": {"sv": "OM", "en": "AM"}},
+       {"id": "wf", "label": {"sv": "YF", "en": "W"}}
+     ]},
+    {"id": "q.second.our_mids", "block": "b3", "area": "build_up", "type": "single", "priority": 70,
+     "label": {"sv": "Våra centrala mittfältare", "en": "Our central midfielders"},
+     "answers": [
+       {"id": "too_high", "label": {"sv": "För högt", "en": "Too high"}},
+       {"id": "too_deep", "label": {"sv": "För djupt", "en": "Too deep"}},
+       {"id": "too_wide", "label": {"sv": "För brett", "en": "Too wide"}},
+       {"id": "fine", "label": {"sv": "Bra", "en": "Fine"}}
+     ]},
+    {"id": "q.second.fix_without_press", "block": "b3", "area": "build_up", "type": "yes_partly_no", "priority": 60,
+     "label": {"sv": "Kan vi förbättra det utan att ändra pressen?", "en": "Can we improve it without changing the press?"}},
+
+    {"id": "q.cp.free_player", "block": "b3", "area": "on_loss", "type": "zone", "priority": 70,
+     "label": {"sv": "Var finns fri spelare utanför pressen?", "en": "Where is a free player outside the press?"},
+     "answers": [
+       {"id": "far_side", "label": {"sv": "Bortre sidan", "en": "Far side"}},
+       {"id": "behind", "label": {"sv": "Bakom pressen", "en": "Behind the press"}},
+       {"id": "back", "label": {"sv": "Bakåt", "en": "Back"}},
+       {"id": "none", "label": {"sv": "Ingen", "en": "None"}, "meaning": "absent"}
+     ]},
+    {"id": "q.cp.play_past", "block": "b3", "area": "on_loss", "type": "yes_partly_no", "priority": 70,
+     "label": {"sv": "Kan vi spela förbi med första passningen?", "en": "Can we play past it with the first pass?"}},
+    {"id": "q.cp.advantage", "block": "b3", "area": "on_loss", "type": "single", "priority": 60,
+     "label": {"sv": "Vilket överläge får vi då?", "en": "What advantage do we get then?"},
+     "answers": [
+       {"id": "wide", "label": {"sv": "Överläge på kant", "en": "Overload wide"}},
+       {"id": "central", "label": {"sv": "Överläge centralt", "en": "Overload centrally"}},
+       {"id": "depth", "label": {"sv": "Djupled", "en": "In behind"}},
+       {"id": "none", "label": {"sv": "Inget", "en": "None"}, "meaning": "absent"}
+     ]},
+
+    {"id": "q.space.cause", "block": "b3", "area": "wide_depth", "type": "single", "priority": 65,
+     "label": {"sv": "Hur uppstår ytan bakom deras ytterback?", "en": "How does the space behind their full-back appear?"},
+     "answers": [
+       {"id": "fb_steps", "label": {"sv": "Ytterbacken kliver", "en": "Full-back steps up"}},
+       {"id": "slow_cover", "label": {"sv": "Sen täckning", "en": "Late cover"}},
+       {"id": "high_line", "label": {"sv": "Hög backlinje", "en": "High line"}}
+     ]},
+    {"id": "q.space.use", "block": "b3", "area": "wide_depth", "type": "single", "priority": 60,
+     "label": {"sv": "Hur utnyttjar vi den?", "en": "How do we use it?"},
+     "answers": [
+       {"id": "winger_run", "label": {"sv": "Yttern löper", "en": "Winger runs"}},
+       {"id": "striker_channel", "label": {"sv": "Nian i kanalen", "en": "Striker in the channel"}},
+       {"id": "switch", "label": {"sv": "Crossboll", "en": "Switch"}}
+     ]}
+  ],
+  "rules": [
+    {"id": "r.short", "type": "activate", "priority": 80,
+     "when": {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+     "questions": ["q.bu.first_line", "q.bu.route", "q.bu.keeper", "q.bu.central_options", "q.bu.dropping_mid", "q.bu.full_backs", "q.bu.under_press"],
+     "explain": {"sv": "Kort uppspel", "en": "Short build-up"}},
+    {"id": "r.long", "type": "activate", "priority": 80,
+     "when": {"answer": {"question": "q.build_up.type", "in": ["long"]}},
+     "questions": ["q.long.target", "q.long.second_ball", "q.long.first_ball", "q.long.receiver", "q.long.side", "q.long.support", "q.long.landing"],
+     "explain": {"sv": "Långt uppspel", "en": "Long build-up"}},
+    {"id": "r.varied", "type": "activate", "priority": 70,
+     "when": {"answer": {"question": "q.build_up.type", "in": ["varied"]}},
+     "questions": ["q.var.first_choice", "q.var.our_press", "q.var.when_long"],
+     "explain": {"sv": "Varierat uppspel", "en": "Varied build-up"}},
+    {"id": "r.high_press", "type": "activate", "priority": 80,
+     "when": {"answer": {"question": "q.press.height", "in": ["high"]}},
+     "questions": ["q.press.first_line", "q.press.our_six", "q.press.direction", "q.press.free_player", "q.press.keeper", "q.press.coordination"],
+     "explain": {"sv": "Hög press", "en": "High press"}},
+    {"id": "r.mid_press", "type": "activate", "priority": 75,
+     "when": {"answer": {"question": "q.press.height", "in": ["mid"]}},
+     "questions": ["q.mid.start", "q.mid.central_lanes", "q.mid.width", "q.mid.shift", "q.mid.distances"],
+     "explain": {"sv": "Mellanhög press", "en": "Mid press"}},
+    {"id": "r.low_block", "type": "activate", "priority": 75,
+     "when": {"answer": {"question": "q.press.height", "in": ["low"]}},
+     "questions": ["q.low.gaps", "q.low.back_line", "q.low.width", "q.low.full_backs", "q.low.far_side"],
+     "explain": {"sv": "Lågt försvar", "en": "Low block"}},
+    {"id": "r.on_win_direct", "type": "activate", "priority": 65,
+     "when": {"answer": {"question": "q.on_win.type", "in": ["direct"]}},
+     "questions": ["q.win.first_pass", "q.win.receiver", "q.win.runs", "q.win.numbers"],
+     "explain": {"sv": "Direkt omställning vid bollvinst", "en": "Direct transition when they win the ball"}},
+    {"id": "r.on_loss_counter_press", "type": "activate", "priority": 65,
+     "when": {"answer": {"question": "q.on_loss.type", "in": ["counter_press"]}},
+     "questions": ["q.loss.numbers", "q.loss.coordination", "q.loss.free_space", "q.loss.rest_defence"],
+     "explain": {"sv": "Återerövring vid bollförlust", "en": "Counter-press when they lose the ball"}},
+
+    {"id": "r.focus.our_six", "type": "focus", "priority": 85,
+     "when": {"all": [
+       {"answer": {"question": "q.press.height", "in": ["high"]}},
+       {"answer": {"question": "q.press.our_six", "in": ["yes", "sometimes"]}}
+     ]},
+     "focus": {"id": "f.our_six", "label": {"sv": "Bevakningen av vår 6:a", "en": "The marking of our 6"},
+               "questions": ["q.six.follow"]},
+     "explain": {"sv": "Hög press + vår 6:a bevakas", "en": "High press + our 6 is marked"}},
+    {"id": "r.six.follows", "type": "activate", "priority": 80,
+     "when": {"answer": {"question": "q.six.follow", "in": ["yes", "sometimes"]}},
+     "questions": ["q.six.who", "q.six.space", "q.six.eight_use"],
+     "explain": {"sv": "De följer vår 6:a", "en": "They follow our 6"}},
+    {"id": "r.six.not_follows", "type": "activate", "priority": 75,
+     "when": {"answer": {"question": "q.six.follow", "in": ["no"]}},
+     "questions": ["q.six.rotation"],
+     "explain": {"sv": "De följer inte vår 6:a", "en": "They do not follow our 6"}},
+    {"id": "r.six.not_follows_down", "type": "deprioritize", "priority": 80,
+     "when": {"answer": {"question": "q.six.follow", "in": ["no"]}},
+     "questions": ["q.six.who", "q.six.space", "q.six.eight_use"],
+     "explain": {"sv": "De följer inte vår 6:a", "en": "They do not follow our 6"}},
+    {"id": "r.six.no_space_down", "type": "deprioritize", "priority": 70,
+     "when": {"answer": {"question": "q.six.space", "in": ["none"]}},
+     "questions": ["q.six.eight_use"],
+     "explain": {"sv": "Ingen tydlig yta öppnas", "en": "No clear space opens"}},
+
+    {"id": "r.focus.wide_build_up", "type": "focus", "priority": 85,
+     "when": {"all": [
+       {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+       {"answer": {"question": "q.bu.route", "in": ["wide"]}}
+     ]},
+     "focus": {"id": "f.wide_build_up", "label": {"sv": "Deras uppspel via kanten", "en": "Their build-up via the flank"},
+               "questions": ["q.wide.support", "q.wide.path", "q.wide.can_close", "q.wide.our_fb"]},
+     "explain": {"sv": "Kort uppspel + spelväg via kanten", "en": "Short build-up + route via the flank"}},
+    {"id": "r.wide.inside", "type": "activate", "priority": 65,
+     "when": {"answer": {"question": "q.wide.path", "in": ["inside"]}},
+     "questions": ["q.wide.cm_sensitive"],
+     "explain": {"sv": "Ytterbacken söker insidan", "en": "The full-back looks inside"}},
+
+    {"id": "r.focus.second_balls", "type": "focus", "priority": 85,
+     "when": {"all": [
+       {"answer": {"question": "q.build_up.type", "in": ["long"]}},
+       {"answer": {"question": "q.long.second_ball", "in": ["theirs"]}}
+     ]},
+     "focus": {"id": "f.second_balls", "label": {"sv": "Andrabollarna", "en": "Second balls"},
+               "questions": ["q.second.where", "q.second.our_mids", "q.second.picker", "q.second.fix_without_press"]},
+     "explain": {"sv": "Långt uppspel + de vinner andrabollen", "en": "Long build-up + they win second balls"}},
+
+    {"id": "r.focus.counter_press", "type": "focus", "priority": 80,
+     "when": {"all": [
+       {"answer": {"question": "q.on_loss.type", "in": ["counter_press"]}},
+       {"answer": {"question": "q.loss.coordination", "in": ["coordinated"]}}
+     ]},
+     "focus": {"id": "f.counter_press", "label": {"sv": "Deras återerövring", "en": "Their counter-press"},
+               "questions": ["q.cp.free_player", "q.cp.play_past", "q.cp.advantage"]},
+     "explain": {"sv": "Samordnad direkt återerövring", "en": "Coordinated counter-press"}},
+
+    {"id": "r.problem.our_build_up", "type": "activate", "priority": 90,
+     "when": {"flag": {"type": "problem", "area": "our_build_up"}},
+     "questions": ["q.press.height", "q.press.first_line", "q.press.our_six", "q.press.direction", "q.press.free_player"],
+     "explain": {"sv": "Problem i vårt uppspel: titta på deras press", "en": "Problem in our build-up: look at their press"}},
+    {"id": "r.opportunity.wide_depth", "type": "activate", "priority": 90,
+     "when": {"flag": {"type": "opportunity", "area": "wide_depth"}},
+     "questions": ["q.space.cause", "q.space.use", "q.low.full_backs"],
+     "explain": {"sv": "Fri yta bakom deras ytterback", "en": "Space behind their full-back"}}
+  ],
+  "responses": [
+    {"id": "resp.close_inside", "version": 1, "area": "build_up", "priority": 80,
+     "name": {"sv": "Stäng insidan – styr längs kanten", "en": "Close the inside – force down the line"},
+     "command": {"sv": "STÄNG INSIDAN", "en": "CLOSE INSIDE"},
+     "instruction": {
+       "sv": "Bollnära ytterforward pressar med styrande vinkel. Närmaste centrala mittfältare stänger passningen till deras CM. Vår ytterback kontrollerar spelet längs kanten.",
+       "en": "Ball-side winger presses at a directing angle. Nearest central midfielder closes the pass to their CM. Our full-back controls play down the line."
+     },
+     "why": {"sv": "De bygger upp via kanten och ytterbacken söker insidan.", "en": "They build up via the flank and the full-back looks inside."},
+     "effect": {"sv": "Färre kontrollerade passningar från deras ytterback in centralt.", "en": "Fewer controlled passes from their full-back inside."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+       {"answer": {"question": "q.bu.route", "in": ["wide"]}},
+       {"answer": {"question": "q.wide.path", "in": ["inside"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.wide.can_close", "in": ["yes", "partly"]}},
+       {"answer": {"question": "q.bu.first_line", "in": ["4"]}}
+     ],
+     "blocks": {"answer": {"question": "q.wide.can_close", "in": ["no"]}},
+     "prerequisites": [{"sv": "Närmaste CM hinner stänga passningen in.", "en": "The nearest CM can close the pass inside in time."}],
+     "risks": [{"sv": "Spelet längs kanten kan ge dem fart om vår ytterback är sen.", "en": "Play down the line can give them speed if our full-back is late."}],
+     "abort": {"sv": "De spelar sig förbi längs kanten flera gånger.", "en": "They play past down the line several times."},
+     "evaluate": [
+       {"id": "fewer_inside", "label": {"sv": "Färre centrala uppspel", "en": "Fewer passes inside"}, "sign": "positive"},
+       {"id": "more_wins", "label": {"sv": "Fler bollvinster", "en": "More ball wins"}, "sign": "positive"},
+       {"id": "changed_route", "label": {"sv": "De ändrade spelväg", "en": "They changed route"}, "sign": "neutral"},
+       {"id": "beaten_wide", "label": {"sv": "Vi blev överspelade på kant", "en": "We were beaten wide"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.short", "route.wide", "fb.inside"],
+     "training_needs": ["press_angles", "central_cover"]},
+
+    {"id": "resp.lock_wide", "version": 1, "area": "build_up", "priority": 70,
+     "name": {"sv": "Aktivera ytterbacken i kantpress", "en": "Activate the full-back in a wide press"},
+     "command": {"sv": "LÅS KANTEN", "en": "LOCK THE FLANK"},
+     "instruction": {
+       "sv": "Bollnära ytterback kliver vid rätt pressutlösare. Ytterforward begränsar tillbakaspel, närmaste CM stänger insidan och bortre ytterback flyttar in.",
+       "en": "Ball-side full-back steps up on the right trigger. Winger cuts the back pass, nearest CM closes inside and the far full-back tucks in."
+     },
+     "why": {"sv": "De bygger upp via kanten och vår ytterback kan kliva.", "en": "They build up via the flank and our full-back can step up."},
+     "effect": {"sv": "Bollvinster högt på kanten.", "en": "Ball wins high on the flank."},
+     "requires": [
+       {"answer": {"question": "q.bu.route", "in": ["wide"]}},
+       {"answer": {"question": "q.wide.our_fb", "in": ["yes", "sometimes"]}}
+     ],
+     "situational_when": {"any": [
+       {"answer": {"question": "q.wide.our_fb", "in": ["sometimes"]}},
+       {"answer": {"question": "q.wide.can_close", "in": ["partly"]}}
+     ]},
+     "verify": [
+       {"question": "q.wide.can_close", "in": ["yes", "partly"], "label": {"sv": "Vi kan stänga tillbakaspel och insida", "en": "We can close the back pass and inside"}}
+     ],
+     "prerequisites": [
+       {"sv": "Bollpress", "en": "Pressure on the ball"},
+       {"sv": "Central täckning", "en": "Central cover"},
+       {"sv": "Säkrande försvarsorganisation", "en": "Securing defensive organisation"}
+     ],
+     "risks": [{"sv": "Ytan bakom vår bollnära ytterback kan exponeras.", "en": "The space behind our ball-side full-back can be exposed."}],
+     "abort": {"sv": "De når ytan bakom vår ytterback.", "en": "They reach the space behind our full-back."},
+     "evaluate": [
+       {"id": "more_wins", "label": {"sv": "Fler bollvinster", "en": "More ball wins"}, "sign": "positive"},
+       {"id": "forced_back", "label": {"sv": "De tvingades bakåt", "en": "They were forced back"}, "sign": "positive"},
+       {"id": "exposed_depth", "label": {"sv": "Vi exponerade djupled", "en": "We exposed depth"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["route.wide", "build_up.short"],
+     "training_needs": ["press_triggers", "rest_defence"]},
+
+    {"id": "resp.trap_middle", "version": 1, "area": "build_up", "priority": 60,
+     "name": {"sv": "Locka fram passningen centralt", "en": "Invite the pass inside"},
+     "command": {"sv": "FÄLLA MITTEN", "en": "MIDDLE TRAP"},
+     "instruction": {
+       "sv": "Tillåt en kontrollerad passningsväg till deras centrala mittfältare. Aktivera press när mottagaren är felvänd och fortsättningsalternativen är täckta.",
+       "en": "Allow a controlled lane to their central midfielder. Press when the receiver faces his own goal and the next options are covered."
+     },
+     "why": {"sv": "Ytterbacken söker insidan.", "en": "The full-back looks inside."},
+     "effect": {"sv": "Bollvinster centralt med kort väg mot mål.", "en": "Central ball wins close to goal."},
+     "requires": [
+       {"answer": {"question": "q.wide.path", "in": ["inside"]}}
+     ],
+     "verify": [
+       {"question": "q.wide.cm_sensitive", "in": ["yes", "partly"], "label": {"sv": "Deras CM är presskänslig eller kan isoleras", "en": "Their CM is vulnerable or can be isolated"}}
+     ],
+     "blocks": {"answer": {"question": "q.wide.cm_sensitive", "in": ["no"]}},
+     "risks": [{"sv": "Vänder CM upp får de fart genom mitten.", "en": "If the CM turns they get speed through the middle."}],
+     "abort": {"sv": "Deras CM vänder upp.", "en": "Their CM turns."},
+     "evaluate": [
+       {"id": "central_wins", "label": {"sv": "Bollvinster centralt", "en": "Central ball wins"}, "sign": "positive"},
+       {"id": "opened_centre", "label": {"sv": "Vi öppnade centrala ytor", "en": "We opened central spaces"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["fb.inside", "route.wide"],
+     "training_needs": ["press_triggers"]},
+
+    {"id": "resp.second_balls", "version": 1, "area": "build_up", "priority": 75,
+     "name": {"sv": "Samla mittfältet runt nedslaget", "en": "Gather midfield around the landing zone"},
+     "command": {"sv": "ANDRABOLL", "en": "SECOND BALL"},
+     "instruction": {
+       "sv": "Centrala mittfältare tar position framför nedslagsytan när de slår långt; närmaste mittfältare täcker deras uppsamlare.",
+       "en": "Central midfielders take position in front of the landing zone when they go long; the nearest midfielder marks their collector."
+     },
+     "why": {"sv": "De slår långt och vinner andrabollarna.", "en": "They go long and win the second balls."},
+     "effect": {"sv": "Fler vunna andrabollar.", "en": "More second balls won."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["long"]}},
+       {"answer": {"question": "q.long.second_ball", "in": ["theirs"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.second.our_mids", "in": ["too_high", "too_wide"]}},
+       {"answer": {"question": "q.second.fix_without_press", "in": ["yes", "partly"]}}
+     ],
+     "evaluate": [
+       {"id": "won_second", "label": {"sv": "Fler vunna andrabollar", "en": "More second balls won"}, "sign": "positive"},
+       {"id": "less_press", "label": {"sv": "Vår press försvagades", "en": "Our press got weaker"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.long", "second_ball.theirs"]},
+
+    {"id": "resp.play_past_counter_press", "version": 1, "area": "on_loss", "priority": 70,
+     "name": {"sv": "Spela förbi återerövringen", "en": "Play past the counter-press"},
+     "command": {"sv": "FÖRBI", "en": "PAST IT"},
+     "instruction": {
+       "sv": "Första passningen efter bollvinst går till den fria spelaren utanför pressen; bortre sidans spelare håller bredd.",
+       "en": "The first pass after winning the ball goes to the free player outside the press; far-side players keep the width."
+     },
+     "why": {"sv": "De återerövrar samordnat men lämnar en fri spelare.", "en": "They counter-press together but leave a free player."},
+     "effect": {"sv": "Överläge efter bollvinst.", "en": "An overload after winning the ball."},
+     "requires": [
+       {"answer": {"question": "q.on_loss.type", "in": ["counter_press"]}},
+       {"answer": {"question": "q.cp.free_player", "in": ["far_side", "behind", "back"]}}
+     ],
+     "situational_when": {"answer": {"question": "q.cp.play_past", "in": ["partly"]}},
+     "blocks": {"answer": {"question": "q.cp.play_past", "in": ["no"]}},
+     "evaluate": [
+       {"id": "escaped", "label": {"sv": "Vi tog oss förbi", "en": "We got past"}, "sign": "positive"},
+       {"id": "lost_again", "label": {"sv": "Vi tappade bollen igen", "en": "We lost it again"}, "sign": "negative"}
+     ],
+     "factors": ["on_loss.counter_press"]},
+
+    {"id": "resp.keep", "version": 1, "area": "organisation", "kind": "keep", "priority": 40,
+     "name": {"sv": "Behåll nuvarande agerande", "en": "Keep what we do"},
+     "command": {"sv": "SOM NU", "en": "AS NOW"},
+     "instruction": {"sv": "Ingen förändring: det vi gör fungerar.", "en": "No change: what we do works."},
+     "requires": []}
+  ]
+}

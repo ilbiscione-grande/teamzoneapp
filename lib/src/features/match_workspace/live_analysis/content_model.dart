@@ -1,0 +1,522 @@
+/// A live-analysis content package (Live Analysis 2.0, §7 in
+/// docs/implementation/live-analysis-2.md): blocks, areas, questions with
+/// their answers, rules and tactical responses. Everything football is
+/// data; the app knows only the answer types. Built from JSON that
+/// [validateContent] has accepted.
+library;
+
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
+
+/// The schema version this app reads.
+const contentSchemaVersion = 1;
+
+/// The package scopes, global first (later scopes add to earlier ones).
+const contentScopes = ['global', 'club', 'team', 'match'];
+
+/// The answer types (§9 in the specification).
+const questionTypes = {
+  'single',
+  'multi',
+  'yes_no_sometimes',
+  'yes_partly_no',
+  'number',
+  'formation',
+  'position',
+  'shirt_number',
+  'direction',
+  'zone',
+  'frequency',
+  'outcome',
+};
+
+/// The types whose answers are standard (a package may still list its own).
+const standardAnswerTypes = {'yes_no_sometimes', 'yes_partly_no', 'formation'};
+
+/// Which of a question's answers can be given at once: multi only.
+const multiAnswerTypes = {'multi'};
+
+const answerMeanings = {'present', 'absent', 'unclear', 'varies', 'other'};
+const ruleTypes = {'activate', 'deprioritize', 'focus'};
+const responseKinds = {'change', 'keep'};
+const effectSigns = {'positive', 'negative', 'neutral'};
+
+/// A text in both languages.
+class ContentLabel {
+  const ContentLabel(this.sv, this.en);
+
+  factory ContentLabel.fromJson(Object? json) {
+    final map = json as Map;
+    return ContentLabel(map['sv'] as String, map['en'] as String);
+  }
+
+  final String sv, en;
+
+  String of({required bool swedish}) => swedish ? sv : en;
+
+  Map<String, dynamic> toJson() => {'sv': sv, 'en': en};
+}
+
+ContentLabel? _label(Object? json) =>
+    json == null ? null : ContentLabel.fromJson(json);
+
+List<String> _ids(Object? json) => [
+  for (final id in json as List? ?? const []) id as String,
+];
+
+List<T> _list<T>(Object? json, T Function(Map<String, dynamic>) parse) => [
+  for (final item in json as List? ?? const [])
+    parse(Map<String, dynamic>.from(item as Map)),
+];
+
+class ContentPackageInfo {
+  const ContentPackageInfo({
+    required this.key,
+    required this.version,
+    required this.scope,
+    required this.title,
+    this.extendsKeys = const [],
+  });
+  final String key, version, scope;
+  final ContentLabel title;
+  final List<String> extendsKeys;
+}
+
+class ContentBlock {
+  const ContentBlock(this.id, this.label, this.fromMinute, this.toMinute);
+  final String id;
+  final ContentLabel label;
+  final int fromMinute, toMinute;
+}
+
+class ContentArea {
+  const ContentArea(this.id, this.label, {this.flaggable = false});
+  final String id;
+  final ContentLabel label;
+  final bool flaggable;
+}
+
+/// A tactical factor answers point to: what makes two situations alike
+/// (the experience bank, §8).
+class ContentFactor {
+  const ContentFactor(this.id, this.label, {this.weight = 1});
+  final String id;
+  final ContentLabel label;
+  final double weight;
+}
+
+class ContentAnswer {
+  const ContentAnswer(
+    this.id,
+    this.label, {
+    this.meaning = 'present',
+    this.exclusive = false,
+    this.factors = const [],
+  });
+
+  factory ContentAnswer.fromJson(Map<String, dynamic> json) => ContentAnswer(
+    json['id'] as String,
+    ContentLabel.fromJson(json['label']),
+    meaning: json['meaning'] as String? ?? 'present',
+    exclusive: json['exclusive'] as bool? ?? false,
+    factors: _ids(json['factors']),
+  );
+
+  final String id;
+  final ContentLabel label;
+
+  /// present, absent (observed and judged not there), unclear (observed
+  /// but unclear), varies or other. Not observed is no answer at all.
+  final String meaning;
+  final bool exclusive;
+  final List<String> factors;
+
+  /// Cannot be combined with other answers in a multi.
+  bool get isExclusive =>
+      exclusive || meaning == 'absent' || meaning == 'unclear';
+}
+
+/// The answer every question may have unless it opts out: Oklart.
+const unclearAnswer = ContentAnswer(
+  'unclear',
+  ContentLabel('Oklart', 'Unclear'),
+  meaning: 'unclear',
+);
+
+const otherAnswer = ContentAnswer(
+  'other',
+  ContentLabel('Annat', 'Other'),
+  meaning: 'other',
+);
+
+/// Standard answers per type, used when the package lists none.
+const standardAnswers = <String, List<ContentAnswer>>{
+  'yes_no_sometimes': [
+    ContentAnswer('yes', ContentLabel('Ja', 'Yes')),
+    ContentAnswer('sometimes', ContentLabel('Ibland', 'Sometimes')),
+    ContentAnswer('no', ContentLabel('Nej', 'No'), meaning: 'absent'),
+  ],
+  'yes_partly_no': [
+    ContentAnswer('yes', ContentLabel('Ja', 'Yes')),
+    ContentAnswer('partly', ContentLabel('Delvis', 'Partly')),
+    ContentAnswer('no', ContentLabel('Nej', 'No'), meaning: 'absent'),
+  ],
+  'formation': [
+    ContentAnswer('4-3-3', ContentLabel('4-3-3', '4-3-3')),
+    ContentAnswer('4-4-2', ContentLabel('4-4-2', '4-4-2')),
+    ContentAnswer('4-2-3-1', ContentLabel('4-2-3-1', '4-2-3-1')),
+    ContentAnswer('4-1-4-1', ContentLabel('4-1-4-1', '4-1-4-1')),
+    ContentAnswer('3-5-2', ContentLabel('3-5-2', '3-5-2')),
+    ContentAnswer('3-4-3', ContentLabel('3-4-3', '3-4-3')),
+    ContentAnswer('5-3-2', ContentLabel('5-3-2', '5-3-2')),
+    ContentAnswer('5-4-1', ContentLabel('5-4-1', '5-4-1')),
+    ContentAnswer('other', ContentLabel('Annan', 'Other'), meaning: 'other'),
+  ],
+};
+
+class ContentQuestion {
+  const ContentQuestion({
+    required this.id,
+    required this.block,
+    required this.area,
+    required this.type,
+    required this.label,
+    this.short,
+    this.answers = const [],
+    this.allowUnclear = true,
+    this.allowOther = false,
+    this.allowNote = false,
+    this.priority = 50,
+    this.suggested = false,
+  });
+
+  factory ContentQuestion.fromJson(Map<String, dynamic> json) =>
+      ContentQuestion(
+        id: json['id'] as String,
+        block: json['block'] as String,
+        area: json['area'] as String,
+        type: json['type'] as String,
+        label: ContentLabel.fromJson(json['label']),
+        short: _label(json['short']),
+        answers: _list(json['answers'], ContentAnswer.fromJson),
+        allowUnclear: json['allow_unclear'] as bool? ?? true,
+        allowOther: json['allow_other'] as bool? ?? false,
+        allowNote: json['allow_note'] as bool? ?? false,
+        priority: json['priority'] as int? ?? 50,
+        suggested: json['suggested'] as bool? ?? false,
+      );
+
+  final String id, block, area, type;
+  final ContentLabel label;
+  final ContentLabel? short;
+
+  /// The package's own answers (empty: the type's standard ones).
+  final List<ContentAnswer> answers;
+  final bool allowUnclear, allowOther, allowNote;
+  final int priority;
+
+  /// Suggested without a rule (the ground picture, block 1).
+  final bool suggested;
+
+  bool get isMulti => multiAnswerTypes.contains(type);
+
+  /// Every answer the coach can give, Oklart and Annat included.
+  List<ContentAnswer> get allAnswers {
+    final own = answers.isEmpty
+        ? standardAnswers[type] ?? const <ContentAnswer>[]
+        : answers;
+    return [
+      ...own,
+      if (allowOther && !own.any((a) => a.id == otherAnswer.id)) otherAnswer,
+      if (allowUnclear && !own.any((a) => a.id == unclearAnswer.id))
+        unclearAnswer,
+    ];
+  }
+
+  ContentAnswer? answer(String id) {
+    for (final answer in allAnswers) {
+      if (answer.id == id) return answer;
+    }
+    return null;
+  }
+}
+
+class ContentFocus {
+  const ContentFocus(this.id, this.label, this.questions);
+  final String id;
+  final ContentLabel label;
+  final List<String> questions;
+}
+
+class ContentRule {
+  const ContentRule({
+    required this.id,
+    required this.type,
+    required this.when,
+    this.questions = const [],
+    this.focus,
+    this.priority = 50,
+    this.explain,
+  });
+
+  factory ContentRule.fromJson(Map<String, dynamic> json) {
+    final focus = json['focus'] as Map?;
+    return ContentRule(
+      id: json['id'] as String,
+      type: json['type'] as String,
+      when: Condition.fromJson(Map<String, dynamic>.from(json['when'] as Map)),
+      questions: _ids(json['questions']),
+      focus: focus == null
+          ? null
+          : ContentFocus(
+              focus['id'] as String,
+              ContentLabel.fromJson(focus['label']),
+              _ids(focus['questions']),
+            ),
+      priority: json['priority'] as int? ?? 50,
+      explain: _label(json['explain']),
+    );
+  }
+
+  final String id, type;
+  final Condition when;
+  final List<String> questions;
+  final ContentFocus? focus;
+  final int priority;
+  final ContentLabel? explain;
+
+  /// The questions the rule moves: its own and its focus area's.
+  List<String> get targets => [...questions, ...?focus?.questions];
+}
+
+/// An answer a response needs checked before it counts as verified.
+class ContentVerify {
+  const ContentVerify(this.question, this.answers, {this.label});
+  final String question;
+  final Set<String> answers;
+  final ContentLabel? label;
+}
+
+class ContentEffect {
+  const ContentEffect(this.id, this.label, this.sign);
+  final String id;
+  final ContentLabel label;
+
+  /// positive, negative or neutral: both kinds can be seen at once.
+  final String sign;
+}
+
+class ContentResponse {
+  const ContentResponse({
+    required this.id,
+    required this.version,
+    required this.area,
+    required this.name,
+    required this.command,
+    required this.instruction,
+    required this.requires,
+    this.kind = 'change',
+    this.why,
+    this.effect,
+    this.situationalWhen,
+    this.blocks,
+    this.supports = const [],
+    this.verify = const [],
+    this.prerequisites = const [],
+    this.risks = const [],
+    this.abort,
+    this.evaluate = const [],
+    this.factors = const [],
+    this.priority = 50,
+    this.trainingNeeds = const [],
+    this.tacticsboard,
+  });
+
+  factory ContentResponse.fromJson(Map<String, dynamic> json) {
+    Condition? condition(Object? value) => value == null
+        ? null
+        : Condition.fromJson(Map<String, dynamic>.from(value as Map));
+    List<Condition> conditions(Object? value) => [
+      for (final item in value as List? ?? const []) condition(item)!,
+    ];
+    return ContentResponse(
+      id: json['id'] as String,
+      version: json['version'] as int,
+      area: json['area'] as String,
+      kind: json['kind'] as String? ?? 'change',
+      name: ContentLabel.fromJson(json['name']),
+      command: ContentLabel.fromJson(json['command']),
+      instruction: ContentLabel.fromJson(json['instruction']),
+      why: _label(json['why']),
+      effect: _label(json['effect']),
+      requires: conditions(json['requires']),
+      situationalWhen: condition(json['situational_when']),
+      blocks: condition(json['blocks']),
+      supports: conditions(json['supports']),
+      verify: _list(
+        json['verify'],
+        (item) => ContentVerify(item['question'] as String, {
+          for (final id in item['in'] as List) id as String,
+        }, label: _label(item['label'])),
+      ),
+      prerequisites: [
+        for (final item in json['prerequisites'] as List? ?? const [])
+          ContentLabel.fromJson(item),
+      ],
+      risks: [
+        for (final item in json['risks'] as List? ?? const [])
+          ContentLabel.fromJson(item),
+      ],
+      abort: _label(json['abort']),
+      evaluate: _list(
+        json['evaluate'],
+        (item) => ContentEffect(
+          item['id'] as String,
+          ContentLabel.fromJson(item['label']),
+          item['sign'] as String,
+        ),
+      ),
+      factors: _ids(json['factors']),
+      priority: json['priority'] as int? ?? 50,
+      trainingNeeds: _ids(json['training_needs']),
+      tacticsboard: json['tacticsboard'] as String?,
+    );
+  }
+
+  final String id;
+  final int version;
+  final String area, kind;
+  final ContentLabel name, command, instruction;
+  final ContentLabel? why, effect, abort;
+
+  /// All must hold for the response to be suggested at all.
+  final List<Condition> requires;
+
+  /// Holds: suggested as situational, not as the first choice.
+  final Condition? situationalWhen;
+
+  /// Holds: not suggested.
+  final Condition? blocks;
+
+  /// Each that holds ranks it higher.
+  final List<Condition> supports;
+
+  /// Answers still to be checked: until then "needs verifying".
+  final List<ContentVerify> verify;
+  final List<ContentLabel> prerequisites, risks;
+  final List<ContentEffect> evaluate;
+  final List<String> factors, trainingNeeds;
+  final int priority;
+  final String? tacticsboard;
+}
+
+class ContentPrinciple {
+  const ContentPrinciple(this.id, this.label, {this.area});
+  final String id;
+  final ContentLabel label;
+  final String? area;
+}
+
+/// One validated package.
+class AnalysisContent {
+  const AnalysisContent({
+    required this.info,
+    this.blocks = const [],
+    this.areas = const [],
+    this.factors = const [],
+    this.questions = const [],
+    this.rules = const [],
+    this.responses = const [],
+    this.principles = const [],
+    this.suggestionsPerBlock = const {},
+    this.focusAreas = 3,
+    this.maxSolutions = 3,
+  });
+
+  /// Builds the model from JSON that [validateContent] accepted.
+  factory AnalysisContent.fromJson(Map<String, dynamic> json) {
+    final package = json['package'] as Map;
+    final settings = json['settings'] as Map? ?? const {};
+    return AnalysisContent(
+      info: ContentPackageInfo(
+        key: package['key'] as String,
+        version: package['version'] as String,
+        scope: package['scope'] as String,
+        title: ContentLabel.fromJson(package['title']),
+        extendsKeys: _ids(package['extends']),
+      ),
+      blocks: _list(
+        json['blocks'],
+        (item) => ContentBlock(
+          item['id'] as String,
+          ContentLabel.fromJson(item['label']),
+          item['from_minute'] as int,
+          item['to_minute'] as int,
+        ),
+      ),
+      areas: _list(
+        json['areas'],
+        (item) => ContentArea(
+          item['id'] as String,
+          ContentLabel.fromJson(item['label']),
+          flaggable: item['flaggable'] as bool? ?? false,
+        ),
+      ),
+      factors: _list(
+        json['factors'],
+        (item) => ContentFactor(
+          item['id'] as String,
+          ContentLabel.fromJson(item['label']),
+          weight: (item['weight'] as num? ?? 1).toDouble(),
+        ),
+      ),
+      questions: _list(json['questions'], ContentQuestion.fromJson),
+      rules: _list(json['rules'], ContentRule.fromJson),
+      responses: _list(json['responses'], ContentResponse.fromJson),
+      principles: _list(
+        json['principles'],
+        (item) => ContentPrinciple(
+          item['id'] as String,
+          ContentLabel.fromJson(item['label']),
+          area: item['area'] as String?,
+        ),
+      ),
+      suggestionsPerBlock: {
+        for (final entry
+            in (settings['suggestions_per_block'] as Map? ?? const {}).entries)
+          entry.key as String: entry.value as int,
+      },
+      focusAreas: settings['focus_areas'] as int? ?? 3,
+      maxSolutions: settings['max_solutions'] as int? ?? 3,
+    );
+  }
+
+  final ContentPackageInfo info;
+  final List<ContentBlock> blocks;
+  final List<ContentArea> areas;
+  final List<ContentFactor> factors;
+  final List<ContentQuestion> questions;
+  final List<ContentRule> rules;
+  final List<ContentResponse> responses;
+  final List<ContentPrinciple> principles;
+
+  /// How many questions to suggest per block (block id → count).
+  final Map<String, int> suggestionsPerBlock;
+  final int focusAreas, maxSolutions;
+
+  /// `key@version`, stored with every registration made from it.
+  String get versionKey => '${info.key}@${info.version}';
+
+  ContentQuestion? question(String id) {
+    for (final question in questions) {
+      if (question.id == id) return question;
+    }
+    return null;
+  }
+
+  ContentResponse? response(String id) {
+    for (final response in responses) {
+      if (response.id == id) return response;
+    }
+    return null;
+  }
+}

@@ -1,0 +1,300 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
+
+/// A match being analysed: answers in the order given, as the workspace
+/// will register them.
+class _Match {
+  _Match(this.content);
+  final AnalysisContent content;
+  final answers = <String, EngineAnswer>{};
+  final skipped = <String>{};
+  final flags = <EngineFlag>[];
+  String block = 'b1';
+  var _order = 0;
+
+  _Match answer(String question, List<String> values) {
+    final before = answers[question];
+    answers[question] = EngineAnswer(
+      question,
+      values.toSet(),
+      order: ++_order,
+      firstOrder: before?.firstOrder,
+    );
+    return this;
+  }
+
+  EngineResult get result => evaluateEngine(
+    content,
+    EngineState(
+      answers: answers,
+      skipped: skipped,
+      flags: flags,
+      context: EngineContext(block: block),
+    ),
+  );
+
+  List<String> get suggested => [
+    for (final suggestion in result.suggestions) suggestion.question.id,
+  ];
+}
+
+void main() {
+  final content = validateContent(
+    jsonDecode(
+      File('assets/live_analysis/teamzone_example.json').readAsStringSync(),
+    ),
+  ).content!;
+  _Match match() => _Match(content);
+
+  test('the ground picture comes first, most important first', () {
+    final m = match();
+    expect(m.suggested, [
+      'q.shape.formation',
+      'q.press.height',
+      'q.build_up.type',
+      'q.on_win.type',
+      'q.on_loss.type',
+      'q.press.character',
+      'q.shape.with_ball',
+      'q.shape.without_ball',
+    ]);
+    expect(m.result.next!.why.single.sv, 'Grundbilden');
+    expect(m.result.progress.first.relevant, 8);
+  });
+
+  // Acceptance 3 and 4.
+  test('short and long build-up open different branches', () {
+    final short = match()..answer('q.build_up.type', ['short']);
+    // In block 1 the ground picture goes on; the branch is suggested …
+    expect(short.result.next!.question.block, 'b1');
+    expect(short.suggested, contains('q.bu.first_line'));
+    // … and leads the moment the coach is in block 2.
+    short.block = 'b2';
+    expect(short.result.next!.question.id, 'q.bu.first_line');
+    expect(short.result.next!.why.single.sv, 'Kort uppspel');
+    expect(short.suggested, containsAll(['q.bu.route', 'q.bu.keeper']));
+    expect(short.suggested, isNot(contains('q.long.target')));
+
+    final long = match()
+      ..answer('q.build_up.type', ['long'])
+      ..block = 'b2';
+    expect(long.result.next!.question.id, 'q.long.target');
+    expect(long.suggested, contains('q.long.second_ball'));
+    expect(long.suggested, isNot(contains('q.bu.first_line')));
+  });
+
+  // Acceptance 5.
+  test('high press and low block bring different branches', () {
+    final high = match()..answer('q.press.height', ['high']);
+    expect(
+      high.suggested,
+      containsAll(['q.press.first_line', 'q.press.our_six']),
+    );
+    expect(high.suggested, isNot(contains('q.low.gaps')));
+    final low = match()..answer('q.press.height', ['low']);
+    expect(low.suggested, containsAll(['q.low.gaps', 'q.low.back_line']));
+    expect(low.suggested, isNot(contains('q.press.our_six')));
+  });
+
+  // Acceptance 6 and 7: block 1 + block 2 open block 3; an answer there
+  // moves the next question.
+  test('combinations steer block 3; its answers steer what follows', () {
+    final m = match()
+      ..answer('q.press.height', ['high'])
+      ..answer('q.press.our_six', ['yes']);
+    m.block = 'b3';
+    expect(m.result.focus.single.focus.id, 'f.our_six');
+    expect(m.result.next!.question.id, 'q.six.follow');
+
+    m.answer('q.six.follow', ['sometimes']);
+    expect(m.result.next!.question.id, 'q.six.who');
+    expect(m.suggested, containsAll(['q.six.space', 'q.six.eight_use']));
+    expect(m.suggested, isNot(contains('q.six.rotation')));
+    expect(m.result.focus.single.answered, 1);
+  });
+
+  // Acceptance 8.
+  test('a No makes irrelevant follow-ups less important', () {
+    final m = match()
+      ..answer('q.press.height', ['high'])
+      ..answer('q.press.our_six', ['yes'])
+      ..answer('q.six.follow', ['no']);
+    m.block = 'b3';
+    expect(m.result.next!.question.id, 'q.six.rotation');
+    expect(
+      m.result.demoted.map((q) => q.id),
+      containsAll(['q.six.who', 'q.six.space', 'q.six.eight_use']),
+    );
+    expect(m.suggested, isNot(contains('q.six.who')));
+  });
+
+  // Acceptance 9 and 10.
+  test('a question can be skipped and the analysis goes on', () {
+    final m = match();
+    m.skipped.add('q.shape.formation');
+    expect(m.result.next!.question.id, 'q.press.height');
+    // Going ahead to block 2 with block 1 half done.
+    m
+      ..answer('q.build_up.type', ['short'])
+      ..block = 'b2';
+    expect(m.result.next!.question.block, 'b2');
+    expect(m.suggested, contains('q.press.height'));
+    final progress = m.result.progress.first;
+    expect((progress.answered, progress.skipped), (1, 1));
+  });
+
+  // Acceptance 11: anything can be answered, suggested or not; an answer
+  // outside a branch is kept (historical), never removed.
+  test('an answer outside the suggestions counts and is kept', () {
+    final m = match()..answer('q.low.gaps', ['half_spaces']);
+    expect(m.result.standing['q.low.gaps'], AnswerStanding.historical);
+    m.answer('q.press.height', ['low']);
+    expect(m.result.standing['q.low.gaps'], AnswerStanding.current);
+    expect(m.suggested, isNot(contains('q.low.gaps')));
+  });
+
+  // Acceptance 12.
+  test('a changed answer leaves the others, marked for verifying', () {
+    final m = match()
+      ..answer('q.press.height', ['high'])
+      ..answer('q.press.our_six', ['yes'])
+      ..answer('q.six.follow', ['yes'])
+      ..answer('q.six.who', ['cf']);
+    expect(m.result.standing['q.six.who'], AnswerStanding.current);
+    // The parent changes: the branch still holds, so verify.
+    m.answer('q.six.follow', ['sometimes']);
+    expect(m.result.toVerify, ['q.six.who']);
+    m.answer('q.six.who', ['cf']);
+    expect(m.result.toVerify, isEmpty);
+    // The press is not high after all: the branch is history, kept.
+    m.answer('q.press.height', ['mid']);
+    expect(m.result.standing['q.press.our_six'], AnswerStanding.historical);
+    expect(m.answers, contains('q.six.who'));
+    expect(m.suggested, contains('q.mid.start'));
+  });
+
+  // Acceptance 13.
+  test('Oklart is an answer; not observed is no answer', () {
+    final m = match()..answer('q.press.height', ['unclear']);
+    expect(m.suggested, isNot(contains('q.press.height')));
+    expect(m.suggested, isNot(contains('q.press.first_line')));
+    expect(
+      conditionHolds(
+        const UnclearCondition('q.press.height'),
+        content,
+        _state(m),
+      ),
+      isTrue,
+    );
+    expect(
+      conditionHolds(
+        const UnansweredCondition('q.build_up.type'),
+        content,
+        _state(m),
+      ),
+      isTrue,
+    );
+  });
+
+  // Acceptance 14.
+  test('Problem and Möjlighet move their questions to the front', () {
+    final m = match()..answer('q.press.height', ['high']);
+    m.flags.add(const EngineFlag('problem', 'our_build_up'));
+    expect(m.result.next!.question.id, 'q.press.first_line');
+    expect(
+      m.result.next!.why.map((label) => label.sv),
+      contains('Problem i vårt uppspel: titta på deras press'),
+    );
+
+    final space = match();
+    space.flags.add(const EngineFlag('opportunity', 'wide_depth'));
+    // Block 3 questions, ahead of their block, still come first.
+    expect(space.result.next!.question.id, 'q.space.cause');
+  });
+
+  test('a block suggests at most its count', () {
+    final m = match()
+      ..answer('q.build_up.type', ['short'])
+      ..answer('q.press.height', ['high'])
+      ..answer('q.on_win.type', ['direct'])
+      ..answer('q.on_loss.type', ['counter_press']);
+    final inBlock2 = m.result.suggestions.where(
+      (s) => s.question.block == 'b2',
+    );
+    expect(inBlock2, hasLength(10));
+  });
+
+  test('context, count and decision conditions', () {
+    final m = match()..answer('q.press.height', ['high']);
+    final state = EngineState(
+      answers: m.answers,
+      context: const EngineContext(
+        block: 'b2',
+        period: 1,
+        minute: 12,
+        score: 'trailing',
+      ),
+      decisions: const [EngineDecision('resp.lock_wide', 'active')],
+    );
+    bool holds(Condition condition) =>
+        conditionHolds(condition, content, state);
+    expect(
+      holds(
+        const ContextCondition(
+          blocks: {'b2'},
+          periods: {1},
+          fromMinute: 10,
+          toMinute: 15,
+          scores: {'trailing', 'level'},
+        ),
+      ),
+      isTrue,
+    );
+    expect(holds(const ContextCondition(scores: {'leading'})), isFalse);
+    expect(holds(const CountCondition('press', 1)), isTrue);
+    expect(holds(const CountCondition('press', 2)), isFalse);
+    expect(
+      holds(const DecisionCondition('resp.lock_wide', statuses: {'active'})),
+      isTrue,
+    );
+    expect(
+      holds(const DecisionCondition('resp.lock_wide', statuses: {'closed'})),
+      isFalse,
+    );
+    expect(scoreState(2, 1), 'leading');
+  });
+
+  test('taps: single replaces, multi toggles, exclusive stands alone', () {
+    final height = content.question('q.press.height')!;
+    expect(tapAnswer(height, {'high'}, 'low'), {'low'});
+    expect(tapAnswer(height, {'high'}, 'nonsense'), {'high'});
+    final who = content.question('q.six.who')!;
+    var values = tapAnswer(who, {}, 'cf');
+    values = tapAnswer(who, values, 'cm');
+    expect(values, {'cf', 'cm'});
+    expect(tapAnswer(who, values, 'cm'), {'cf'});
+    expect(tapAnswer(who, values, 'unclear'), {'unclear'});
+    expect(tapAnswer(who, {'unclear'}, 'cf'), {'cf'});
+    expect(tapAnswer(who, values, 'varies'), {'varies'});
+    expect(validAnswer(who, {'cf', 'cm'}), isTrue);
+    expect(validAnswer(who, {'cf', 'unclear'}), isFalse);
+    expect(validAnswer(height, {'high', 'low'}), isFalse);
+    expect(validAnswer(height, const {}), isFalse);
+  });
+
+  test('the block follows the minute', () {
+    expect(blockAt(content, 0)!.id, 'b1');
+    expect(blockAt(content, 9)!.id, 'b2');
+    expect(blockAt(content, 25)!.id, 'b3');
+    expect(blockAt(content, 70)!.id, 'b3');
+  });
+}
+
+EngineState _state(_Match m) => EngineState(answers: m.answers);
