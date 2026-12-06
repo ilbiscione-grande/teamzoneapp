@@ -21,6 +21,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspac
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_solutions.dart';
 
 class LiveAnalysisWorkspace extends StatefulWidget {
   const LiveAnalysisWorkspace({
@@ -160,6 +161,7 @@ class _Workspace extends StatelessWidget {
         final wide = constraints.maxWidth >= 840;
         final question = _QuestionPane(controller: controller);
         final side = [
+          LiveSolutions(controller: controller),
           _Picture(controller: controller),
           _Flags(controller: controller),
           _Ahead(controller: controller),
@@ -193,6 +195,7 @@ class _Workspace extends StatelessWidget {
                       children: [
                         question,
                         _Flags(controller: controller),
+                        LiveSolutions(controller: controller),
                         const SizedBox(height: 16),
                         _Picture(controller: controller),
                       ],

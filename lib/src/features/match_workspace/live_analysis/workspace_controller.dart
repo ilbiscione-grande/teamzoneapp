@@ -18,6 +18,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 
 /// Where the match is, from the match clock and the score.
@@ -72,6 +73,7 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// answered, skipped, or the coach asks for something else.
   String? _shown;
   EngineResult? _result;
+  List<SolutionSuggestion>? _solutions;
   bool _disposed = false;
 
   String get _skippedKey => 'live2.skipped.${sync.eventId}';
@@ -115,6 +117,10 @@ class LiveWorkspaceController extends ChangeNotifier {
   );
 
   EngineResult get result => _result ??= evaluateEngine(content, state);
+
+  /// The solutions to suggest now (step 2a), the strongest first.
+  List<SolutionSuggestion> get solutions =>
+      _solutions ??= suggestSolutions(content, state);
 
   Map<String, AnalysisItem> get answers => currentAnswerItems(analysis);
   List<AnalysisItem> get flags => openFlags(analysis);
@@ -250,6 +256,7 @@ class LiveWorkspaceController extends ChangeNotifier {
   void _changed() {
     if (_disposed) return;
     _result = null;
+    _solutions = null;
     notifyListeners();
   }
 

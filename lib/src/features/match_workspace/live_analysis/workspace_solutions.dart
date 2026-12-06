@@ -1,0 +1,235 @@
+/// The suggested solutions in the workspace (Live Analysis 2.0, step 2a):
+/// at most three short cards – the command, how sure, why in one line – and
+/// a sheet with the rest. What is still to check is a tap away from its
+/// question. Choosing and activating a solution comes with step 2b.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:teamzone_app/src/core/localization/app_strings.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
+
+const _standingText = {
+  SolutionStanding.firstChoice: ContentLabel('Förstahand', 'First choice'),
+  SolutionStanding.toCheck: ContentLabel('Att undersöka', 'To check'),
+  SolutionStanding.situational: ContentLabel(
+    'Situationsberoende',
+    'Situational',
+  ),
+};
+
+Color _standingColor(SolutionStanding standing, ColorScheme scheme) =>
+    switch (standing) {
+      SolutionStanding.firstChoice => const Color(0xFF2E7D32),
+      SolutionStanding.toCheck => const Color(0xFFE65100),
+      SolutionStanding.situational => scheme.onSurfaceVariant,
+    };
+
+/// The cards, or nothing while no solution fits.
+class LiveSolutions extends StatelessWidget {
+  const LiveSolutions({super.key, required this.controller});
+  final LiveWorkspaceController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final solutions = controller.solutions;
+    if (solutions.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final swedish = AppStrings.of(context).isSwedish;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        key: const Key('live2-solutions'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            swedish ? 'Lösningar' : 'Solutions',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          for (final solution in solutions)
+            _SolutionCard(controller: controller, solution: solution),
+        ],
+      ),
+    );
+  }
+}
+
+class _SolutionCard extends StatelessWidget {
+  const _SolutionCard({required this.controller, required this.solution});
+  final LiveWorkspaceController controller;
+  final SolutionSuggestion solution;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final swedish = AppStrings.of(context).isSwedish;
+    final response = solution.response;
+    final color = _standingColor(solution.standing, theme.colorScheme);
+    return Card(
+      key: Key('live2-solution-${response.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: color.withValues(alpha: 0.5)),
+      ),
+      child: InkWell(
+        onTap: () =>
+            unawaited(showLiveSolutionSheet(context, controller, solution)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      response.command.of(swedish: swedish),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      [
+                        _standingText[solution.standing]!.of(swedish: swedish),
+                        if (response.why != null)
+                          response.why!.of(swedish: swedish),
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: color),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The whole solution: what to do, why, what it needs (✓ ? ✗), risks and
+/// when to stop.
+Future<void> showLiveSolutionSheet(
+  BuildContext context,
+  LiveWorkspaceController controller,
+  SolutionSuggestion solution,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (sheetContext) {
+    final theme = Theme.of(sheetContext);
+    final swedish = AppStrings.of(sheetContext).isSwedish;
+    final response = solution.response;
+    String text(ContentLabel label) => label.of(swedish: swedish);
+    Widget section(String title, List<Widget> children) => Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          ...children,
+        ],
+      ),
+    );
+    Widget bullet(ContentLabel label) => Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Text('• ${text(label)}'),
+    );
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      maxChildSize: 0.95,
+      builder: (_, scroll) => ListView(
+        key: const Key('live2-solution-sheet'),
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          SituationTag(content: controller.content, area: response.area),
+          const SizedBox(height: 8),
+          Text(
+            text(response.command),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            '${text(response.name)} · ${text(_standingText[solution.standing]!)}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: _standingColor(solution.standing, theme.colorScheme),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(text(response.instruction), style: theme.textTheme.bodyLarge),
+          if (response.why != null)
+            section(swedish ? 'Varför' : 'Why', [Text(text(response.why!))]),
+          if (response.effect != null)
+            section(swedish ? 'Förväntad effekt' : 'Expected effect', [
+              Text(text(response.effect!)),
+            ]),
+          if (solution.checks.isNotEmpty)
+            section(swedish ? 'Förutsättningar' : 'Conditions', [
+              for (final check in solution.checks)
+                ListTile(
+                  key: Key('live2-check-${check.question}'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(switch (check.state) {
+                    CheckState.holds => Icons.check_circle_outline,
+                    CheckState.unknown => Icons.help_outline,
+                    CheckState.fails => Icons.cancel_outlined,
+                  }),
+                  title: Text(text(check.label)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    final question = controller.content.question(
+                      check.question,
+                    );
+                    if (question == null) return;
+                    Navigator.of(sheetContext).pop();
+                    unawaited(
+                      showLiveQuestionSheet(context, controller, question),
+                    );
+                  },
+                ),
+              for (final prerequisite in response.prerequisites)
+                bullet(prerequisite),
+            ])
+          else if (response.prerequisites.isNotEmpty)
+            section(swedish ? 'Förutsättningar' : 'Conditions', [
+              for (final prerequisite in response.prerequisites)
+                bullet(prerequisite),
+            ]),
+          if (response.risks.isNotEmpty)
+            section(swedish ? 'Risker' : 'Risks', [
+              for (final risk in response.risks) bullet(risk),
+            ]),
+          if (response.abort != null)
+            section(swedish ? 'Avbryt om' : 'Stop if', [
+              Text(text(response.abort!)),
+            ]),
+        ],
+      ),
+    );
+  },
+);

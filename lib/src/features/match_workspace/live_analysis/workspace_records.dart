@@ -105,9 +105,19 @@ EngineState engineStateFrom(
       for (final item in openFlags(analysis))
         EngineFlag('${item.detail['type']}', '${item.detail['area']}'),
     ],
+    decisions: [
+      for (final item in decisionItems(analysis))
+        EngineDecision('${item.detail['response']}', item.status ?? ''),
+    ],
     context: context,
   );
 }
+
+/// The active decisions (step 2b makes them), oldest first.
+List<AnalysisItem> decisionItems(MatchAnalysis analysis) => [
+  for (final item in analysis.items.values)
+    if (item.isActive && item.kind == LiveKind.decision) item,
+]..sort(_byMade);
 
 /// Builds the device's new registrations at [time].
 class LiveRecords {

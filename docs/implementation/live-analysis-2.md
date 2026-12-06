@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e och 2a klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -476,6 +476,33 @@ när ni säger till.
 **Fas 2 – Taktiskt beslutsstöd**
 - 2a. Responsdefinitioner i paketet, matchning, förutsättningar, max tre,
   referenslösningarna från §13.
+
+  **Byggt 2026-12-06:**
+  - `live_analysis/solutions.dart`: paketets responser matchas mot
+    svaren. Alla `requires` måste gälla och `blocks` får inte gälla.
+    Ställning: *förstahand* (allt gäller), *att undersöka* (en
+    `verify`-fråga obesvarad eller Oklart), *situationsberoende*
+    (`situational_when` gäller eller en `verify` är besvarad utanför).
+    Ordning: ställning, sedan prioritet + 10 per `supports` som gäller
+    − 5 per okontrollerad förutsättning, sedan paketets ordning. Högst
+    `max_solutions` (3).
+  - `workspace_solutions.dart`: upp till tre korta kort under frågan
+    (telefon) eller överst till höger (surfplatta): kommandot, ställning
+    och varför på en rad. Ett tryck öppnar arket med instruktion, varför,
+    förväntad effekt, förutsättningar ✓/?/✗ (ett tryck på en går till
+    frågan), risker och "Avbryt om".
+  - Beslut (`kind = decision`) läses in i motorns tillstånd; en lösning
+    som redan är vald/aktiv föreslås inte igen, en avslutad kan föreslås.
+  - Test: `live_analysis_solutions_test.dart` (9, matchningen),
+    `live_analysis_solution_cards_test.dart` (2, korten).
+
+  **Avvikelser:**
+  - En *behåll*-respons erbjuds först när en instruktion har utvärderats
+    (§6); exempelpaketets `resp.keep` har inga krav och skulle annars
+    alltid visas. Att utvärderingen var positiv avgörs med fas 3.
+  - Erfarenhet väger inte in i ordningen än (fas 3c).
+  - Välj/Kommunicerad/Aktivera/Spara till senare kommer med 2b; korten är
+    bara förslag så länge.
 - 2b. Lösningskort, beslut med statuskedja och kontextögonblicksbild,
   aktiva instruktioner, motstridighetsvarning, egen/anpassad instruktion.
 
