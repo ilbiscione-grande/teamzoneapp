@@ -43,19 +43,25 @@ extension LiveEvaluations on LiveWorkspaceController {
   }) async {
     if (!canEvaluate(decision)) return;
     final decide = canDecide ? next : null;
-    await _record(
-      records.evaluation(
-        decision,
-        result,
-        time: _clock(),
-        deep: true,
-        execution: execution,
-        situations: situations,
-        effects: effects,
-        note: note,
-        next: decide,
-      ),
+    final evaluation = records.evaluation(
+      decision,
+      result,
+      time: _clock(),
+      deep: true,
+      execution: execution,
+      situations: situations,
+      effects: effects,
+      note: note,
+      next: decide,
     );
+    await _record(evaluation);
+    // Into the experience bank (3b), once the evaluation is on the server.
+    await experiences.add(
+      decision.id,
+      evaluation.id,
+      experienceExtra(content, analysis, decision, evaluation),
+    );
+    unawaited(_flushExperiences());
     final current = analysis.items[decision.id] ?? decision;
     switch (decide) {
       case 'stop':

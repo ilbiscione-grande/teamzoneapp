@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e och 2a–2c klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e, 2a–2c och 3b klara** (2026-12-06; 1c:s och 3b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -581,6 +581,42 @@ när ni säger till.
 - 3a. (Utvärderingen byggdes i 2c.) Kvar: koppla den till
   erfarenhetsbanken (3b).
 - 3b. Migration B: `tactical_experiences` + RPC:er + RLS-tester.
+
+  **Byggt 2026-12-06:**
+  - Migration `20270527090000_tactical_experiences.sql` (additiv): tabellen
+    `core.tactical_experiences`, en rad per beslut. Körd och loggad på
+    test-DB, inte live.
+  - `api.save_tactical_experience(beslut, utvärdering, extra)`: servern
+    hämtar själv match, motståndare, datum, period, minut, ställning,
+    lösning + version, instruktion, svaren beslutet togs på, effekt,
+    genomförande, situationer, effekter, fortsatt beslut och kommentar
+    ur posterna. Enheten lägger bara till det som kräver paketet:
+    faktorer (från aktuella svar och lösningen), vilka effekter som var
+    negativa och förväntad effekt. Bara från en fördjupad utvärdering
+    av just det beslutet. Sparas igen → samma rad uppdateras.
+  - Klassificering (§16) räknas på servern
+    (`internal.tactical_classification`): positiv, justera, ompröva,
+    otillräckligt testad, ej rättvisande test, för lite underlag. Bara de
+    tre första räknas som tester (§18, används i 3c).
+  - `api.list_tactical_experiences(lag, lösningar)`: lagets ledare med
+    `match.analysis` och klubbens Sportansvarig (`club.teams.read`)
+    läser; aldrig över klubbgränsen. En ångrad utvärdering tar bort
+    erfarenheten ur listan. Tabellen kan inte läsas direkt.
+  - Appen: `live_analysis/experiences.dart`. Efter en fördjupad
+    utvärdering väntar erfarenheten i en kö på enheten tills
+    utvärderingen nått servern, sparas sedan; utan nät ligger den kvar
+    (även över omstart), en som servern vägrar släpps och rapporteras.
+  - Test: `supabase/tests/tactical_experiences.local.mjs` (regler,
+    klassificering, behörighet), `live_analysis_experiences_test.dart` (4).
+
+  **Avvikelser:**
+  - Egen organisation (`own_setup`) är tom tills lagets profil finns i
+    nya flödet (4b).
+  - Snabbutvärderingar blir inga erfarenheter; de saknar genomförande
+    och skulle bara bli "otillräckligt testad".
+  - Klassificeringen kräver känt genomförande; utan det blir det
+    "otillräckligt testad" (§16: ett utfall får inte tillskrivas
+    lösningen utan att genomförandet är känt).
 - 3c. Likhet, rangordning, "tidigare liknande situationer" på kortet,
   sök-/filtervy.
 

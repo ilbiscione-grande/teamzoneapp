@@ -18,6 +18,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/experiences.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 
@@ -53,9 +54,12 @@ class LiveWorkspaceController extends ChangeNotifier {
     required this._clock,
     this._store = const SharedPreferencesAnalysisStore(),
     LiveRecords? records,
-  }) : records = records ?? LiveRecords(content) {
+    TacticalExperienceSource? experiences,
+  }) : records = records ?? LiveRecords(content),
+       _experienceSource = experiences ?? TacticalExperienceFeature.source {
     sync.addListener(_changed);
     unawaited(_loadSkipped());
+    unawaited(_flushExperiences());
   }
 
   final AnalysisSync sync;
@@ -63,6 +67,14 @@ class LiveWorkspaceController extends ChangeNotifier {
   final LiveRecords records;
   final AnalysisTime Function() _clock;
   final AnalysisLocalStore _store;
+  final TacticalExperienceSource _experienceSource;
+
+  /// Experiences waiting for the network (step 3b).
+  late final experiences = ExperienceQueue(
+    eventId: sync.eventId,
+    source: _experienceSource,
+    store: _store,
+  );
 
   WorkspaceMatch _match = const WorkspaceMatch();
   final _skipped = <String>{};
@@ -256,10 +268,23 @@ class LiveWorkspaceController extends ChangeNotifier {
     }
   }
 
+  /// Saves the experiences whose evaluation is on the server.
+  Future<void> _flushExperiences() async {
+    try {
+      await experiences.flush((id) {
+        final item = analysis.items[id];
+        return !_disposed && item != null && !item.pending && item.isActive;
+      });
+    } catch (error) {
+      AppErrors.caught('live_workspace.experiences', error);
+    }
+  }
+
   void _changed() {
     if (_disposed) return;
     _result = null;
     _solutions = null;
+    if (experiences.waiting > 0) unawaited(_flushExperiences());
     notifyListeners();
   }
 
