@@ -252,12 +252,13 @@ class _Checker {
         areaItems[i],
         path,
         required: const {'id', 'label'},
-        allowed: const {'id', 'label', 'flaggable'},
+        allowed: const {'id', 'label', 'flaggable', 'situation'},
       );
       if (map == null) continue;
       unique(id(map['id'], '$path.id'), areas, '$path.id');
       label(map['label'], '$path.label');
       boolean(map['flaggable'], '$path.flaggable');
+      oneOf(map['situation'], '$path.situation', areaSituations);
     }
     final factorItems = list(root['factors'], 'factors', max: 300);
     for (var i = 0; i < factorItems.length; i++) {

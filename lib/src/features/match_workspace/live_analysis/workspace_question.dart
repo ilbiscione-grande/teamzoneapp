@@ -17,6 +17,7 @@ class LiveQuestionCard extends StatefulWidget {
     this.why = const [],
     this.onSkip,
     this.enabled = true,
+    this.heading,
   });
 
   final ContentQuestion question;
@@ -27,6 +28,9 @@ class LiveQuestionCard extends StatefulWidget {
   final ValueChanged<Set<String>> onAnswer;
   final VoidCallback? onSkip;
   final bool enabled;
+
+  /// Over the question: the situation it is about.
+  final Widget? heading;
 
   @override
   State<LiveQuestionCard> createState() => _LiveQuestionCardState();
@@ -108,6 +112,10 @@ class _LiveQuestionCardState extends State<LiveQuestionCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.heading != null) ...[
+          widget.heading!,
+          const SizedBox(height: 8),
+        ],
         Text(
           _question.label.of(swedish: swedish),
           key: const Key('live2-question'),

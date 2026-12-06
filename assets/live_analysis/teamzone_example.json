@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package": {
     "key": "teamzone.example",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "scope": "global",
     "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
     "description": {
@@ -11,7 +11,7 @@
     }
   },
   "settings": {
-    "suggestions_per_block": {"b1": 8, "b2": 10, "b3": 5},
+    "suggestions_per_block": {"b1": 5, "b2": 5, "b3": 4},
     "focus_areas": 3,
     "max_solutions": 3
   },
@@ -21,14 +21,14 @@
     {"id": "b3", "label": {"sv": "Fördjupning", "en": "In depth"}, "from_minute": 16, "to_minute": 25}
   ],
   "areas": [
-    {"id": "organisation", "label": {"sv": "Organisation", "en": "Organisation"}},
-    {"id": "build_up", "label": {"sv": "Deras uppspel", "en": "Their build-up"}, "flaggable": true},
-    {"id": "press", "label": {"sv": "Deras press", "en": "Their press"}, "flaggable": true},
-    {"id": "defence", "label": {"sv": "Deras försvar", "en": "Their defence"}, "flaggable": true},
-    {"id": "on_win", "label": {"sv": "När de vinner bollen", "en": "When they win the ball"}, "flaggable": true},
-    {"id": "on_loss", "label": {"sv": "När de tappar bollen", "en": "When they lose the ball"}, "flaggable": true},
-    {"id": "our_build_up", "label": {"sv": "Vårt uppspel", "en": "Our build-up"}, "flaggable": true},
-    {"id": "wide_depth", "label": {"sv": "Djupled på kanten", "en": "Depth out wide"}, "flaggable": true}
+    {"id": "organisation", "label": {"sv": "Organisation", "en": "Organisation"}, "situation": "shape"},
+    {"id": "build_up", "label": {"sv": "Deras uppspel", "en": "Their build-up"}, "flaggable": true, "situation": "their_ball"},
+    {"id": "press", "label": {"sv": "Deras press", "en": "Their press"}, "flaggable": true, "situation": "our_ball"},
+    {"id": "defence", "label": {"sv": "Deras försvar", "en": "Their defence"}, "flaggable": true, "situation": "our_ball"},
+    {"id": "on_win", "label": {"sv": "När de vinner bollen", "en": "When they win the ball"}, "flaggable": true, "situation": "they_win"},
+    {"id": "on_loss", "label": {"sv": "När de tappar bollen", "en": "When they lose the ball"}, "flaggable": true, "situation": "they_lose"},
+    {"id": "our_build_up", "label": {"sv": "Vårt uppspel", "en": "Our build-up"}, "flaggable": true, "situation": "our_ball"},
+    {"id": "wide_depth", "label": {"sv": "Djupled på kanten", "en": "Depth out wide"}, "flaggable": true, "situation": "our_ball"}
   ],
   "factors": [
     {"id": "build_up.short", "label": {"sv": "Kort uppspel", "en": "Short build-up"}, "weight": 2},
@@ -54,9 +54,9 @@
   "questions": [
     {"id": "q.shape.formation", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "priority": 90,
      "label": {"sv": "Grundformation", "en": "Base formation"}},
-    {"id": "q.shape.with_ball", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "priority": 60,
+    {"id": "q.shape.with_ball", "block": "b1", "area": "organisation", "type": "formation", "priority": 60,
      "label": {"sv": "Formation med boll", "en": "Formation with the ball"}},
-    {"id": "q.shape.without_ball", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "priority": 60,
+    {"id": "q.shape.without_ball", "block": "b1", "area": "organisation", "type": "formation", "priority": 60,
      "label": {"sv": "Formation utan boll", "en": "Formation without the ball"}},
     {"id": "q.press.height", "block": "b1", "area": "press", "type": "single", "suggested": true, "priority": 85,
      "label": {"sv": "Presshöjd", "en": "Press height"},
@@ -66,7 +66,7 @@
        {"id": "low", "label": {"sv": "Låg", "en": "Low"}, "factors": ["press.low"]},
        {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
      ]},
-    {"id": "q.press.character", "block": "b1", "area": "press", "type": "single", "suggested": true, "priority": 70,
+    {"id": "q.press.character", "block": "b1", "area": "press", "type": "single", "priority": 70,
      "label": {"sv": "Presskaraktär", "en": "Press character"},
      "answers": [
        {"id": "aggressive", "label": {"sv": "Aggressiv", "en": "Aggressive"}, "factors": ["press.aggressive"]},

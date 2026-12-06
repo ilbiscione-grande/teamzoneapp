@@ -85,6 +85,7 @@ void main() {
     await open(tester, server);
     expect(card('q.shape.formation'), findsOneWidget);
     expect(find.text('Grundformation'), findsOneWidget);
+    expect(find.text('ORGANISATION'), findsOneWidget);
 
     await tap(tester, 'live2-answer-4-3-3');
     final answer = kind(server, 'answer').single;
@@ -95,6 +96,14 @@ void main() {
       'content': content.versionKey,
     });
     expect(answer['definition_snapshot']['sv'], 'Grundformation');
+    // The situation is over the question: Deras press is ours with the ball.
+    expect(
+      find.descendant(
+        of: card('q.press.height'),
+        matching: find.text('VI HAR BOLLEN · Deras press'),
+      ),
+      findsOneWidget,
+    );
     expect(card('q.press.height'), findsOneWidget);
     expect(
       find.descendant(

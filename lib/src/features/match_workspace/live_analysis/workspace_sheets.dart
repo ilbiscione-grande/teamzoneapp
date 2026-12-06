@@ -12,6 +12,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.d
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_question.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
 Future<void> _sheet(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<void>(
@@ -49,6 +50,10 @@ Future<void> showLiveQuestionSheet(
           ),
         LiveQuestionCard(
           question: question,
+          heading: SituationTag(
+            content: controller.content,
+            area: question.area,
+          ),
           selected: given == null ? const {} : answerValues(given),
           enabled: controller.canEdit,
           onAnswer: (values) {
@@ -169,7 +174,7 @@ Future<void> showLiveOtherSheet(
             for (final area in controller.content.areas)
               ExpansionTile(
                 key: Key('live2-other-area-${area.id}'),
-                title: Text(area.label.of(swedish: swedish)),
+                title: SituationTag(content: controller.content, area: area.id),
                 children: [
                   for (final question in controller.content.questions)
                     if (question.area == area.id)

@@ -20,6 +20,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspac
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_question.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
 class LiveAnalysisWorkspace extends StatefulWidget {
   const LiveAnalysisWorkspace({
@@ -190,11 +191,10 @@ class _Workspace extends StatelessWidget {
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       children: [
-                        _Picture(controller: controller),
-                        const SizedBox(height: 12),
                         question,
                         _Flags(controller: controller),
-                        _Ahead(controller: controller),
+                        const SizedBox(height: 16),
+                        _Picture(controller: controller),
                       ],
                     ),
             ),
@@ -320,6 +320,7 @@ class _QuestionPane extends StatelessWidget {
       child: LiveQuestionCard(
         key: ValueKey('live2-card-${question.id}'),
         question: question,
+        heading: SituationTag(content: controller.content, area: question.area),
         why: controller.why(question),
         enabled: controller.canEdit,
         onAnswer: (values) => unawaited(controller.answer(question, values)),
@@ -340,41 +341,73 @@ class _Picture extends StatelessWidget {
     final swedish = AppStrings.of(context).isSwedish;
     final answers = controller.answers;
     final standing = controller.result.standing;
-    final chips = [
-      for (final question in controller.content.questions)
-        if (answers[question.id] != null &&
-            standing[question.id] != AnswerStanding.historical)
-          ActionChip(
-            key: Key('live2-picture-${question.id}'),
-            avatar: standing[question.id] == AnswerStanding.stale
-                ? const Icon(Icons.error_outline, size: 18)
-                : null,
-            label: Text(
-              _pictureText(
-                question,
-                answerValues(answers[question.id]!),
-                swedish,
+    // Grouped by area, in the package's order, under its situation.
+    final groups = <String, List<Widget>>{};
+    for (final question in controller.content.questions) {
+      if (answers[question.id] == null ||
+          standing[question.id] == AnswerStanding.historical) {
+        continue;
+      }
+      groups
+          .putIfAbsent(question.area, () => [])
+          .add(
+            ActionChip(
+              key: Key('live2-picture-${question.id}'),
+              avatar: standing[question.id] == AnswerStanding.stale
+                  ? const Icon(Icons.error_outline, size: 18)
+                  : null,
+              label: Text(
+                _pictureText(
+                  question,
+                  answerValues(answers[question.id]!),
+                  swedish,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              onPressed: () => unawaited(
+                showLiveQuestionSheet(context, controller, question),
+              ),
             ),
-            onPressed: () =>
-                unawaited(showLiveQuestionSheet(context, controller, question)),
-          ),
-    ];
-    if (chips.isEmpty) return const SizedBox.shrink();
-    return Wrap(spacing: 6, runSpacing: 6, children: chips);
+          );
+    }
+    if (groups.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final area in controller.content.areas)
+          if (groups[area.id] != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SituationTag(
+                    content: controller.content,
+                    area: area.id,
+                    compact: true,
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(spacing: 6, runSpacing: 6, children: groups[area.id]!),
+                ],
+              ),
+            ),
+      ],
+    );
   }
 
-  /// Formations and named answers stand alone ("4-3-3", "Kort"); a yes/no
-  /// says what it answers.
+  /// With its short name when the package gives one ("Uppspelsform:
+  /// 3+2"); a formation or named answer otherwise stands alone; a yes/no
+  /// always says what it answers.
   String _pictureText(ContentQuestion question, Set<String> values, bool sv) {
     final text = answerText(question, values, swedish: sv);
+    final short = question.short;
+    if (short != null) return '${short.of(swedish: sv)}: $text';
     if (!standardAnswerTypes.contains(question.type) ||
         question.type == 'formation') {
       return text;
     }
-    final name = (question.short ?? question.label).of(swedish: sv);
+    final name = question.label.of(swedish: sv);
     final cut = name.length > 22 ? '${name.substring(0, 21)}…' : name;
     return '$cut: $text';
   }

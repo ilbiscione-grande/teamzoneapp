@@ -91,19 +91,28 @@ void main() {
 
     test('has the ground picture in block 1 and branches after it', () {
       final content = validation.content!;
-      expect(content.versionKey, 'teamzone.example@0.2.0');
+      expect(content.versionKey, 'teamzone.example@0.3.0');
       expect(content.blocks.map((b) => b.id), ['b1', 'b2', 'b3']);
       final ground = content.questions.where((q) => q.suggested).toList();
-      // Specification §6: about eight overall observations.
-      expect(ground, hasLength(8));
+      // Kept short (feedback 2026-12-06): five overall observations; the
+      // rest of the ground picture is in Övrigt.
+      expect(ground, hasLength(5));
       expect(ground.every((q) => q.block == 'b1'), isTrue);
-      // Every other question is reached by a rule (and always via Övrigt).
+      // Every other question is reached by a rule (and always via Övrigt),
+      // except the ground picture's details, which only Övrigt offers.
+      const onlyInOther = {
+        'q.shape.with_ball',
+        'q.shape.without_ball',
+        'q.press.character',
+      };
       final targets = {for (final rule in content.rules) ...rule.targets};
-      for (final question in content.questions.where((q) => !q.suggested)) {
+      for (final question in content.questions.where(
+        (q) => !q.suggested && !onlyInOther.contains(q.id),
+      )) {
         expect(targets, contains(question.id), reason: question.id);
       }
       expect(content.rules.where((r) => r.type == 'focus'), hasLength(4));
-      expect(content.suggestionsPerBlock, {'b1': 8, 'b2': 10, 'b3': 5});
+      expect(content.suggestionsPerBlock, {'b1': 5, 'b2': 5, 'b3': 4});
     });
 
     test('carries the reference solutions of §13', () {
@@ -170,6 +179,7 @@ void main() {
     expect(enumOf(props('rule')['type']), ruleTypes);
     expect(enumOf(props('response')['kind']), responseKinds);
     expect(enumOf(props('effect')['sign']), effectSigns);
+    expect(enumOf(props('area')['situation']), areaSituations);
     expect(enumOf(props('package')['scope']), contentScopes.toSet());
     expect(props('condition').keys.toSet(), conditionKeys);
     expect(
@@ -299,6 +309,12 @@ void main() {
         'package.version': 'version',
         'questions[0].label.en': 'required',
       });
+    });
+
+    test("an area's situation is one of the five", () {
+      final json = _minimal();
+      ((json['areas'] as List).first as Map)['situation'] = 'midfield';
+      expect(_issues(json), {'areas[0].situation': 'enum'});
     });
 
     test('a list type lists its answers; a focus rule names its area', () {

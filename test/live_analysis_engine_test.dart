@@ -61,12 +61,9 @@ void main() {
       'q.build_up.type',
       'q.on_win.type',
       'q.on_loss.type',
-      'q.press.character',
-      'q.shape.with_ball',
-      'q.shape.without_ball',
     ]);
     expect(m.result.next!.why.single.sv, 'Grundbilden');
-    expect(m.result.progress.first.relevant, 8);
+    expect(m.result.progress.first.relevant, 5);
   });
 
   // Acceptance 3 and 4.
@@ -228,7 +225,7 @@ void main() {
     final inBlock2 = m.result.suggestions.where(
       (s) => s.question.block == 'b2',
     );
-    expect(inBlock2, hasLength(10));
+    expect(inBlock2, hasLength(5));
   });
 
   test('context, count and decision conditions', () {

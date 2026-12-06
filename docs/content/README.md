@@ -22,7 +22,7 @@ lösningar – levereras som **innehållspaket i JSON**, inte som kod
 |---|---|---|
 | `package` | nyckel, version (1.2.0), nivå (`global`/`club`/`team`/`match`), titel | Ny version = nytt paket; en match låses till den version den startade med. |
 | `blocks` | tidsblocken (b1 0–5, b2 6–15, b3 16–25) | Vägledande, inte låsta. |
-| `areas` | analysområden; `flaggable` = kan markeras som Problem/Möjlighet | |
+| `areas` | analysområden; `flaggable` = kan markeras som Problem/Möjlighet; `situation` = spelets skede (`shape`, `their_ball`, `our_ball`, `they_win`, `they_lose`), visas som rubrik över frågan | |
 | `factors` | taktiska faktorer med vikt | Avgör vad som är "liknande situation" i erfarenhetsbanken. |
 | `questions` | fråga, block, område, svarstyp, svar | `suggested: true` = föreslås utan regel (grundbilden). Alla andra nås via regler och alltid via Övrigt. |
 | `rules` | `activate` (föreslå), `deprioritize` (sänk), `focus` (fokusområde i block 3) | `when` är ett villkor, `explain` är texten bakom "Varför". |

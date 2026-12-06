@@ -431,6 +431,24 @@ när ni säger till.
   - Fast situation sparar typ och vems; utfall läggs till om det behövs
     (ingen fråga om det i paketet än).
   - Lösningskort och Aktiva kommer i fas 2 (2a–2c).
+
+  **Efter återkoppling 2026-12-06** ("väldigt många frågor", "otydligt
+  vilket skede/situation det gäller"):
+  - Områden får ett valfritt `situation` i paketet: `shape`
+    (Organisation), `their_ball` (De har bollen), `our_ball` (Vi har
+    bollen), `they_win` (De vinner bollen), `they_lose` (De tappar
+    bollen). Visas som färgad rubrik med ikon över varje fråga, i
+    ändringsarket och i Övrigt; områdets namn läggs till när flera delar
+    skede ("VI HAR BOLLEN · Deras press").
+  - Matchbilden grupperas per område under samma rubrik. På telefon
+    kommer frågan först och matchbilden under den; "Sedan" visas bara på
+    bred skärm.
+  - Exempelpaketet 0.3.0: grundbilden är fem frågor (formation,
+    presshöjd, speluppbyggnad, när de vinner, när de tappar); formation
+    med/utan boll och presskaraktär finns bara i Övrigt. Högst 5/5/4
+    förslag åt gången i block 1/2/3 (var 8/10/5).
+  - Paketversioner 0.2.0 (uppspelsform 3+2 m.fl., presslinje 1+2) och
+    0.3.0 skiljer svar gjorda med olika innehåll åt.
 - 1e. Byt Analys till den nya arbetsytan; gamla UI ej nåbar. Två-enhetstest.
 
 **Fas 2 – Taktiskt beslutsstöd**

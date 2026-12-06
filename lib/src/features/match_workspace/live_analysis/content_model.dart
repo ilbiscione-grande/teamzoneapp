@@ -40,6 +40,16 @@ const ruleTypes = {'activate', 'deprioritize', 'focus'};
 const responseKinds = {'change', 'keep'};
 const effectSigns = {'positive', 'negative', 'neutral'};
 
+/// Which situation of the game an area belongs to: shown over its questions
+/// so the coach knows at a glance what is being asked about.
+const areaSituations = {
+  'shape',
+  'their_ball',
+  'our_ball',
+  'they_win',
+  'they_lose',
+};
+
 /// A text in both languages.
 class ContentLabel {
   const ContentLabel(this.sv, this.en);
@@ -89,10 +99,18 @@ class ContentBlock {
 }
 
 class ContentArea {
-  const ContentArea(this.id, this.label, {this.flaggable = false});
+  const ContentArea(
+    this.id,
+    this.label, {
+    this.flaggable = false,
+    this.situation,
+  });
   final String id;
   final ContentLabel label;
   final bool flaggable;
+
+  /// One of [areaSituations], or none.
+  final String? situation;
 }
 
 /// A tactical factor answers point to: what makes two situations alike
@@ -459,6 +477,7 @@ class AnalysisContent {
           item['id'] as String,
           ContentLabel.fromJson(item['label']),
           flaggable: item['flaggable'] as bool? ?? false,
+          situation: item['situation'] as String?,
         ),
       ),
       factors: _list(

@@ -77,7 +77,11 @@
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "label": {"$ref": "#/$defs/label"},
-        "flaggable": {"type": "boolean", "description": "Kan markeras som problem eller möjlighet."}
+        "flaggable": {"type": "boolean", "description": "Kan markeras som problem eller möjlighet."},
+        "situation": {
+          "enum": ["shape", "their_ball", "our_ball", "they_win", "they_lose"],
+          "description": "Spelets skede, visas över områdets frågor: organisation, de har bollen, vi har bollen, de vinner bollen, de tappar bollen."
+        }
       }
     },
     "factor": {
