@@ -35,6 +35,7 @@ import 'package:teamzone_app/src/features/economy/travel_services.dart';
 import 'package:teamzone_app/src/features/economy/club_packages.dart';
 import 'package:teamzone_app/src/features/contracts/contract_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/lineup_suggestion_services.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/messaging/messaging_services.dart';
 import 'package:teamzone_app/src/features/match/match_services.dart';
 import 'package:teamzone_app/src/features/membership/membership_services.dart';
@@ -157,6 +158,7 @@ class SupabaseBootstrap {
     ClubPackages.configure(Supabase.instance.client);
     ContractsFeature.configure(Supabase.instance.client);
     LineupSuggestionFeature.configure(Supabase.instance.client);
+    LiveAnalysisContentFeature.configure(Supabase.instance.client);
     return AppServices(
       identity: identity,
       authEntry: identity,

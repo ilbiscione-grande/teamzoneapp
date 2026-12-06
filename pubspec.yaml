@@ -40,6 +40,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/assistant/
+    - assets/live_analysis/teamzone_example.json
   fonts:
     - family: Geist
       fonts:

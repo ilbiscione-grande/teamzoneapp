@@ -1,0 +1,262 @@
+/// What the workspace does (Live Analysis 2.0, step 1d): answers, changes,
+/// skips, Problem/Möjlighet, set pieces and Ångra, on top of the match's
+/// [AnalysisSync] (outbox first, so nothing waits for the network). The
+/// engine runs again after every change.
+///
+/// Kept on this device only: questions skipped (Hoppa) and the block the
+/// coach chose. Ångra undoes this device's own last step in this session.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:teamzone_app/src/core/observability/app_errors.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_outbox.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
+
+/// Where the match is, from the match clock and the score.
+class WorkspaceMatch {
+  const WorkspaceMatch({this.period, this.minute, this.us = 0, this.them = 0});
+  final int? period, minute;
+  final int us, them;
+}
+
+/// One step Ångra can take back.
+sealed class _Step {
+  const _Step();
+}
+
+class _Recorded extends _Step {
+  const _Recorded(this.id);
+  final String id;
+}
+
+class _Skipped extends _Step {
+  const _Skipped(this.question);
+  final String question;
+}
+
+class LiveWorkspaceController extends ChangeNotifier {
+  LiveWorkspaceController({
+    required this.sync,
+    required this.content,
+    required this._clock,
+    this._store = const SharedPreferencesAnalysisStore(),
+    LiveRecords? records,
+  }) : records = records ?? LiveRecords(content) {
+    sync.addListener(_changed);
+    unawaited(_loadSkipped());
+  }
+
+  final AnalysisSync sync;
+  final AnalysisContent content;
+  final LiveRecords records;
+  final AnalysisTime Function() _clock;
+  final AnalysisLocalStore _store;
+
+  WorkspaceMatch _match = const WorkspaceMatch();
+  final _skipped = <String>{};
+  final _steps = <_Step>[];
+
+  /// The block chosen by the coach, and the block the minute gave then: a
+  /// choice holds until the minute moves on to another block.
+  String? _chosen, _chosenAt;
+
+  /// The question on screen: it is not swapped while open (§6), only when
+  /// answered, skipped, or the coach asks for something else.
+  String? _shown;
+  EngineResult? _result;
+  bool _disposed = false;
+
+  String get _skippedKey => 'live2.skipped.${sync.eventId}';
+
+  MatchAnalysis get analysis => sync.analysis;
+  bool get canEdit => analysis.canEdit;
+  WorkspaceMatch get match => _match;
+  Set<String> get skipped => Set.unmodifiable(_skipped);
+  bool get canUndo => _steps.isNotEmpty && canEdit;
+
+  set match(WorkspaceMatch value) {
+    _match = value;
+    if (_chosen != null && _autoBlock != _chosenAt) _chosen = null;
+    _changed();
+  }
+
+  String? get _autoBlock => _match.minute == null
+      ? content.blocks.firstOrNull?.id
+      : blockAt(content, _match.minute!)?.id;
+
+  /// The block the workspace is in.
+  String? get block => _chosen ?? _autoBlock;
+
+  void chooseBlock(String id) {
+    if (id == block) return;
+    _chosen = id;
+    _chosenAt = _autoBlock;
+    _shown = null;
+    _changed();
+  }
+
+  EngineState get state => engineStateFrom(
+    analysis,
+    skipped: _skipped,
+    context: EngineContext(
+      block: block,
+      period: _match.period,
+      minute: _match.minute,
+      score: scoreState(_match.us, _match.them),
+    ),
+  );
+
+  EngineResult get result => _result ??= evaluateEngine(content, state);
+
+  Map<String, AnalysisItem> get answers => currentAnswerItems(analysis);
+  List<AnalysisItem> get flags => openFlags(analysis);
+
+  /// The question to ask now, or null when the block has nothing left.
+  ContentQuestion? get current {
+    final shown = _shown == null ? null : content.question(_shown!);
+    if (shown != null &&
+        !answers.containsKey(shown.id) &&
+        !_skipped.contains(shown.id)) {
+      return shown;
+    }
+    final next = result.next?.question;
+    _shown = next?.id;
+    return next;
+  }
+
+  /// What comes after [current], for a glance ahead.
+  List<QuestionSuggestion> upcoming([int count = 3]) {
+    final id = current?.id;
+    return [
+      for (final suggestion in result.suggestions)
+        if (suggestion.question.id != id) suggestion,
+    ].take(count).toList();
+  }
+
+  /// Why [question] is asked, if the engine says.
+  List<ContentLabel> why(ContentQuestion question) => [
+    for (final suggestion in result.suggestions)
+      if (suggestion.question.id == question.id) ...suggestion.why,
+  ];
+
+  /// Puts [question] on screen (from the list ahead or Övrigt).
+  void show(ContentQuestion question) {
+    _shown = question.id;
+    if (_skipped.remove(question.id)) unawaited(_saveSkipped());
+    _changed();
+  }
+
+  /// [values] as the answer to [question]; a change replaces the answer
+  /// before (kept in the history). The same answer again changes nothing,
+  /// unless the answer was to verify: then it confirms it.
+  Future<void> answer(ContentQuestion question, Set<String> values) async {
+    if (!canEdit || !validAnswer(question, values)) return;
+    final previous = answers[question.id];
+    if (previous != null &&
+        setEquals(answerValues(previous), values) &&
+        result.standing[question.id] != AnswerStanding.stale) {
+      return;
+    }
+    final item = records.answer(
+      question,
+      values,
+      time: _clock(),
+      previous: previous,
+    );
+    if (_skipped.remove(question.id)) unawaited(_saveSkipped());
+    if (_shown == question.id) _shown = null;
+    await _record(item);
+  }
+
+  /// Hoppa: set aside on this device; still in Övrigt.
+  void skip(ContentQuestion question) {
+    if (!_skipped.add(question.id)) return;
+    _steps.add(_Skipped(question.id));
+    if (_shown == question.id) _shown = null;
+    unawaited(_saveSkipped());
+    _changed();
+  }
+
+  /// Problem (`problem`) or Möjlighet (`opportunity`) in [area]: what the
+  /// engine brings for it comes first, at once.
+  Future<void> flag(String type, ContentArea area) async {
+    if (!canEdit) return;
+    _shown = null;
+    await _record(records.flag(type, area, time: _clock()));
+  }
+
+  /// A flag dealt with: it stays in the history, resolved.
+  Future<void> resolve(AnalysisItem flag) async {
+    if (!canEdit) return;
+    _shown = null;
+    await sync.update(flag, {'status': 'resolved'});
+  }
+
+  Future<void> setPiece(SetPieceType type, String side) async {
+    if (!canEdit) return;
+    await _record(records.setPiece(type, side, time: _clock()));
+  }
+
+  /// Takes back this device's last step: a registration is voided (an
+  /// answer before it is current again), a skip is undone.
+  Future<void> undo() async {
+    if (!canUndo) return;
+    final step = _steps.removeLast();
+    switch (step) {
+      case _Recorded(:final id):
+        final item = analysis.items[id];
+        if (item != null && item.isActive) await sync.voidItem(item);
+      case _Skipped(:final question):
+        _skipped.remove(question);
+        _shown = question;
+        unawaited(_saveSkipped());
+    }
+    _changed();
+  }
+
+  Future<void> _record(AnalysisItem item) async {
+    _steps.add(_Recorded(item.id));
+    await sync.record(item);
+  }
+
+  Future<void> _loadSkipped() async {
+    try {
+      final text = await _store.read(_skippedKey);
+      if (text != null) {
+        _skipped.addAll((jsonDecode(text) as List).whereType<String>());
+      }
+    } catch (error) {
+      AppErrors.caught('live_workspace.loadSkipped', error);
+    }
+    _changed();
+  }
+
+  Future<void> _saveSkipped() async {
+    try {
+      await _store.write(_skippedKey, jsonEncode(_skipped.toList()));
+    } catch (error) {
+      AppErrors.caught('live_workspace.saveSkipped', error);
+    }
+  }
+
+  void _changed() {
+    if (_disposed) return;
+    _result = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    sync.removeListener(_changed);
+    super.dispose();
+  }
+}

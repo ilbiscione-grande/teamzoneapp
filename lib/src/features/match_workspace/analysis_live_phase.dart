@@ -161,12 +161,22 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
                 if (available)
                   TickerMode(
                     enabled: _analysis,
-                    child: _MatchAnalysisLive(
-                      sync: sync,
-                      eventId: widget.eventId,
-                      calendar: widget.calendar,
-                      match: widget.match,
-                    ),
+                    // Live Analysis 2.0 (step 1d) replaces the old Analys
+                    // only in builds that ask for it.
+                    child: liveAnalysis2Enabled
+                        ? LiveAnalysisWorkspace(
+                            sync: sync,
+                            loadMatch: () =>
+                                widget.match.getSnapshot(widget.eventId),
+                            matchChanges: widget.calendar.preparation
+                                .watchEventLive(widget.eventId),
+                          )
+                        : _MatchAnalysisLive(
+                            sync: sync,
+                            eventId: widget.eventId,
+                            calendar: widget.calendar,
+                            match: widget.match,
+                          ),
                   )
                 else
                   const SizedBox.shrink(),

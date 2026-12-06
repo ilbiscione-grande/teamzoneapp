@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1c klara** (2026-12-06; 1c:s migration bara på test-DB). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1d klara** (2026-12-06; 1c:s migration bara på test-DB, 1d bakom byggflagga). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -392,6 +392,45 @@ när ni säger till.
   - Utvärdering av beslut använder befintlig `evaluation`.
 - 1d. Arbetsytan (mobil + surfplatta) med svar, ändra, ångra, hoppa,
   oklart, Övrigt, Problem/Möjlighet, fasta situationer. Byggflagga.
+
+  **Byggt 2026-12-06:**
+  - `live_analysis/workspace_*.dart`: innehåll (`workspace_content`),
+    poster och motortillstånd (`workspace_records`), styrning
+    (`workspace_controller`), frågekort (`workspace_question`), ark
+    (`workspace_sheets`) och vyn (`workspace_view`).
+  - Byggflagga `--dart-define=LIVE_ANALYSIS_2=true`: då visar Live → Analys
+    den nya arbetsytan i stället för den gamla. Utan flaggan är allt som
+    förut (de gamla analystesterna passerar oförändrade).
+  - En fråga i taget med stora svarsknappar; ett val registrerar direkt,
+    flerval ges med Klar. Oklart och Hoppa ligger under svaren. Frågan på
+    skärmen byts inte förrän den besvarats eller hoppats över.
+  - Matchbilden: aktuella svar som chips; ett tryck öppnar frågan och ett
+    annat svar ersätter (det gamla finns kvar i historiken). Svar som
+    behöver verifieras märks, och samma svar igen bekräftar.
+  - Blockväljare med framsteg (besvarade/aktuella). Blocket följer minuten;
+    tränaren kan gå före eller stanna tills minuten når nästa block.
+  - Alltid nåbart längst ned: Problem, Möjlighet (område med ett tryck),
+    Fast situation (vår/deras + typ), Övrigt (alla frågor per område),
+    Ångra. Öppna markeringar visas och bockas av som lösta.
+  - Surfplatta/desktop (≥ 840 px): frågan till vänster, matchbild,
+    markeringar och "Sedan" till höger.
+  - Innehåll: matchens aktiva paket via `api.get_analysis_content` (sparas
+    på enheten för offline), annars det inbyggda exempelpaketet
+    (`assets/live_analysis/teamzone_example.json`, nu registrerat i
+    pubspec).
+  - Test: `test/live_analysis_workspace_test.dart` (12).
+
+  **Avvikelser och beslut:**
+  - Aktuellt svar = senaste aktiva svarsposten för frågan. Serverns
+    `replaced` är information; enheten bygger inte på den, så Ångra (void)
+    gör det tidigare svaret aktuellt igen på alla enheter utan omskrivning.
+  - Hoppa och valt block sparas bara på enheten (ingen post): det är
+    navigering, inte analys. Ångra gäller enhetens egna steg i passet.
+  - Paketlager (global ← klubb ← lag) slås inte ihop än: det mest
+    specifika giltiga paketet används helt. Sammanslagning kommer med 4b.
+  - Fast situation sparar typ och vems; utfall läggs till om det behövs
+    (ingen fråga om det i paketet än).
+  - Lösningskort och Aktiva kommer i fas 2 (2a–2c).
 - 1e. Byt Analys till den nya arbetsytan; gamla UI ej nåbar. Två-enhetstest.
 
 **Fas 2 – Taktiskt beslutsstöd**
