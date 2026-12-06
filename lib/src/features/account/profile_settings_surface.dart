@@ -100,7 +100,6 @@ class _ProfileSettingsSurface extends StatefulWidget {
     required this.roster,
     required this.onContextsChanged,
     required this.legal,
-    required this.editorial,
     required this.calendarPreferences,
     required this.profileServices,
     this.onOwnProfileChanged,
@@ -121,7 +120,6 @@ class _ProfileSettingsSurface extends StatefulWidget {
   final MembershipServices membership;
   final Future<void> Function() onContextsChanged;
   final LegalServices legal;
-  final EditorialServices editorial;
   final CalendarPreferences calendarPreferences;
   final ProfileServices profileServices;
   final VoidCallback? onOwnProfileChanged;
@@ -414,79 +412,23 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final showPublic = _publicPageContexts.isNotEmpty;
-    if (widget.embedded) {
-      final sections = <(String, Widget)>[
-        (
-          strings.feature('Personligt'),
-          ListView(
-            key: const ValueKey('personal-settings'),
-            padding: const EdgeInsets.all(16),
-            children: [
-              ..._generalItems(context, strings),
-              const SizedBox(height: 24),
-              const Divider(),
-              const SizedBox(height: 16),
-              ..._privacyItems(context, strings),
-            ],
-          ),
-        ),
-        if (showPublic)
-          (
-            strings.feature('Publika sidor'),
-            _buildPublicPagesTab(context, strings),
-          ),
-      ];
-      return DefaultTabController(
-        length: sections.length,
-        child: Column(
-          children: [
-            Material(
-              color: Theme.of(context).colorScheme.surface,
-              child: TabBar(
-                isScrollable: true,
-                tabs: [for (final section in sections) Tab(text: section.$1)],
-              ),
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [for (final section in sections) section.$2],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return DefaultTabController(
-      length: 1 + (showPublic ? 1 : 0),
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(strings.feature('Inställningar')),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: strings.feature('Personligt')),
-              if (showPublic) Tab(text: strings.feature('Publika sidor')),
-            ],
-          ),
-        ),
-        body: SafeArea(
-          child: TabBarView(
-            children: [
-              ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  ..._generalItems(context, strings),
-                  const SizedBox(height: 24),
-                  const Divider(),
-                  const SizedBox(height: 16),
-                  ..._privacyItems(context, strings),
-                ],
-              ),
-              if (showPublic) _buildPublicPagesTab(context, strings),
-            ],
-          ),
-        ),
-      ),
+    final personal = ListView(
+      key: const ValueKey('personal-settings'),
+      padding: const EdgeInsets.all(16),
+      children: [
+        ..._generalItems(context, strings),
+        const SizedBox(height: 24),
+        const Divider(),
+        const SizedBox(height: 16),
+        ..._privacyItems(context, strings),
+      ],
+    );
+    // The app and the account only: public pages live in Laget →
+    // Inställningar and Klubben → Kommunikation (UI-01).
+    if (widget.embedded) return personal;
+    return Scaffold(
+      appBar: AppBar(title: Text(strings.feature('Inställningar'))),
+      body: SafeArea(child: personal),
     );
   }
 
@@ -687,106 +629,6 @@ class _ProfileSettingsSurfaceState extends State<_ProfileSettingsSurface> {
       ),
     ],
   ];
-
-  /// Contexts that may work with public pages: publishers and the team
-  /// leaders who apply for and follow their team page.
-  List<TeamZoneContext> get _publicPageContexts => [
-    for (final item in widget.contexts)
-      if (item.capabilities.contains('publication.manage') ||
-          item.capabilities.contains('team.roster.manage'))
-        item,
-  ];
-
-  Widget _buildPublicPagesTab(BuildContext context, AppStrings strings) =>
-      ListView(
-        key: const ValueKey('public-pages-settings'),
-        padding: const EdgeInsets.all(16),
-        children: _publicPageItems(context, strings),
-      );
-
-  /// One card per club: the club and team pages, the teams' public
-  /// activities and the newsroom.
-  List<Widget> _publicPageItems(BuildContext context, AppStrings strings) {
-    final byClub = <String, List<TeamZoneContext>>{};
-    for (final item in _publicPageContexts) {
-      byClub.putIfAbsent(item.clubId, () => []).add(item);
-    }
-    final theme = Theme.of(context);
-    return [
-      Text(
-        strings.feature('Publika sidor'),
-        style: theme.textTheme.titleMedium,
-      ),
-      const SizedBox(height: 8),
-      Text(
-        strings.feature('Klubbens och lagens publika sidor och vad som visas.'),
-        style: theme.textTheme.bodyMedium,
-      ),
-      for (final items in byClub.values) ...[
-        const SizedBox(height: 16),
-        Card(
-          key: ValueKey('public-pages-${items.first.clubId}'),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ListTile(
-                title: Text(
-                  items.first.clubName,
-                  style: theme.textTheme.titleMedium,
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                key: ValueKey('club-public-${items.first.clubId}'),
-                leading: const Icon(Icons.public),
-                title: Text(strings.feature('Publik klubbsida och lagsidor')),
-                subtitle: Text(
-                  strings.feature(
-                    'Synlighet, webbadress och vad som visas publikt.',
-                  ),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => _PublicationSelfServiceSurface(
-                      clubId: items.first.clubId,
-                      editorial: widget.editorial,
-                    ),
-                  ),
-                ),
-              ),
-              for (final item in {
-                for (final item in items)
-                  if (item.teamId != null) item.teamId!: item,
-              }.values)
-                ListTile(
-                  key: ValueKey('team-public-${item.teamId}'),
-                  leading: const Icon(Icons.event_available_outlined),
-                  title: Text(item.teamName ?? item.clubName),
-                  subtitle: Text(
-                    strings.feature(
-                      'Publika matcher, resultat och träningstider',
-                    ),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => _TeamEventVisibilitySurface(
-                        teamId: item.teamId!,
-                        teamName: item.teamName ?? item.clubName,
-                        editorial: widget.editorial,
-                      ),
-                    ),
-                  ),
-                ),
-              // Nyheter: the menu's Nyhetsredaktion is its one home (UI-01).
-            ],
-          ),
-        ),
-      ],
-    ];
-  }
 
   /// Terms, privacy choices and account deletion.
   List<Widget> _privacyItems(BuildContext context, AppStrings strings) => [

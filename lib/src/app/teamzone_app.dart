@@ -193,6 +193,7 @@ part '../features/development/development_surface.dart';
 part '../features/economy/economy_surface.dart';
 part '../features/match/match_mode_page.dart';
 part '../features/roster/team_roles.dart';
+part '../features/roster/team_settings_tab.dart';
 part '../features/roster/leader_permissions.dart';
 part '../features/roster/team_person_details.dart';
 part '../features/roster/intake_surface.dart';

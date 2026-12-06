@@ -10,6 +10,7 @@ class ProductRouteContract {
   /// links (assistant tasks, bookmarks) still land on the team statistics.
   static const statistics = '/statistics';
   static const teamStatistics = '/team?tab=statistics';
+  static const teamSettings = '/team?tab=settings';
 
   /// Leaders' workspaces (Träning, Match, Utveckling, Planering …).
   static const workspaces = '/workspaces';

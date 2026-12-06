@@ -26,9 +26,15 @@ void main() {
       find.descendant(of: find.byType(TabBar), matching: find.text('Trupp')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Hantera'));
+    await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Inbjudningar och lagkoder'));
+    await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('team-settings-invitations')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-settings-invitations')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aktiva inbjudningar och koder'));
     await tester.pumpAndSettle();
@@ -74,9 +80,15 @@ void main() {
       find.descendant(of: find.byType(TabBar), matching: find.text('Trupp')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Hantera'));
+    await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Inbjudningar och lagkoder'));
+    await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('team-settings-invitations')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-settings-invitations')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aktiva inbjudningar och koder'));
     await tester.pumpAndSettle();
@@ -99,9 +111,15 @@ void main() {
       find.descendant(of: find.byType(TabBar), matching: find.text('Trupp')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Hantera'));
+    await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Inbjudningar och lagkoder'));
+    await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('team-settings-invitations')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-settings-invitations')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Koppla vårdnadshavare'));
     await tester.pumpAndSettle();
@@ -127,9 +145,17 @@ void main() {
         find.descendant(of: find.byType(TabBar), matching: find.text('Trupp')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Hantera'));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('team-tab-settings')),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Inbjudningar och lagkoder'));
+      await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('team-settings-invitations')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('team-settings-invitations')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bjud in ny spelare'));
       await tester.pumpAndSettle();

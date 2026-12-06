@@ -590,9 +590,15 @@ void main() {
       ],
     );
     await _openRoster(tester, roster);
-    await tester.tap(find.byTooltip('Hantera'));
+    await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ledare och roller').last);
+    await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('team-settings-roles')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-settings-roles')));
     await tester.pumpAndSettle();
     // Your own leader role cannot be changed; no role menu on your row.
     expect(find.byTooltip('Ändra roll'), findsNothing);
@@ -1249,9 +1255,13 @@ Future<void> _openIntake(WidgetTester tester) async {
 }
 
 Future<void> _openRolesSheet(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Hantera'));
+  await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Ledare och roller').last);
+  await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const ValueKey('team-settings-roles')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('team-settings-roles')));
   await tester.pumpAndSettle();
 }
 

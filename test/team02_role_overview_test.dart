@@ -58,7 +58,8 @@ void main() {
       250,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Redigera lagprofil'), findsOneWidget);
+    // The profile is edited in Laget → Inställningar (step 4).
+    expect(find.byKey(const ValueKey('team-tab-settings')), findsOneWidget);
   });
 
   testWidgets('requests card is hidden when nothing is waiting', (
@@ -88,7 +89,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Aktiva inbjudningar'), findsNothing);
     expect(find.text('Väntande ansökningar'), findsNothing);
-    expect(find.text('Redigera lagprofil'), findsNothing);
+    expect(find.byKey(const ValueKey('team-tab-settings')), findsNothing);
   });
 
   testWidgets('leader chooses a private upload instead of entering an URL', (
@@ -98,12 +99,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Laget'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Redigera lagprofil'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Redigera lagprofil'));
+    await _openTeamProfile(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Lagbild'), findsOneWidget);
@@ -124,14 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Laget'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Redigera lagprofil'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.ensureVisible(find.text('Redigera lagprofil'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Redigera lagprofil'));
+    await _openTeamProfile(tester);
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(Dialog)).width, 390);
     expect(
@@ -159,12 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Laget'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Redigera lagprofil'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Redigera lagprofil'));
+    await _openTeamProfile(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('team-sport-readonly')), findsNothing);
     await tester.ensureVisible(
@@ -187,12 +171,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Laget'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Redigera lagprofil'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Redigera lagprofil'));
+    await _openTeamProfile(tester);
     await tester.pumpAndSettle();
     final eleven = find.byKey(const ValueKey('team-match-format-11v11'));
     await tester.ensureVisible(eleven);
@@ -279,6 +258,19 @@ void main() {
       contains('internal.actor_has_club_access(image.club_id)'),
     );
   });
+}
+
+/// Laget → Inställningar → Lagprofil.
+Future<void> _openTeamProfile(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(
+    find.byKey(const ValueKey('team-settings-profile')),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('team-settings-profile')));
 }
 
 Widget _app({

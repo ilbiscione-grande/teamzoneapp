@@ -584,7 +584,6 @@ class _ProductShellState extends State<_ProductShell> {
         path: ProductRouteContract.settings,
         builder: (_, state) => _ProfileSettingsSurface(
           openProfile: state.uri.queryParameters['tab'] == 'profile',
-          editorial: widget.editorial,
           contexts: widget.contexts,
           roster: widget.roster,
           onContextsChanged: widget.onContextsChanged,
@@ -678,7 +677,6 @@ class _ProductShellState extends State<_ProductShell> {
           onOwnProfileChanged: _refreshOwnProfile,
           personalSettings: () => _ProfileSettingsSurface(
             embedded: true,
-            editorial: widget.editorial,
             contexts: widget.contexts,
             roster: widget.roster,
             onContextsChanged: widget.onContextsChanged,
@@ -715,6 +713,8 @@ class _ProductShellState extends State<_ProductShell> {
                   initialTab: state.uri.queryParameters['tab'],
                   initialAction: state.uri.queryParameters['action'],
                   profileServices: widget.profileServices,
+                  contexts: widget.contexts,
+                  editorial: widget.editorial,
                   clubHome: widget.overview is ClubHomeServices
                       ? widget.overview as ClubHomeServices
                       : null,
@@ -2205,25 +2205,7 @@ List<_QuickAction> _moreActionsFor(
         label: strings.feature('Turneringar'),
         route: _tournamentsRoute,
       ),
-    // A team's publisher keeps Nyhetsredaktion and Publika sidor here until
-    // Lagets inställningar (step 4); the club's communicators find them in
-    // Klubben.
-    if (contextValue.can('publication.manage') &&
-        !_canOpenClub(contextValue, contexts))
-      (
-        icon: Icons.newspaper_outlined,
-        label: strings.feature('Nyhetsredaktion'),
-        route: ProductRouteContract.editorial,
-      ),
-    if ((contextValue.can('team.roster.manage') ||
-            contextValue.can('publication.manage')) &&
-        !(_canOpenClub(contextValue, contexts) &&
-            contextValue.can('publication.manage')))
-      (
-        icon: Icons.public_outlined,
-        label: strings.feature('Publika sidor'),
-        route: ProductRouteContract.publication,
-      ),
+    // Publishing: Klubben → Kommunikation, or Laget → Inställningar.
     if (publicUrl != null)
       (
         icon: Icons.language,

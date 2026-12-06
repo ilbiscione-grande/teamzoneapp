@@ -529,16 +529,9 @@ class _AppNavigationPanel extends StatelessWidget {
         contextValue.rolePackages.contains('leader');
     final canClub = _canOpenClub(contextValue, contexts);
     final canTournaments = isLeader && contextValue.can('event.manage');
-    // Publishing reached through Klubben for the club's communicators; a
-    // team's publisher keeps the rows until Lagets inställningar (step 4).
-    final publishesInClub = canClub && contextValue.can('publication.manage');
-    final canEditorial =
-        contextValue.can('publication.manage') && !publishesInClub;
-    final canPublicPages =
-        (contextValue.can('team.roster.manage') ||
-            contextValue.can('publication.manage')) &&
-        !publishesInClub;
-    final hasTools = canTournaments || canEditorial || canPublicPages;
+    // Publishing lives in Klubben → Kommunikation for the club's
+    // communicators and in Laget → Inställningar for a team's (UI-01).
+    final hasTools = canTournaments;
     // A short window gets a tighter footer, so the menu rows keep room.
     final compact = MediaQuery.sizeOf(context).height < 760;
     final divider = Divider(
@@ -665,26 +658,6 @@ class _AppNavigationPanel extends StatelessWidget {
                     icon: Icons.emoji_events_outlined,
                     label: strings.feature('Turneringar'),
                     onTap: () => _go(_tournamentsRoute),
-                  ),
-                if (canEditorial)
-                  _NavPanelRow(
-                    key: const Key('drawer-tool-editorial'),
-                    icon: Icons.newspaper_outlined,
-                    label: strings.feature('Nyhetsredaktion'),
-                    selected: currentLocation.startsWith(
-                      ProductRouteContract.editorial,
-                    ),
-                    onTap: () => _go(ProductRouteContract.editorial),
-                  ),
-                if (canPublicPages)
-                  _NavPanelRow(
-                    key: const Key('drawer-tool-publication'),
-                    icon: Icons.public_outlined,
-                    label: strings.feature('Publika sidor'),
-                    selected: currentLocation.startsWith(
-                      ProductRouteContract.publication,
-                    ),
-                    onTap: () => _go(ProductRouteContract.publication),
                   ),
               ],
             ),

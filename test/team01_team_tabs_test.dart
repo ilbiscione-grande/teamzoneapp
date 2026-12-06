@@ -101,7 +101,7 @@ void main() {
     );
     expect(
       roster,
-      contains(r".pushReplacement('/team?tab=${names[index]}')"),
+      contains(r".pushReplacement('/team?tab=$name')"),
       reason:
           'The selected tab must be the browser-history origin for details.',
     );

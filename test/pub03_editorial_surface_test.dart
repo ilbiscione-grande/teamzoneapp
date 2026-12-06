@@ -445,8 +445,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(Tab, 'Publika sidor'), findsNothing);
-    expect(find.widgetWithText(ListTile, 'Nyheter'), findsNothing);
+    expect(find.text('Publika sidor'), findsNothing);
+    await tester.tap(find.text('Laget').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('team-tab-settings')), findsNothing);
   });
 
   test(
@@ -492,36 +494,23 @@ void main() {
   });
 }
 
-/// Settings › Publika sidor, where the newsroom sits next to the public pages.
+/// Laget → Inställningar, where a team's publisher finds the public pages
+/// and the newsroom (step 4).
 Future<void> _openPublicPagesSettings(WidgetTester tester) async {
-  await tester.scrollUntilVisible(
-    find.byKey(const Key('drawer-my-zone')),
-    250,
-    scrollable: find.descendant(
-      of: find.byKey(const Key('app-navigation-panel-list')),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  await tester.tap(find.byKey(const Key('drawer-my-zone')));
+  await tester.tap(find.text('Laget').first);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
+  await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(Tab, 'Publika sidor'));
+  await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
   await tester.pumpAndSettle();
 }
 
-/// The newsroom's one home is the menu's Nyhetsredaktion (UI-01).
+/// The newsroom of a team's publisher: Laget → Inställningar (step 4).
 Future<void> _openNewsroom(WidgetTester tester) async {
-  final news = find.byKey(const Key('drawer-tool-editorial'));
-  await tester.scrollUntilVisible(
-    news,
-    250,
-    scrollable: find.descendant(
-      of: find.byKey(const Key('app-navigation-panel-list')),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  await tester.tap(news);
+  await _openPublicPagesSettings(tester);
+  await tester.ensureVisible(find.byKey(const ValueKey('team-settings-news')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('team-settings-news')));
 }
 
 Widget _app(_Editorial editorial, {required bool canPublish}) => TeamZoneApp(

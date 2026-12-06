@@ -216,6 +216,17 @@ Data raderas först efter kontroll på live och produktägarens ja.
    fortfarande gränssnitt. Klubbens Hem-rutor (Styrelse, Ekonomi, Domare,
    Skicka anslag) städas i steg 6.
 4. **Lagets inställningar** under Laget; Genvägar leder dit.
+   **Byggt 2026-12-06:** Laget har fliken Inställningar för den som hanterar
+   laget (`club.admin`, `team.roster.manage`) eller publicerar för det
+   (`publication.manage`). Där finns Lagprofil, Kallelser till aktiviteter och
+   Spelarna ser vilka som är kallade (flyttade från Översikt), Ledare och
+   roller, Inbjudningar och lagkoder och Medlemsansökningar (flyttade från
+   truppens Hantera-meny) samt Publikt: Publik lagsida, Publika aktiviteter
+   och Nyhetsredaktion. Publik lagsida och Nyhetsredaktion visas bara när
+   publiceringen inte redan finns i Klubben → Kommunikation. Snabbvägar har en
+   ruta Inställningar. Menyns Nyhetsredaktion och Publika sidor är borta ur
+   Verktyg och Mer, och Inställningar (app och konto) har ingen flik Publika
+   sidor. Översiktens ruta för förfrågningar ligger kvar som att göra-rad.
 5. **Tränarzonen** ersätter Arbetsytor; Utveckling-sidan tas bort (UI-04, 4.1).
 6. **Hem per roll** – att göra-rader som pekar till funktionernas hem.
 7. **Telefonens Meny** (UI-06).

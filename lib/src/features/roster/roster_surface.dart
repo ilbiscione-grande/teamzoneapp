@@ -12,9 +12,17 @@ class _RosterSurface extends StatefulWidget {
     this.profileServices = const UnconfiguredProfileServices(),
     this.clubHome,
     this.teamDevelopment = const UnconfiguredTeamDevelopmentServices(),
+    this.contexts = const [],
+    this.editorial = const UnconfiguredEditorialServices(),
   });
 
   final TeamZoneContext contextValue;
+
+  /// All contexts, for whether publishing lives in Klubben instead.
+  final List<TeamZoneContext> contexts;
+
+  /// Laget → Inställningar → Publika aktiviteter.
+  final EditorialServices editorial;
   final RosterServices roster;
   final MembershipServices membership;
   final CalendarServices calendar;
@@ -58,7 +66,9 @@ class _RosterSurfaceState extends State<_RosterSurface> {
       _age.active ||
       _sortBy != _defaultSort;
   List<RosterPersonSummary>? _syncedPeople;
-  late int _selectedTab = _teamTabIndex(widget.initialTab);
+  late String _selectedTab = _teamTabName(widget.initialTab);
+  // Bumped when Inställningar saves the profile the overview shows.
+  int _overviewVersion = 0;
   late Future<TeamRoles> _teamRoles = _loadTeamRoles();
   late Future<Map<String, String>> _avatars = _loadAvatars();
 
@@ -292,7 +302,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
       _avatars = _loadAvatars();
     }
     if (oldWidget.initialTab != widget.initialTab) {
-      _selectedTab = _teamTabIndex(widget.initialTab);
+      _selectedTab = _teamTabName(widget.initialTab);
     }
     if (oldWidget.initialAction != widget.initialAction) {
       _openedInitialAction = false;
@@ -331,10 +341,21 @@ class _RosterSurfaceState extends State<_RosterSurface> {
     }
     // Laget → Statistik is for the people who manage the team.
     final showStatistics = _canSeeTeamStatistics(widget.contextValue);
-    final selectedTab = !showStatistics && _selectedTab == 3 ? 0 : _selectedTab;
+    // Lagets inställningar, for those who manage or publish for the team.
+    final showSettings = _canOpenTeamSettings(widget.contextValue);
+    final names = [
+      'overview',
+      'roster',
+      'calendar',
+      if (showStatistics) 'statistics',
+      if (showSettings) 'settings',
+    ];
+    final selectedTab = names.contains(_selectedTab)
+        ? names.indexOf(_selectedTab)
+        : 0;
     return DefaultTabController(
-      key: ValueKey('$selectedTab:$showStatistics'),
-      length: showStatistics ? 4 : 3,
+      key: ValueKey('$selectedTab:${names.join(',')}'),
+      length: names.length,
       initialIndex: selectedTab,
       child: Column(
         children: [
@@ -344,6 +365,9 @@ class _RosterSurfaceState extends State<_RosterSurface> {
               container: true,
               label: strings.feature('Lagets innehåll'),
               child: TabBar(
+                // Five tabs do not fit a phone side by side: they scroll.
+                isScrollable: names.length > 4,
+                tabAlignment: names.length > 4 ? TabAlignment.start : null,
                 // Pills: the active tab on a soft accent field in bold
                 // accent, the others muted, without the Material underline.
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -365,8 +389,13 @@ class _RosterSurfaceState extends State<_RosterSurface> {
                   Tab(text: strings.feature('Trupp')),
                   Tab(text: strings.feature('Kalender')),
                   if (showStatistics) Tab(text: strings.feature('Statistik')),
+                  if (showSettings)
+                    Tab(
+                      key: const ValueKey('team-tab-settings'),
+                      text: strings.feature('Inställningar'),
+                    ),
                 ],
-                onTap: _selectTab,
+                onTap: (index) => _selectTab(names[index]),
               ),
             ),
           ),
@@ -375,6 +404,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
               index: selectedTab,
               children: [
                 _TeamOverviewSurface(
+                  key: ValueKey('team-overview-$_overviewVersion'),
                   contextValue: widget.contextValue,
                   roster: widget.roster,
                   onNavigate: (path) => GoRouter.of(context).go(path),
@@ -393,6 +423,18 @@ class _RosterSurfaceState extends State<_RosterSurface> {
                     contextValue: widget.contextValue,
                     roster: widget.roster,
                   ),
+                if (showSettings)
+                  _TeamSettingsTab(
+                    contextValue: widget.contextValue,
+                    contexts: widget.contexts,
+                    roster: widget.roster,
+                    calendar: widget.calendar,
+                    editorial: widget.editorial,
+                    onOpenRoles: _openTeamRoles,
+                    onOpenInvitations: _showInvitations,
+                    onOpenApplications: _showMembershipReviews,
+                    onProfileChanged: () => setState(() => _overviewVersion++),
+                  ),
               ],
             ),
           ),
@@ -401,15 +443,14 @@ class _RosterSurfaceState extends State<_RosterSurface> {
     );
   }
 
-  void _selectTab(int index) {
-    if (_selectedTab == index) return;
-    setState(() => _selectedTab = index);
-    const names = ['overview', 'roster', 'calendar', 'statistics'];
+  void _selectTab(String name) {
+    if (_selectedTab == name) return;
+    setState(() => _selectedTab = name);
     // Keep the selected team tab as the current browser-history entry. A
     // subsequently pushed detail page can then return to this exact tab,
     // while tab changes themselves do not create a trail of near-identical
     // team pages.
-    GoRouter.of(context).pushReplacement('/team?tab=${names[index]}');
+    GoRouter.of(context).pushReplacement('/team?tab=$name');
   }
 
   Widget _buildRoster(BuildContext context) {
@@ -830,54 +871,6 @@ class _RosterSurfaceState extends State<_RosterSurface> {
                               },
                             ),
                             ListTile(
-                              key: const ValueKey('manage-invitations'),
-                              leading: const Icon(
-                                Icons.mark_email_unread_outlined,
-                              ),
-                              title: Text(
-                                AppStrings.of(
-                                  context,
-                                ).feature('Inbjudningar och lagkoder'),
-                              ),
-                              onTap: () {
-                                Navigator.pop(sheetContext);
-                                showModalBottomSheet<void>(
-                                  context: context,
-                                  useRootNavigator: true,
-                                  isScrollControlled: true,
-                                  useSafeArea: true,
-                                  builder: (_) => _InvitationAdminSheet(
-                                    contextValue: widget.contextValue,
-                                    roster: widget.roster,
-                                    people: _data.state.data ?? const [],
-                                  ),
-                                );
-                              },
-                            ),
-                            ListTile(
-                              key: const ValueKey('manage-applications'),
-                              leading: const Icon(Icons.how_to_reg_outlined),
-                              title: Text(
-                                AppStrings.of(
-                                  context,
-                                ).feature('Medlemsansökningar'),
-                              ),
-                              onTap: () {
-                                Navigator.pop(sheetContext);
-                                showModalBottomSheet<void>(
-                                  context: context,
-                                  useRootNavigator: true,
-                                  isScrollControlled: true,
-                                  useSafeArea: true,
-                                  builder: (_) => _MembershipReviewSheet(
-                                    contextValue: widget.contextValue,
-                                    membership: widget.membership,
-                                    onApproved: _data.refresh,
-                                  ),
-                                );
-                              },
-                            ),
-                            ListTile(
                               key: const ValueKey('open-intake'),
                               leading: const Icon(Icons.assignment_outlined),
                               title: Text(
@@ -893,29 +886,6 @@ class _RosterSurfaceState extends State<_RosterSurface> {
                               onTap: () {
                                 Navigator.pop(sheetContext);
                                 _openIntake();
-                              },
-                            ),
-                            _ManageMenuHeader(
-                              AppStrings.of(
-                                context,
-                              ).feature('Ledare och samarbete'),
-                            ),
-                            ListTile(
-                              key: const ValueKey('manage-roles'),
-                              leading: const Icon(Icons.shield_outlined),
-                              title: Text(
-                                AppStrings.of(
-                                  context,
-                                ).feature('Ledare och roller'),
-                              ),
-                              subtitle: Text(
-                                AppStrings.of(context).feature(
-                                  'Lägg till ledare, även dig själv eller klubbens befintliga ledare.',
-                                ),
-                              ),
-                              onTap: () {
-                                Navigator.pop(sheetContext);
-                                _openTeamRoles();
                               },
                             ),
                             ListTile(
@@ -5134,11 +5104,9 @@ Future<void> _representFromProfile({
   }
 }
 
-int _teamTabIndex(String? value) => switch (value) {
-  'roster' => 1,
-  'calendar' => 2,
-  'statistics' => 3,
-  _ => 0,
+String _teamTabName(String? value) => switch (value) {
+  'roster' || 'calendar' || 'statistics' || 'settings' => value!,
+  _ => 'overview',
 };
 
 class _TeamOverviewSurface extends StatefulWidget {
@@ -5150,6 +5118,7 @@ class _TeamOverviewSurface extends StatefulWidget {
     required this.onOpenApplications,
     required this.onOpenInvitations,
     this.teamDevelopment = const UnconfiguredTeamDevelopmentServices(),
+    super.key,
   });
   final TeamZoneContext contextValue;
   final RosterServices roster;
@@ -5322,6 +5291,14 @@ class _TeamOverviewSurfaceState extends State<_TeamOverviewSurface> {
                   subtitle: strings.feature('Meddelanden och utskick'),
                   onTap: () => widget.onNavigate(ProductRouteContract.inbox),
                 ),
+                if (_canOpenTeamSettings(widget.contextValue))
+                  (
+                    icon: Icons.tune,
+                    title: strings.feature('Inställningar'),
+                    subtitle: strings.feature('Lagprofil, ledare och publikt'),
+                    onTap: () =>
+                        widget.onNavigate(ProductRouteContract.teamSettings),
+                  ),
               ],
             ),
             if (widget.contextValue.teamId case final teamId?)
@@ -5398,119 +5375,11 @@ class _TeamOverviewSurfaceState extends State<_TeamOverviewSurface> {
                 );
               },
             ),
-            if (widget.contextValue.teamId case final teamId?) ...[
-              _TeamEventSettingsTile(calendar: widget.calendar, teamId: teamId),
-              _TeamCallupVisibilityTile(
-                calendar: widget.calendar,
-                teamId: teamId,
-              ),
-            ],
-            if (showAdmin) ...[
-              const SizedBox(height: 24),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: _editTeamProfile,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: Text(strings.feature('Redigera lagprofil')),
-                ),
-              ),
-            ],
           ],
         ),
       );
     },
   );
-
-  Future<void> _editTeamProfile() async {
-    final teamId = widget.contextValue.teamId;
-    if (teamId == null) return;
-    final strings = AppStrings.of(context);
-    try {
-      final value = await widget.roster
-          .getTeamProfileEdit(teamId: teamId)
-          .timeout(const Duration(seconds: 15));
-      final roles = await _roles;
-      TeamMatchFormat? matchFormat;
-      try {
-        matchFormat = await widget.roster.getTeamMatchFormat(teamId);
-      } catch (error) {
-        AppErrors.caught('roster_surface._editTeamProfile', error);
-
-        matchFormat = null;
-      }
-      if (!mounted) return;
-      final sportKey = _newUuid();
-      final formatKey = _newUuid();
-      final saved = await showDialog<bool>(
-        context: context,
-        builder: (_) => _TeamProfileEditDialog(
-          value: value,
-          initialSport: roles?.sport,
-          matchFormat: matchFormat,
-          onMatchFormatSave: matchFormat?.canEdit == true
-              ? (format) => widget.roster.setTeamMatchFormat(
-                  teamId: teamId,
-                  format: format,
-                  idempotencyKey: formatKey,
-                )
-              : null,
-          onSportSave: roles?.canSetSport == true
-              ? (sport) => widget.roster.setTeamSport(
-                  clubId: widget.contextValue.clubId,
-                  teamId: teamId,
-                  sport: sport,
-                  idempotencyKey: sportKey,
-                )
-              : null,
-          onSave:
-              ({
-                required teamType,
-                required ageClass,
-                required summary,
-                required imageBytes,
-                required imageMimeType,
-                required removeImage,
-              }) async {
-                String? stagedImageId;
-                if (imageBytes != null && imageMimeType != null) {
-                  stagedImageId = await widget.roster.uploadTeamImage(
-                    teamId: teamId,
-                    mimeType: imageMimeType,
-                    bytes: imageBytes,
-                    idempotencyKey: _newUuid(),
-                  );
-                }
-                return widget.roster.updateTeamProfile(
-                  teamId: teamId,
-                  teamType: teamType,
-                  ageClass: ageClass,
-                  summary: summary,
-                  imageAction: stagedImageId != null
-                      ? 'replace'
-                      : removeImage
-                      ? 'remove'
-                      : 'keep',
-                  stagedImageId: stagedImageId,
-                  expectedRevision: value.revision,
-                  idempotencyKey: _newUuid(),
-                );
-              },
-        ),
-      );
-      if (saved == true && mounted) setState(_reload);
-    } catch (error) {
-      AppErrors.caught('roster_surface._editTeamProfile', error);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(strings.feature('Lagprofilen kunde inte laddas.')),
-          ),
-        );
-      }
-    }
-  }
 }
 
 /// Open invitations and membership requests. Rows with nothing waiting are

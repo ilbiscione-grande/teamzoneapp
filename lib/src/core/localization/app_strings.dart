@@ -3433,6 +3433,16 @@ class AppStrings {
     'Min zon': 'My zone',
     'Lag och ledare': 'Teams and leaders',
     'Styrelse och ekonomi': 'Board and finances',
+    'Lagprofil': 'Team profile',
+    'Lagbild, presentation, idrott och matchformat.':
+        'Team photo, presentation, sport and match format.',
+    'Ledare och medlemmar': 'Leaders and members',
+    'Publik lagsida': 'Public team page',
+    'Ansök om lagsida, webbadress och vad som visas publikt.':
+        'Apply for a team page, web address and what is shown publicly.',
+    'Publika aktiviteter': 'Public activities',
+    'Skriv och publicera lagets nyheter.': "Write and publish the team's news.",
+    'Lagprofil, ledare och publikt': 'Profile, leaders and public pages',
     'Kassor, bokföring och attest': 'Accounts, bookkeeping and approval',
     'Ledarnas resor och ersättning från klubben':
         "Leaders' trips and reimbursement from the club",

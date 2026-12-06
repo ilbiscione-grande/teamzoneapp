@@ -176,36 +176,18 @@ Future<void> _open(WidgetTester tester, _Editorial editorial) async {
     ),
   );
   await tester.pumpAndSettle();
-  // Public pages live under their own settings tab.
-  await tester.scrollUntilVisible(
-    find.byKey(const Key('drawer-my-zone')),
-    250,
-    scrollable: find.descendant(
-      of: find.byKey(const Key('app-navigation-panel-list')),
-      matching: find.byType(Scrollable),
-    ),
-  );
-  await tester.tap(find.byKey(const Key('drawer-my-zone')));
+  // A team's public page lives in Laget → Inställningar (step 4).
+  await tester.tap(find.text('Laget').first);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('my-zone-settings')));
+  await tester.ensureVisible(find.byKey(const ValueKey('team-tab-settings')));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(Tab, 'Publika sidor'));
+  await tester.tap(find.byKey(const ValueKey('team-tab-settings')));
   await tester.pumpAndSettle();
-  final publicPages = find.widgetWithText(
-    ListTile,
-    'Publik klubbsida och lagsidor',
+  await tester.ensureVisible(
+    find.byKey(const ValueKey('team-settings-public-page')),
   );
-  await tester.scrollUntilVisible(
-    publicPages,
-    250,
-    scrollable: find
-        .descendant(
-          of: find.byType(ListView).last,
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  await tester.tap(publicPages);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('team-settings-public-page')));
   await tester.pumpAndSettle();
 }
 
