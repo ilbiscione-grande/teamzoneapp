@@ -114,3 +114,58 @@ class SituationTag extends StatelessWidget {
     );
   }
 }
+
+/// The stage a question belongs to, from the package's blocks:
+/// "Grundbilden 0–5 min"; the last block goes on ("från 16 min").
+String stageText(
+  AnalysisContent content,
+  String blockId, {
+  required bool swedish,
+}) {
+  final index = content.blocks.indexWhere((block) => block.id == blockId);
+  if (index < 0) return '';
+  final block = content.blocks[index];
+  final name = block.label.of(swedish: swedish);
+  final last = index == content.blocks.length - 1;
+  final minutes = last
+      ? (swedish
+            ? 'från ${block.fromMinute} min'
+            : 'from ${block.fromMinute} min')
+      : '${block.fromMinute}–${block.toMinute} min';
+  return '$name $minutes';
+}
+
+/// Over a question: its situation, then its stage.
+class QuestionHeading extends StatelessWidget {
+  const QuestionHeading({
+    super.key,
+    required this.content,
+    required this.question,
+  });
+
+  final AnalysisContent content;
+  final ContentQuestion question;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final swedish = AppStrings.of(context).isSwedish;
+    final stage = stageText(content, question.block, swedish: swedish);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SituationTag(content: content, area: question.area),
+        if (stage.isNotEmpty)
+          Text(
+            stage,
+            key: const Key('live2-stage'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+  }
+}

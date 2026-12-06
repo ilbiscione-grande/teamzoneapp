@@ -320,7 +320,10 @@ class _QuestionPane extends StatelessWidget {
       child: LiveQuestionCard(
         key: ValueKey('live2-card-${question.id}'),
         question: question,
-        heading: SituationTag(content: controller.content, area: question.area),
+        heading: QuestionHeading(
+          content: controller.content,
+          question: question,
+        ),
         why: controller.why(question),
         enabled: controller.canEdit,
         onAnswer: (values) => unawaited(controller.answer(question, values)),

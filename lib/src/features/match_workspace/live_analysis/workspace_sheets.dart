@@ -50,9 +50,9 @@ Future<void> showLiveQuestionSheet(
           ),
         LiveQuestionCard(
           question: question,
-          heading: SituationTag(
+          heading: QuestionHeading(
             content: controller.content,
-            area: question.area,
+            question: question,
           ),
           selected: given == null ? const {} : answerValues(given),
           enabled: controller.canEdit,

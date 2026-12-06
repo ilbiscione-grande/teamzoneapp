@@ -440,6 +440,8 @@ när ni säger till.
     bollen). Visas som färgad rubrik med ikon över varje fråga, i
     ändringsarket och i Övrigt; områdets namn läggs till när flera delar
     skede ("VI HAR BOLLEN · Deras press").
+  - Efter rubriken står frågans stadium ur paketets block: "Grundbilden
+    0–5 min", "Beteenden 6–15 min", "Fördjupning från 16 min".
   - Matchbilden grupperas per område under samma rubrik. På telefon
     kommer frågan först och matchbilden under den; "Sedan" visas bara på
     bred skärm.

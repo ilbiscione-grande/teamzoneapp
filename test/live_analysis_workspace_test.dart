@@ -14,6 +14,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_view.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
 import 'match_live_analysis_sync_test.dart' show FakeAnalysisServer;
 
@@ -86,6 +87,7 @@ void main() {
     expect(card('q.shape.formation'), findsOneWidget);
     expect(find.text('Grundformation'), findsOneWidget);
     expect(find.text('ORGANISATION'), findsOneWidget);
+    expect(find.text('Grundbilden 0–5 min'), findsOneWidget);
 
     await tap(tester, 'live2-answer-4-3-3');
     final answer = kind(server, 'answer').single;
@@ -327,6 +329,13 @@ void main() {
     state = engineStateFrom(analysis);
     expect(state.answers['q.press.height']!.values, {'high'});
     expect(state.answers['q.press.height']!.changed, isFalse);
+  });
+
+  test('the stage: name and minutes; the last one goes on', () {
+    expect(stageText(content, 'b1', swedish: true), 'Grundbilden 0–5 min');
+    expect(stageText(content, 'b2', swedish: true), 'Beteenden 6–15 min');
+    expect(stageText(content, 'b3', swedish: true), 'Fördjupning från 16 min');
+    expect(stageText(content, 'b3', swedish: false), 'In depth from 16 min');
   });
 
   test('the bundled package is used when the server has none', () async {
