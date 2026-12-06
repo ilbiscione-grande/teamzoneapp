@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e och 2a klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e, 2a och 2b klara** (2026-12-06; 1c:s migration bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -501,10 +501,46 @@ när ni säger till.
     (§6); exempelpaketets `resp.keep` har inga krav och skulle annars
     alltid visas. Att utvärderingen var positiv avgörs med fas 3.
   - Erfarenhet väger inte in i ordningen än (fas 3c).
-  - Välj/Kommunicerad/Aktivera/Spara till senare kommer med 2b; korten är
-    bara förslag så länge.
+  - Välj/Kommunicerad/Aktivera/Spara till senare kom med 2b; i 2a var korten
+    bara förslag.
 - 2b. Lösningskort, beslut med statuskedja och kontextögonblicksbild,
   aktiva instruktioner, motstridighetsvarning, egen/anpassad instruktion.
+
+  **Byggt 2026-12-06:**
+  - Ett beslut är en post `kind = decision`: `definition_key` och
+    `detail.response` = responsens id (egen instruktion: `own`),
+    `detail.version`, `area`, `instruction` (högst 500 tecken),
+    `adapted`/`own`, paketversionen och `context` – ögonblicksbilden:
+    period, minut, ställning, block, lösningens ställning och svaren på
+    de frågor responsen läser (egen instruktion: upp till 12 aktuella
+    svar). Namn och kommando sparas i `definition_snapshot`, så historiken
+    står kvar om paketet ändras.
+  - Statuskedja: *sparad* (`suggested`) → *vald* (`chosen`) →
+    *kommunicerad* → *aktiv*; *avslutad* (`closed`) och *ersatt*
+    (`replaced`) lämnar listan men står kvar i historiken.
+  - Lösningsarket har Välj, Anpassa och välj (redigera instruktionen) och
+    Spara till senare. Välja och stega kräver rätt att planera matchen
+    (`match.plan`, samma som servern kräver); spara räcker
+    analysrätten.
+  - Remsan *Aktiva* under blockväljaren: varje beslut i kraft och varje
+    sparat som ett chip (kommando · status). Ett tryck öppnar beslutet med
+    nästa steg (Kommunicerad/Aktivera), Välj för ett sparat och Avsluta.
+  - Motstridighet: finns redan ett beslut i kraft i samma område frågar
+    appen *Ersätt*, *Behåll båda* eller *Avbryt* innan det nya sparas.
+    Ersatta pekas ut i det nyas `related_ids`.
+  - *Egen instruktion* (för den som får besluta): område, kommando och
+    text, sparas direkt som vald.
+  - Kod: `workspace_decisions.dart` (del av kontrollern),
+    `workspace_decide.dart` (ark, remsa, motstridighet),
+    `LiveRecords.decision` i `workspace_records.dart`.
+  - Test: `live_analysis_decisions_test.dart` (5).
+
+  **Avvikelser:**
+  - Paketformatet har inget fält för vilka responser som motverkar
+    varandra; motstridighet avgörs därför på samma område. Ett eget fält
+    kan läggas till i paketet senare.
+  - Utvärdera/justera (`evaluated`, `adjusted`) kommer med fas 3a; fram
+    till dess slutar kedjan på *aktiv*.
 
 **Fas 3 – Utvärdering och erfarenhet**
 - 3a. Snabb- och fördjupad utvärdering, effekt skild från genomförande.

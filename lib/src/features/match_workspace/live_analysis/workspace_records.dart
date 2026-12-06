@@ -212,4 +212,62 @@ class LiveRecords {
     snapshot: type.label.toJson(),
     detail: {'type': type.id, 'side': side},
   );
+
+  /// A solution decided on ([status] `chosen`) or saved for later
+  /// (`suggested`), with the match as it was then ([context]). [own] is the
+  /// coach's own instruction (response [ownResponse]); [adapted] marks a
+  /// package instruction the coach changed. A decision that takes over from
+  /// others names them in [replaces].
+  AnalysisItem decision({
+    required String response,
+    required String area,
+    required ContentLabel name,
+    required ContentLabel command,
+    required String instruction,
+    required String status,
+    required AnalysisTime time,
+    required Map<String, dynamic> context,
+    int? version,
+    bool adapted = false,
+    bool own = false,
+    List<String> replaces = const [],
+  }) => _item(
+    kind: LiveKind.decision,
+    time: time,
+    definitionKey: response,
+    snapshot: {...name.toJson(), 'command': command.toJson()},
+    detail: {
+      'response': response,
+      'version': ?version,
+      'area': area,
+      'instruction': instruction.length > maxInstructionLength
+          ? instruction.substring(0, maxInstructionLength)
+          : instruction,
+      if (adapted) 'adapted': true,
+      if (own) 'own': true,
+      'content': content.versionKey,
+      'context': context,
+    },
+    relatedIds: replaces,
+    status: status,
+  );
+}
+
+/// The response id of the coach's own instruction.
+const ownResponse = 'own';
+
+/// How long an instruction may be (the registration's detail is small).
+const maxInstructionLength = 500;
+
+/// The statuses a decision moves through, in order, while in force.
+const decisionSteps = ['chosen', 'communicated', 'active'];
+
+/// The command a decision item shows.
+String decisionCommand(AnalysisItem item, {required bool swedish}) {
+  final command = item.definitionSnapshot['command'];
+  if (command is Map) {
+    final text = command[swedish ? 'sv' : 'en'] ?? command['sv'];
+    if (text is String && text.isNotEmpty) return text;
+  }
+  return item.label(swedish: swedish);
 }

@@ -1,7 +1,7 @@
 /// The suggested solutions in the workspace (Live Analysis 2.0, step 2a):
 /// at most three short cards – the command, how sure, why in one line – and
 /// a sheet with the rest. What is still to check is a tap away from its
-/// question. Choosing and activating a solution comes with step 2b.
+/// question. Choosing, adapting and saving one (step 2b) is at its foot.
 library;
 
 import 'dart:async';
@@ -11,6 +11,7 @@ import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
@@ -228,6 +229,11 @@ Future<void> showLiveSolutionSheet(
             section(swedish ? 'Avbryt om' : 'Stop if', [
               Text(text(response.abort!)),
             ]),
+          SolutionActions(
+            controller: controller,
+            solution: solution,
+            sheetContext: sheetContext,
+          ),
         ],
       ),
     );

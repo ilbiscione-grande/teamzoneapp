@@ -21,6 +21,8 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_s
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 
+part 'workspace_decisions.dart';
+
 /// Where the match is, from the match clock and the score.
 class WorkspaceMatch {
   const WorkspaceMatch({this.period, this.minute, this.us = 0, this.them = 0});

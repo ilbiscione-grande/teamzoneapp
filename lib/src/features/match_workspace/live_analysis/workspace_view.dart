@@ -17,6 +17,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_question.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
@@ -162,6 +163,7 @@ class _Workspace extends StatelessWidget {
         final question = _QuestionPane(controller: controller);
         final side = [
           LiveSolutions(controller: controller),
+          OwnInstructionButton(controller: controller),
           _Picture(controller: controller),
           _Flags(controller: controller),
           _Ahead(controller: controller),
@@ -171,6 +173,7 @@ class _Workspace extends StatelessWidget {
           children: [
             _Header(controller: controller),
             _Blocks(controller: controller),
+            ActiveInstructions(controller: controller),
             Expanded(
               child: wide
                   ? Row(
@@ -196,6 +199,7 @@ class _Workspace extends StatelessWidget {
                         question,
                         _Flags(controller: controller),
                         LiveSolutions(controller: controller),
+                        OwnInstructionButton(controller: controller),
                         const SizedBox(height: 16),
                         _Picture(controller: controller),
                       ],
