@@ -85,6 +85,7 @@ EngineState engineStateFrom(
   MatchAnalysis analysis, {
   Set<String> skipped = const {},
   EngineContext context = const EngineContext(),
+  Set<String> reopened = const {},
 }) {
   final answers = <String, EngineAnswer>{};
   final evaluations = evaluationsByDecision(analysis);
@@ -116,6 +117,7 @@ EngineState engineStateFrom(
         ),
     ],
     context: context,
+    reopened: reopened,
   );
 }
 
@@ -284,6 +286,21 @@ class LiveRecords {
     },
     relatedIds: replaces,
     status: status,
+  );
+
+  /// A half-time or after-match picture's messages (step 4a), saved as the
+  /// existing `summary` kind (the server lets only match.plan save it).
+  AnalysisItem summary(
+    String key,
+    ContentLabel title,
+    Map<String, dynamic> detail, {
+    required AnalysisTime time,
+  }) => _item(
+    kind: AnalysisKind.summary,
+    time: time,
+    definitionKey: key,
+    snapshot: title.toJson(),
+    detail: {...detail, 'content': content.versionKey},
   );
 
   /// An evaluation of [decision]: [result] (what it gave) and, when deep,

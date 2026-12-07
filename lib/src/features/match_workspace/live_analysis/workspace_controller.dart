@@ -20,11 +20,13 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.d
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experience_match.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experiences.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 
 part 'workspace_decisions.dart';
 part 'workspace_evaluations.dart';
+part 'workspace_summaries.dart';
 
 /// Where the match is, from the match clock and the score.
 class WorkspaceMatch {
@@ -79,6 +81,10 @@ class LiveWorkspaceController extends ChangeNotifier {
 
   WorkspaceMatch _match = const WorkspaceMatch();
   final _skipped = <String>{};
+
+  /// Area → when the coach said the opponent changed there (step 4a): its
+  /// answers from before are asked again. Kept on this device.
+  final _reopened = <String, DateTime>{};
   final _steps = <_Step>[];
 
   /// The block chosen by the coach, and the block the minute gave then: a
@@ -99,6 +105,7 @@ class LiveWorkspaceController extends ChangeNotifier {
   bool _disposed = false;
 
   String get _skippedKey => 'live2.skipped.${sync.eventId}';
+  String get _reopenedKey => 'live2.reopened.${sync.eventId}';
 
   MatchAnalysis get analysis => sync.analysis;
   bool get canEdit => analysis.canEdit;
@@ -130,6 +137,7 @@ class LiveWorkspaceController extends ChangeNotifier {
   EngineState get state => engineStateFrom(
     analysis,
     skipped: _skipped,
+    reopened: reopenedQuestions,
     context: EngineContext(
       block: block,
       period: _match.period,
@@ -163,7 +171,8 @@ class LiveWorkspaceController extends ChangeNotifier {
   ContentQuestion? get current {
     final shown = _shown == null ? null : content.question(_shown!);
     if (shown != null &&
-        !answers.containsKey(shown.id) &&
+        (!answers.containsKey(shown.id) ||
+            reopenedQuestions.contains(shown.id)) &&
         !_skipped.contains(shown.id)) {
       return shown;
     }
@@ -202,7 +211,8 @@ class LiveWorkspaceController extends ChangeNotifier {
     final previous = answers[question.id];
     if (previous != null &&
         setEquals(answerValues(previous), values) &&
-        result.standing[question.id] != AnswerStanding.stale) {
+        result.standing[question.id] != AnswerStanding.stale &&
+        !reopenedQuestions.contains(question.id)) {
       return;
     }
     final item = records.answer(
@@ -273,10 +283,60 @@ class LiveWorkspaceController extends ChangeNotifier {
       if (text != null) {
         _skipped.addAll((jsonDecode(text) as List).whereType<String>());
       }
+      final reopened = await _store.read(_reopenedKey);
+      if (reopened != null) {
+        for (final entry in (jsonDecode(reopened) as Map).entries) {
+          final at = DateTime.tryParse('${entry.value}');
+          if (at != null) _reopened['${entry.key}'] = at;
+        }
+      }
     } catch (error) {
       AppErrors.caught('live_workspace.loadSkipped', error);
     }
     _changed();
+  }
+
+  /// Answered questions to ask again: in a reopened area, answered before
+  /// it was reopened.
+  Set<String> get reopenedQuestions {
+    if (_reopened.isEmpty) return const {};
+    return {
+      for (final entry in answers.entries)
+        if (_reopened[content.question(entry.key)?.area] case final DateTime at
+            when entry.value.recordedAt.isBefore(at))
+          entry.key,
+    };
+  }
+
+  /// When [area] was reopened, if it was.
+  DateTime? reopenedAt(String area) => _reopened[area];
+
+  /// The opponent changed in [area] (second half, a substitution, a new
+  /// shape): its questions are asked again, one at a time. The answers
+  /// stand until answered again, so nothing starts over; the history keeps
+  /// both.
+  Future<void> reopen(ContentArea area) async {
+    if (!canEdit) return;
+    _reopened[area.id] = DateTime.now().toUtc();
+    final unskipped = [
+      for (final id in _skipped)
+        if (content.question(id)?.area == area.id) id,
+    ];
+    _skipped.removeAll(unskipped);
+    _shown = null;
+    _changed();
+    try {
+      await _store.write(
+        _reopenedKey,
+        jsonEncode({
+          for (final entry in _reopened.entries)
+            entry.key: entry.value.toIso8601String(),
+        }),
+      );
+      if (unskipped.isNotEmpty) await _saveSkipped();
+    } catch (error) {
+      AppErrors.caught('live_workspace.reopen', error);
+    }
   }
 
   Future<void> _saveSkipped() async {

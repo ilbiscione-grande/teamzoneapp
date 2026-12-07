@@ -221,7 +221,8 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
       continue;
     }
     relevant.add(question.id);
-    if (state.answers.containsKey(question.id) ||
+    final again = state.reopened.contains(question.id);
+    if ((state.answers.containsKey(question.id) && !again) ||
         state.skipped.contains(question.id)) {
       continue;
     }
@@ -230,7 +231,7 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
     // A Problem or Möjlighet brings its questions whatever the block.
     final flagged = rules.any((rule) => rule.when.readsFlags);
     final distance = (blockIndex[question.block] ?? 0) - current;
-    final blockCost = flagged
+    final blockCost = flagged || again
         ? 0
         : distance > 0
         ? distance * blockAheadPenalty
@@ -248,6 +249,7 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
         question,
         score,
         [
+          if (again) _askAgain,
           for (final rule in rules) ?rule.explain,
           if (rules.isEmpty && block != null) block.label,
         ],
@@ -360,3 +362,9 @@ Map<String, AnswerStanding> _standing(
 }
 
 int _max(int? a, int b) => a == null || b > a ? b : a;
+
+/// Why a reopened question comes back (step 4a).
+const _askAgain = ContentLabel(
+  'Fråga igen: de har ändrat sig här',
+  'Ask again: they have changed here',
+);

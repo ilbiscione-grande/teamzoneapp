@@ -249,7 +249,7 @@ class _MatchAnalysisViewState extends State<_MatchAnalysisView> {
       highlightId: _highlightId,
     );
     // Shown only to those who may read the tactical analysis (step 3b).
-    final tactical = _TacticalReview(
+    final Widget oldReview = _TacticalReview(
       key: ValueKey('analysis-review-$_eventId'),
       eventId: _eventId,
       calendar: widget.calendar,
@@ -257,6 +257,17 @@ class _MatchAnalysisViewState extends State<_MatchAnalysisView> {
       sides: widget.sides,
       opponentName: _opponentName,
     );
+    // Live Analysis 2.0 (step 4a): a match analysed the new way gets the
+    // new review; one analysed the old way keeps the old one.
+    final reviewServices = matchAnalysisOf(widget.calendar);
+    final tactical = LiveAnalysis2.enabled && reviewServices != null
+        ? LiveAnalysisReview(
+            key: ValueKey('live2-review-$_eventId'),
+            eventId: _eventId,
+            services: reviewServices,
+            fallback: oldReview,
+          )
+        : oldReview;
     const gap = SizedBox(height: 12);
     return RefreshIndicator(
       onRefresh: _load,

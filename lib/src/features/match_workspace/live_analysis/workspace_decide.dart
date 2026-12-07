@@ -23,6 +23,8 @@ const _statusText = {
   'active': ContentLabel('Aktiv', 'Active'),
   'evaluated': ContentLabel('Utvärderad', 'Evaluated'),
   'adjusted': ContentLabel('Justerad', 'Adjusted'),
+  'closed': ContentLabel('Avslutad', 'Closed'),
+  'replaced': ContentLabel('Ersatt', 'Replaced'),
 };
 
 /// The button that takes a decision to [status].

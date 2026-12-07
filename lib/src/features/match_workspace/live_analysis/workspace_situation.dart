@@ -169,3 +169,7 @@ class QuestionHeading extends StatelessWidget {
     );
   }
 }
+
+/// The name of a phase of play (shape, their_ball, …).
+ContentLabel situationLabel(String situation) =>
+    _looks[situation]?.label ?? ContentLabel(situation, situation);

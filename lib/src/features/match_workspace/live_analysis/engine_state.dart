@@ -73,6 +73,7 @@ class EngineState {
     this.flags = const [],
     this.decisions = const [],
     this.context = const EngineContext(),
+    this.reopened = const {},
   });
 
   /// Question id → its current answer.
@@ -83,6 +84,10 @@ class EngineState {
   final List<EngineFlag> flags;
   final List<EngineDecision> decisions;
   final EngineContext context;
+
+  /// Answered questions to ask again: the opponent changed in their area
+  /// (step 4a). Their answers still hold until answered again.
+  final Set<String> reopened;
 
   /// The question answered last, if any.
   String? get lastAnswered {

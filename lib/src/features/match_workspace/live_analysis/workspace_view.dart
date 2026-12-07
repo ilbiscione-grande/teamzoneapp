@@ -15,9 +15,11 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_question.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
@@ -248,6 +250,19 @@ class _Header extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
           const Spacer(),
+          // Step 4a: the half-time picture with the three messages.
+          IconButton(
+            key: const Key('live2-picture'),
+            tooltip: swedish ? 'Matchbild och budskap' : 'Match picture',
+            icon: const Icon(Icons.summarize_outlined),
+            onPressed: () => unawaited(
+              showMatchPicture(
+                context,
+                controller,
+                PictureScope.halfTime(match.period ?? 1),
+              ),
+            ),
+          ),
           Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 4),
           Text(text, style: theme.textTheme.bodySmall),

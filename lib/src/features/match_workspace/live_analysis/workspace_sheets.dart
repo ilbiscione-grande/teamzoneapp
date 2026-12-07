@@ -176,6 +176,28 @@ Future<void> showLiveOtherSheet(
                 key: Key('live2-other-area-${area.id}'),
                 title: SituationTag(content: controller.content, area: area.id),
                 children: [
+                  // Step 4a: the opponent changed here – ask its questions
+                  // again, without starting over.
+                  if (controller.canEdit &&
+                      controller.content.questions.any(
+                        (q) => q.area == area.id && answers.containsKey(q.id),
+                      ))
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: Key('live2-reopen-${area.id}'),
+                        icon: const Icon(Icons.restart_alt),
+                        label: Text(
+                          swedish
+                              ? 'De har ändrat sig här – fråga igen'
+                              : 'They changed here – ask again',
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          unawaited(controller.reopen(area));
+                        },
+                      ),
+                    ),
                   for (final question in controller.content.questions)
                     if (question.area == area.id)
                       ListTile(

@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e, 2a–2c och 3b–3c klara** (2026-12-06; 1c:s och 3b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e, 2a–2c, 3b–3c och 4a klara** (2026-12-07; 1c:s och 3b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -664,6 +664,39 @@ när ni säger till.
 - 4a. Halvtidsbild och efteranalys från nya poster (tre budskap,
   kronologi, slutföra utvärderingar efter match), återaktivera grenar i
   andra halvlek.
+
+  **Byggt (2026-12-07):**
+  - **Fråga igen** (återaktivera grenar): i Övrigt har varje område med
+    svar knappen "De har ändrat sig här – fråga igen". Områdets frågor
+    räknas då som obesvarade för motorn (`EngineState.reopened`), får
+    inget blockavdrag och motiveras "Fråga igen: de har ändrat sig här".
+    Ett nytt svar – även samma som förut – registreras som en ändring
+    med historik.
+  - **Halvtidsbild**: knapp i arbetsytans huvud öppnar bilden för
+    perioden: grundstruktur, beteenden per fas, hot och möjligheter
+    (Problem/Möjlighet), aktiva instruktioner, genomförda förändringar
+    med utvärdering och kvarstående frågetecken. Tre budskap – Förhindra
+    eller korrigera, Utnyttja, Behåll och förstärk – föreslås ur bilden
+    och lösningsförslagen, redigeras och sparas av den som får planera
+    matchen.
+  - **Efteranalys** (Match → Analys, alla byggen utom produktion): för
+    en match analyserad med nya arbetsytan visas "Slutför
+    utvärderingarna" (beslut på planen utan utvärdering, snabbknappar och
+    Fördjupad), matchbilden efter matchen med tre budskap, sparade
+    halvtidsbudskap, och hela matchen i ordning (svar, Problem/Möjlighet,
+    beslut, utvärderingar, fasta situationer, budskap) samt matchens
+    erfarenheter.
+  - Test: `live_analysis_after_match_test.dart` (6).
+
+  **Avvikelser:**
+  - "Fråga igen" sparas på enheten; ändringen syns för andra enheter
+    först när ett svar ges på nytt.
+  - Budskapen sparas som befintlig typ `summary` med nycklarna
+    `live2.halftime.p<n>` och `live2.after` – ingen migrering.
+  - En match analyserad med det gamla flödet (eller inte alls) behåller
+    den gamla efteranalysen orörd.
+  - Ingen PDF-export av den nya efteranalysen än.
+
 - 4b. Import/export av innehåll (validering i klient + RPC), Eksjö-profilen
   som lagpaket.
 - 4c. Simulerat matchtest i matchtempo (skärmtid mäts mot 75 s/25 min),
