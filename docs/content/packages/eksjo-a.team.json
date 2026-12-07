@@ -1,0 +1,199 @@
+{
+  "$schema": "../live-analysis-content.schema.json",
+  "schema_version": 1,
+  "package": {
+    "key": "eksjo.a",
+    "version": "1.0.0",
+    "scope": "team",
+    "title": {
+      "sv": "IF Eksjö Fotboll A – spelidé",
+      "en": "IF Eksjö Fotboll A – playing idea"
+    },
+    "description": {
+      "sv": "Lagets nivå ovanpå TeamZones innehåll: spelprinciperna och den vägledande principen från lagets analysprofil, och lagets eget kommando för kantpressen. Övriga kommandon (Sex hög, Sex låg, Driv, Locka, Bakom, Isolera, Vänd, Säkra) kopplas till lösningar när paketet har sådana.",
+      "en": "The team level on top of TeamZone content: its principles and its own command for the wide press."
+    },
+    "extends": [
+      "teamzone.example"
+    ]
+  },
+  "principles": [
+    {
+      "id": "eksjo.guiding",
+      "label": {
+        "sv": "Spela så långt framåt som möjligt, men kontrollerat.",
+        "en": "Play as far forward as possible, but controlled."
+      }
+    },
+    {
+      "id": "eksjo.tempo",
+      "label": {
+        "sv": "Kontrollera tempot.",
+        "en": "Control the tempo."
+      },
+      "area": "our_build_up"
+    },
+    {
+      "id": "eksjo.transitions",
+      "label": {
+        "sv": "Utnyttja omställningar.",
+        "en": "Exploit transitions."
+      },
+      "area": "on_win"
+    },
+    {
+      "id": "eksjo.defending",
+      "label": {
+        "sv": "Positivt försvarsspel.",
+        "en": "Positive defending."
+      },
+      "area": "defence"
+    }
+  ],
+  "responses": [
+    {
+      "id": "resp.lock_wide",
+      "version": 1,
+      "area": "build_up",
+      "priority": 70,
+      "name": {
+        "sv": "Aktivera ytterbacken i kantpress",
+        "en": "Activate the full-back in a wide press"
+      },
+      "command": {
+        "sv": "FÄLLA KANT",
+        "en": "TRAP WIDE"
+      },
+      "instruction": {
+        "sv": "Bollnära ytterback kliver vid rätt pressutlösare. Ytterforward begränsar tillbakaspel, närmaste CM stänger insidan och bortre ytterback flyttar in.",
+        "en": "Ball-side full-back steps up on the right trigger. Winger cuts the back pass, nearest CM closes inside and the far full-back tucks in."
+      },
+      "why": {
+        "sv": "De bygger upp via kanten och vår ytterback kan kliva.",
+        "en": "They build up via the flank and our full-back can step up."
+      },
+      "effect": {
+        "sv": "Bollvinster högt på kanten.",
+        "en": "Ball wins high on the flank."
+      },
+      "requires": [
+        {
+          "answer": {
+            "question": "q.bu.route",
+            "in": [
+              "wide"
+            ]
+          }
+        },
+        {
+          "answer": {
+            "question": "q.wide.our_fb",
+            "in": [
+              "yes",
+              "sometimes"
+            ]
+          }
+        }
+      ],
+      "situational_when": {
+        "any": [
+          {
+            "answer": {
+              "question": "q.wide.our_fb",
+              "in": [
+                "sometimes"
+              ]
+            }
+          },
+          {
+            "answer": {
+              "question": "q.wide.can_close",
+              "in": [
+                "partly"
+              ]
+            }
+          }
+        ]
+      },
+      "verify": [
+        {
+          "question": "q.wide.can_close",
+          "in": [
+            "yes",
+            "partly"
+          ],
+          "label": {
+            "sv": "Vi kan stänga tillbakaspel och insida",
+            "en": "We can close the back pass and inside"
+          }
+        }
+      ],
+      "prerequisites": [
+        {
+          "sv": "Bollpress",
+          "en": "Pressure on the ball"
+        },
+        {
+          "sv": "Central täckning",
+          "en": "Central cover"
+        },
+        {
+          "sv": "Säkrande försvarsorganisation",
+          "en": "Securing defensive organisation"
+        }
+      ],
+      "risks": [
+        {
+          "sv": "Ytan bakom vår bollnära ytterback kan exponeras.",
+          "en": "The space behind our ball-side full-back can be exposed."
+        }
+      ],
+      "abort": {
+        "sv": "De når ytan bakom vår ytterback.",
+        "en": "They reach the space behind our full-back."
+      },
+      "evaluate": [
+        {
+          "id": "more_wins",
+          "label": {
+            "sv": "Fler bollvinster",
+            "en": "More ball wins"
+          },
+          "sign": "positive"
+        },
+        {
+          "id": "forced_back",
+          "label": {
+            "sv": "De tvingades bakåt",
+            "en": "They were forced back"
+          },
+          "sign": "positive"
+        },
+        {
+          "id": "exposed_depth",
+          "label": {
+            "sv": "Vi exponerade djupled",
+            "en": "We exposed depth"
+          },
+          "sign": "negative"
+        },
+        {
+          "id": "no_change",
+          "label": {
+            "sv": "Ingen tydlig förändring",
+            "en": "No clear change"
+          },
+          "sign": "neutral"
+        }
+      ],
+      "factors": [
+        "route.wide",
+        "build_up.short"
+      ],
+      "training_needs": [
+        "press_triggers",
+        "rest_defence"
+      ]
+    }
+  ]
+}

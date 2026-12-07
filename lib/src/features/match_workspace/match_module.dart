@@ -50,6 +50,14 @@ abstract final class _MatchModule {
             selectedIcon: Icons.history_edu,
             builder: (_) => TacticalExperiencesView(teamId: team.teamId!),
           ),
+        // Step 4b: the packages the analysis runs on.
+        if (LiveAnalysis2.enabled)
+          _ModuleSection(
+            label: 'Analysinnehåll',
+            icon: Icons.library_books_outlined,
+            selectedIcon: Icons.library_books,
+            builder: (_) => ContentLibraryView(teamId: team.teamId!),
+          ),
       ],
     ),
   );

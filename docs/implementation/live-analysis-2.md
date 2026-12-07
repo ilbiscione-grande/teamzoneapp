@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e, 2a–2c, 3b–3c och 4a klara** (2026-12-07; 1c:s och 3b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e, 2a–2c, 3b–3c och 4a–4b klara** (2026-12-07; 1c:s, 3b:s och 4b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -699,6 +699,48 @@ när ni säger till.
 
 - 4b. Import/export av innehåll (validering i klient + RPC), Eksjö-profilen
   som lagpaket.
+
+  **Byggt (2026-12-07):**
+  - Migration `20270528090000_analysis_content_import.sql` (additiv):
+    `api.import_analysis_content` (lag: `match.plan`, klubb:
+    `club.admin`, global: TeamZones supportadmin),
+    `api.list_analysis_content`, `api.export_analysis_content` och
+    `api.retire_analysis_content`. En ny version gör den förra
+    "Tidigare" (retired) och ändrar den aldrig. Servern kontrollerar
+    storlek, schemaversion, paketets nyckel/version/nivå, okända delar,
+    unika id:n, regeltyper och att frågor och regler pekar på block,
+    områden och frågor som finns i paketet eller i nivåerna under.
+    Körd och loggad på test-DB.
+  - Lager (`content_merge.dart`): global ← klubb ← lag. En senare nivå
+    lägger till och ersätter med samma id (prioritet, egna ord, eget
+    kommando). Basen är TeamZones globala paket, annars exempelpaketet i
+    appen. En nivå som skulle göra innehållet ogiltigt hoppas över och
+    rapporteras, så en matchanalys stoppas aldrig av ett trasigt paket.
+  - Match → **Analysinnehåll** (alla byggen utom produktion): paketen per
+    nivå (Används/Tidigare), Importera paket (JSON-fil; kontrolleras i
+    appen mot nivåerna under innan något skickas, med antal frågor,
+    regler, lösningar och principer att bekräfta), Exportera (JSON) och
+    Sluta använda.
+  - Eksjö A:s lagpaket `docs/content/packages/eksjo-a.team.json`:
+    vägledande princip och de tre spelprinciperna, och lagets kommando
+    FÄLLA KANT på kantpressen (`resp.lock_wide`). Lagt på test-DB för
+    IF Eksjö Fotboll A. Principerna visas som "Vår spelidé" i halvtids-
+    och efterbilden.
+  - Test: `supabase/tests/analysis_content_import.local.mjs`,
+    `live_analysis_content_layers_test.dart` (11).
+
+  **Avvikelser:**
+  - Ingen "dölj": en nivå kan ersätta en fråga (t.ex. lägre prioritet)
+    men inte ta bort den, eftersom regler i andra nivåer kan peka på den.
+  - Servern kontrollerar referenser och form på toppnivå; den fullständiga
+    kontrollen (svar, villkor, gränser) gör appen på hela det lagrade
+    innehållet före import och varje gång innehållet läses.
+  - Eksjös övriga kommandon (Sex hög, Sex låg, Driv, Locka, Bakom,
+    Isolera, Vänd, Säkra) saknar lösningar i exempelpaketet och ligger
+    bara i paketbeskrivningen. FÄLLA KANT på `resp.lock_wide` är ett
+    antagande som laget kan ändra genom att importera en ny version.
+  - Webtools-import kommer inte nu; appens vy och RPC:erna räcker.
+  - Erfarenhetsvyn använder fortfarande appens exempelpaket för namn.
 - 4c. Simulerat matchtest i matchtempo (skärmtid mäts mot 75 s/25 min),
   behörighetstester, alla skärmstorlekar.
 - 4d. Avveckla gamla filer, gamla tabeller efter godkännande.

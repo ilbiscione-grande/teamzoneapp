@@ -100,6 +100,7 @@ import 'package:teamzone_app/src/features/match_workspace/reporting_queue.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_patterns.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_profile.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_response_bank.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_library_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experiences_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_view.dart';

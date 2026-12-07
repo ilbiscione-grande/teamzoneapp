@@ -3,9 +3,9 @@
 ///
 /// The match's active packages come from `api.get_analysis_content`; the
 /// last answer is kept on the device, so the workspace opens offline. With
-/// no package on the server, the bundled example package is used. Layering
-/// global ← club ← team (§7) comes with import in step 4b: until then the
-/// most specific valid package is used whole.
+/// no global package on the server, the bundled example package is the
+/// base; the club's and the team's packages are laid on it (§7, step 4b,
+/// `content_merge.dart`).
 library;
 
 import 'dart:convert';
@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_outbox.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_merge.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
 
@@ -92,12 +93,33 @@ Future<AnalysisContent> loadLiveAnalysisContent(
       AppErrors.caught('live_analysis_content.recall', error);
     }
   }
-  for (final row in (rows ?? const []).reversed) {
-    final content = row is Map ? _valid(row['content']) : null;
-    if (content != null) return content;
-  }
-  return loadBundledLiveAnalysisContent(bundle: bundle);
+  final layers = [
+    for (final row in rows ?? const [])
+      if (row is Map && row['content'] is Map)
+        (
+          scope: row['scope'],
+          json: Map<String, dynamic>.from(row['content'] as Map),
+        ),
+  ];
+  // The base: the server's global package, else the bundled one.
+  final globalIndex = layers.indexWhere(
+    (layer) =>
+        layer.scope == 'global' && validateContent(layer.json).content != null,
+  );
+  final base = globalIndex >= 0
+      ? layers[globalIndex].json
+      : await bundledContentJson(bundle: bundle);
+  return layerContent(base, [
+    for (final layer in layers)
+      if (layer.scope != 'global') layer.json,
+  ]).content;
 }
+
+/// The bundled package's JSON (the base when the server has no global
+/// package).
+Future<Map<String, dynamic>> bundledContentJson({AssetBundle? bundle}) async =>
+    jsonDecode(await (bundle ?? rootBundle).loadString(bundledContentAsset))
+        as Map<String, dynamic>;
 
 /// The package that comes with the app (names and labels where no match
 /// is at hand, e.g. the experience view).

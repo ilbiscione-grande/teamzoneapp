@@ -159,6 +159,11 @@ class _MatchPictureViewState extends State<MatchPictureView> {
               swedish ? 'Inget registrerat än.' : 'Nothing registered yet.',
             ),
           ),
+        // The team's own principles, from its package (step 4b).
+        section('principles', swedish ? 'Vår spelidé' : 'Our playing idea', [
+          for (final principle in content.principles)
+            principle.label.of(swedish: swedish),
+        ]),
         section('structure', swedish ? 'Grundstruktur' : 'Basic structure', [
           for (final a in picture.structure) answer(a),
         ]),
