@@ -15,6 +15,7 @@ import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_outbox.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
@@ -94,6 +95,9 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// The question on screen: it is not swapped while open (§6), only when
   /// answered, skipped, or the coach asks for something else.
   String? _shown;
+
+  /// Blocks where the coach asked for more than the package's share.
+  final _more = <String>{};
   EngineResult? _result;
   List<SolutionSuggestion>? _solutions;
 
@@ -167,7 +171,8 @@ class LiveWorkspaceController extends ChangeNotifier {
   Map<String, AnalysisItem> get answers => currentAnswerItems(analysis);
   List<AnalysisItem> get flags => openFlags(analysis);
 
-  /// The question to ask now, or null when the block has nothing left.
+  /// The question to ask now, or null when the block has nothing left –
+  /// or has had its share (see [shareTaken]).
   ContentQuestion? get current {
     final shown = _shown == null ? null : content.question(_shown!);
     if (shown != null &&
@@ -176,10 +181,55 @@ class LiveWorkspaceController extends ChangeNotifier {
         !_skipped.contains(shown.id)) {
       return shown;
     }
-    final next = result.next?.question;
+    final next = shareTaken
+        ? result.suggestions.where(_calledFor).firstOrNull?.question
+        : result.next?.question;
     _shown = next?.id;
     return next;
   }
+
+  /// How many questions the block has put forward: answers given in its
+  /// minutes (or to its questions, with no clock) and questions skipped.
+  int _putForward(String block) {
+    String? blockOf(AnalysisItem item) {
+      final seconds = item.elapsedSeconds;
+      if (seconds != null) return blockAt(content, seconds ~/ 60)?.id;
+      return content.question(item.definitionKey ?? '')?.block;
+    }
+
+    return answers.values.where((item) => blockOf(item) == block).length +
+        _skipped.where((id) => content.question(id)?.block == block).length;
+  }
+
+  /// The block has had the package's share of questions
+  /// (`suggestions_per_block`, §12: the lever on screen time). Then only
+  /// what the coach called for comes forward by itself – questions brought
+  /// by a Problem or Möjlighet, and questions asked again – until
+  /// [askMore].
+  bool get shareTaken {
+    final id = block;
+    final share = content.suggestionsPerBlock[id];
+    return id != null &&
+        share != null &&
+        !_more.contains(id) &&
+        _putForward(id) >= share;
+  }
+
+  /// More questions in the block than its share.
+  void askMore() {
+    final id = block;
+    if (id == null) return;
+    _more.add(id);
+    _shown = null;
+    _changed();
+  }
+
+  bool _calledFor(QuestionSuggestion suggestion) =>
+      reopenedQuestions.contains(suggestion.question.id) ||
+      suggestion.rules.any((id) {
+        final rule = content.rules.where((rule) => rule.id == id).firstOrNull;
+        return rule != null && _mentionsFlag(rule.when);
+      });
 
   /// What comes after [current], for a glance ahead.
   List<QuestionSuggestion> upcoming([int count = 3]) {
@@ -411,3 +461,11 @@ class LiveWorkspaceController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+bool _mentionsFlag(Condition condition) => switch (condition) {
+  FlagCondition() => true,
+  AllCondition(:final items) ||
+  AnyCondition(:final items) => items.any(_mentionsFlag),
+  NotCondition() => false,
+  _ => false,
+};

@@ -1,6 +1,6 @@
 # Live Analysis 2.0 – förändringsplan
 
-Status: **plan godkänd, steg 1a–1e, 2a–2c, 3b–3c och 4a–4b klara** (2026-12-07; 1c:s, 3b:s och 4b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
+Status: **plan godkänd, steg 1a–1e, 2a–2c, 3b–3c och 4a–4c klara** (2026-12-07; 1c:s, 3b:s och 4b:s migrationer bara på test-DB; ny Analys i alla byggen utom produktion). Underlag: kravspecifikationen
 "TeamZone – Live Analysis 2.0" (nedan *specen*, avsnittsnummer §). Den
 ersätter arbetsflöde, UI och analysmetodik i `live-analysis.md`; krav på
 integration, säkerhet, behörigheter och infrastruktur därifrån gäller
@@ -743,6 +743,51 @@ när ni säger till.
   - Erfarenhetsvyn använder fortfarande appens exempelpaket för namn.
 - 4c. Simulerat matchtest i matchtempo (skärmtid mäts mot 75 s/25 min),
   behörighetstester, alla skärmstorlekar.
+
+  **Byggt (2026-12-07):**
+  - `test/live_analysis_match_sim_test.dart`: en första halvlek i
+    matchtempo. Matchklockan går minut för minut till 25'; tränaren
+    tittar en gång per minut och svarar på högst två frågor, markerar ett
+    Problem (10'), en fast situation (14'), väljer STÄNG INSIDAN när den
+    kommer, tar den till aktiv och utvärderar den. Varje beröring (tryck,
+    eller scroll för att nå en knapp) räknas som 2 s inklusive läsning.
+  - **Mätning, före ändringarna:** 80 s (telefon) och 110 s
+    (surfplatta) – över budget, eftersom motorn alltid fyller på med nästa
+    fråga. **Efter:** liten telefon 360×640 64 s, telefon 390×844 62 s,
+    liggande telefon 844×390 68 s, surfplatta 1024×768 62 s – alla inom
+    75 s, med 14 besvarade frågor och hela beslutskedjan.
+  - **Blockets andel** (beslut): `suggestions_per_block` gäller nu också
+    hur många frågor blocket lägger fram totalt (besvarade under blockets
+    minuter + hoppade). Sedan vilar arbetsytan ("Det räcker för det här
+    blocket. Titta på matchen.") med **Fler frågor** ett tryck bort; frågor
+    som tränaren själv kallat fram (regler på Problem/Möjlighet) och
+    frågor som ställs igen kommer ändå. Nästa block har en egen andel.
+    Därmed är paketets antal frågor den spak på skärmtiden som §12
+    förutsätter.
+  - Lösningsarket: Välj / Anpassa / Spara ligger direkt under
+    instruktionen och Varför, före effekt, förutsättningar, erfarenhet och
+    risker (förut längst ned: en scroll i matchtempo).
+  - Kort skärm (höjd < 700, liten eller liggande telefon): långa svar två
+    i bredd och frågan i mindre rubrik, så svaren syns utan scroll.
+    Rubrikraden (ställning · minut · halvlek) kortas med … i stället för
+    att flöda över på smala telefoner.
+  - `test/live_analysis_roles_sizes_test.dart`: läsare / analytiker /
+    planerare i arbetsytan (svar, Problem, Möjlighet, fast situation, egen
+    instruktion), lösningsarket (Välj/Anpassa bara planerare, Spara även
+    analytiker), aktiv instruktion (utvärdera: analytiker och planerare;
+    justera/avsluta: planerare), halvtidsbilden (budskapen sparas bara av
+    planerare) och efteranalysen. Alla vyer och ark i sex storlekar
+    (320×568 till 1600×1000) utan överflöde.
+  - Serverns behörigheter är redan testade per steg
+    (`live_analysis_2`, `tactical_experiences`,
+    `analysis_content_import`, `match_live_analysis`); alla körda igen.
+
+  **Avvikelser:**
+  - Skärmtiden är en modell (2 s per beröring), inte en tidtagning med
+    människa. Den manuella 25-minuterstesten med två enheter (§13) står
+    kvar och görs på telefonen.
+  - Liggande telefon: Klar på en flervalsfråga och Välj på en liten
+    telefon kan kräva en scroll (räknat i mätningen).
 - 4d. Avveckla gamla filer, gamla tabeller efter godkännande.
 
 ## 12. Risker och begränsningar

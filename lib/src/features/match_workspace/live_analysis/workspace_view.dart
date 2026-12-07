@@ -239,17 +239,23 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         children: [
-          Text(
-            [
-              '${match.us}–${match.them}',
-              if (match.minute != null) "${match.minute! + 1}'",
-              if (match.period != null)
-                swedish ? '${match.period}:a halvlek' : 'Half ${match.period}',
-            ].join(' · '),
-            key: const Key('live2-header'),
-            style: theme.textTheme.titleMedium,
+          // Narrow phones: the score and minute shrink, never overflow.
+          Expanded(
+            child: Text(
+              [
+                '${match.us}–${match.them}',
+                if (match.minute != null) "${match.minute! + 1}'",
+                if (match.period != null)
+                  swedish
+                      ? '${match.period}:a halvlek'
+                      : 'Half ${match.period}',
+              ].join(' · '),
+              key: const Key('live2-header'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
+            ),
           ),
-          const Spacer(),
           // Step 4a: the half-time picture with the three messages.
           IconButton(
             key: const Key('live2-picture'),
@@ -325,6 +331,29 @@ class _QuestionPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final swedish = AppStrings.of(context).isSwedish;
     final question = controller.current;
+    if (question == null && controller.shareTaken) {
+      // The block's share is asked (step 4c): rest, more is one tap away.
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        child: Column(
+          key: const Key('live2-share-taken'),
+          children: [
+            Text(
+              swedish
+                  ? 'Det räcker för det här blocket. Titta på matchen.'
+                  : 'That is enough for this block. Watch the match.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('live2-more'),
+              onPressed: controller.askMore,
+              child: Text(swedish ? 'Fler frågor' : 'More questions'),
+            ),
+          ],
+        ),
+      );
+    }
     if (question == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32),

@@ -108,6 +108,10 @@ class _LiveQuestionCardState extends State<LiveQuestionCard> {
     final grid =
         main.length > 4 &&
         main.every((answer) => answer.label.of(swedish: swedish).length <= 12);
+    // A short screen (small phone, phone on its side; step 4c): long
+    // answers two abreast, so they are in view without a scroll.
+    final compact = MediaQuery.sizeOf(context).height < 700;
+    final pairs = !grid && compact && main.length > 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -119,9 +123,11 @@ class _LiveQuestionCardState extends State<LiveQuestionCard> {
         Text(
           _question.label.of(swedish: swedish),
           key: const Key('live2-question'),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          style:
+              (compact
+                      ? theme.textTheme.titleLarge
+                      : theme.textTheme.headlineSmall)
+                  ?.copyWith(fontWeight: FontWeight.w700),
         ),
         if (why.isNotEmpty)
           Padding(
@@ -135,7 +141,7 @@ class _LiveQuestionCardState extends State<LiveQuestionCard> {
               ),
             ),
           ),
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 8 : 16),
         if (grid)
           GridView.count(
             crossAxisCount: 3,
@@ -146,6 +152,25 @@ class _LiveQuestionCardState extends State<LiveQuestionCard> {
             childAspectRatio: 2,
             children: [for (final answer in main) button(answer, 52)],
           )
+        else if (pairs)
+          for (var i = 0; i < main.length; i += 2)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: button(main[i], 52)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: i + 1 < main.length
+                          ? button(main[i + 1], 52)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            )
         else
           for (final answer in main)
             Padding(

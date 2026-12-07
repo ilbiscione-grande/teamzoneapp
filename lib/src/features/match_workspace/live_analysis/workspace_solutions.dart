@@ -208,6 +208,12 @@ Future<void> showLiveSolutionSheet(
           Text(text(response.instruction), style: theme.textTheme.bodyLarge),
           if (response.why != null)
             section(swedish ? 'Varför' : 'Why', [Text(text(response.why!))]),
+          // In match tempo the choice comes before the reading (step 4c).
+          SolutionActions(
+            controller: controller,
+            solution: solution,
+            sheetContext: sheetContext,
+          ),
           if (response.effect != null)
             section(swedish ? 'Förväntad effekt' : 'Expected effect', [
               Text(text(response.effect!)),
@@ -254,11 +260,6 @@ Future<void> showLiveSolutionSheet(
             section(swedish ? 'Avbryt om' : 'Stop if', [
               Text(text(response.abort!)),
             ]),
-          SolutionActions(
-            controller: controller,
-            solution: solution,
-            sheetContext: sheetContext,
-          ),
         ],
       ),
     );
