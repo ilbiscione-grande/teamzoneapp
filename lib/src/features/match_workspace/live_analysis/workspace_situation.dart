@@ -78,13 +78,58 @@ class SituationTag extends StatelessWidget {
       if (look != null) look.label.of(swedish: swedish).toUpperCase(),
       if (look == null || shared) areaName,
     ].join(' · ');
+    return _Badge(
+      key: Key('live2-situation-$area'),
+      icon: look?.icon,
+      color: color,
+      text: text,
+      compact: compact,
+    );
+  }
+}
+
+/// A phase of play on its own (`their_ball`, …): the heading the
+/// solutions are grouped under (2026-12-07, the user's wish).
+class SituationHeading extends StatelessWidget {
+  const SituationHeading({super.key, required this.situation});
+  final String situation;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = _looks[situation];
+    final swedish = AppStrings.of(context).isSwedish;
+    return _Badge(
+      icon: look?.icon,
+      color: look?.color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+      text: situationLabel(situation).of(swedish: swedish).toUpperCase(),
+      compact: false,
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+    required this.compact,
+  });
+
+  final IconData? icon;
+  final Color color;
+  final String text;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final style =
         (compact ? theme.textTheme.labelSmall : theme.textTheme.labelLarge)
             ?.copyWith(color: color, fontWeight: FontWeight.w700);
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        key: Key('live2-situation-$area'),
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 6 : 10,
           vertical: compact ? 2 : 5,
@@ -96,8 +141,8 @@ class SituationTag extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (look != null) ...[
-              Icon(look.icon, size: compact ? 14 : 18, color: color),
+            if (icon != null) ...[
+              Icon(icon, size: compact ? 14 : 18, color: color),
               SizedBox(width: compact ? 4 : 6),
             ],
             Flexible(

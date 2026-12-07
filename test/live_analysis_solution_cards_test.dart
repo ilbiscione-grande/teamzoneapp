@@ -169,6 +169,93 @@ void main() {
     expect(HSLColor.fromColor(border()).hue, closeTo(120, 1));
   });
 
+  testWidgets('each solution stands under its phase of play', (tester) async {
+    final server = FakeAnalysisServer();
+    given(server, 'q.build_up.type', ['short']);
+    given(server, 'q.on_loss.type', ['counter_press']);
+    await open(tester, server);
+    final theirBall = find.byKey(const Key('live2-solutions-their_ball'));
+    final theyLose = find.byKey(const Key('live2-solutions-they_lose'));
+    final close = find.byKey(const Key('live2-solution-resp.close_inside'));
+    final past = find.byKey(
+      const Key('live2-solution-resp.play_past_counter_press'),
+    );
+    expect(theirBall, findsOneWidget);
+    expect(theyLose, findsOneWidget);
+    expect(
+      find.descendant(of: theirBall, matching: find.text('DE HAR BOLLEN')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: theyLose, matching: find.text('DE TAPPAR BOLLEN')),
+      findsOneWidget,
+    );
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    // FÖRBI (50 %) first, under De tappar bollen; then De har bollen.
+    expect(top(theyLose), lessThan(top(past)));
+    expect(top(past), lessThan(top(theirBall)));
+    expect(top(theirBall), lessThan(top(close)));
+  });
+
+  testWidgets('the sheet shows the answers given, and changes them', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    given(server, 'q.build_up.type', ['short']);
+    await open(tester, server);
+    await tap(
+      tester,
+      find.byKey(const Key('live2-solution-resp.close_inside')),
+    );
+    final sheet = find.byKey(const Key('live2-solution-sheet'));
+    await tester.drag(sheet, const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    final given_ = find.byKey(const Key('live2-check-answer-q.build_up.type'));
+    final route = find.byKey(const Key('live2-check-answer-q.bu.route'));
+    expect(
+      tester.widget<Text>(given_).data,
+      allOf(startsWith('Ditt svar: '), isNot(contains('Passar'))),
+    );
+    expect(
+      tester.widget<Text>(route).data,
+      allOf(startsWith('Inte besvarad än'), contains('Passar: ')),
+    );
+    String standing() => tester
+        .widget<Text>(find.byKey(const Key('live2-solution-standing')))
+        .data!;
+    expect(standing(), contains('33 %'));
+
+    // Answered in the sheet: it stays open and follows.
+    await tap(tester, find.byKey(const Key('live2-check-q.bu.route')));
+    final card = find.byKey(const Key('live2-check-card-q.bu.route'));
+    expect(card, findsOneWidget);
+    await tap(
+      tester,
+      find.descendant(
+        of: card,
+        matching: find.byKey(const Key('live2-answer-wide')),
+      ),
+    );
+    expect(sheet, findsOneWidget);
+    expect(card, findsNothing);
+    expect(tester.widget<Text>(route).data, startsWith('Ditt svar: '));
+    // Up at the top of the sheet: the new percentage.
+    await tester.drag(sheet, const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(standing(), contains('67 %'));
+    await tester.drag(sheet, const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    // Changed again: the answer before is marked.
+    await tap(tester, find.byKey(const Key('live2-check-q.bu.route')));
+    final wide = find.descendant(
+      of: card,
+      matching: find.byKey(const Key('live2-answer-wide')),
+    );
+    expect(tester.widget(wide), isA<FilledButton>());
+  });
+
   test('the tone runs from red at the threshold to green at 100 %', () {
     double hue(int percent) => HSLColor.fromColor(matchColor(percent, 30)).hue;
     expect(hue(30), 0);

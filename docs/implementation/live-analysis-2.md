@@ -806,6 +806,19 @@ när ni säger till.
   - Ett krav som besvarats annorlunda, eller `blocks` som gäller: visas
     inte (svaret säger att lösningen inte passar).
   - Förstahand i halvtidsbilden gäller fortfarande bara 100 %.
+
+  **Ändring efter test (2026-12-07, beslut av användaren): rubriker och
+  svar i arket.**
+  - Lösningskorten står under spelfasen de gäller (områdets `situation`):
+    t.ex. FÄLLA/STÄNG INSIDAN under "De har bollen", FÖRBI under "De
+    tappar bollen". Fasen med bäst träff kommer först; inom fasen bäst
+    träffprocent först.
+  - Arket visar "Bygger på – tryck för att ändra": varje fråga med svaret
+    som redan getts ("Ditt svar: …", annars "Inte besvarad än") och, när
+    det inte stämmer, vad lösningen söker ("Passar: …"). Ett tryck öppnar
+    svarsknapparna direkt i arket med nuvarande svar markerat; arket
+    stannar öppet och procent/status följer med. Faller lösningen under
+    tröskeln står "Passar inte svaren längre".
 - 4d. Avveckla gamla filer, gamla tabeller efter godkännande.
 
 ## 12. Risker och begränsningar

@@ -62,10 +62,18 @@ enum CheckState { holds, partly, unknown, fails }
 
 /// One thing the solution needs, and where it stands.
 class SolutionCheck {
-  const SolutionCheck(this.question, this.label, this.state);
+  const SolutionCheck(
+    this.question,
+    this.label,
+    this.state, {
+    this.wanted = const {},
+  });
   final String question;
   final ContentLabel label;
   final CheckState state;
+
+  /// The answers the solution looks for.
+  final Set<String> wanted;
 }
 
 class SolutionSuggestion {
@@ -121,6 +129,7 @@ List<SolutionSuggestion> suggestSolutions(
               content.question(verify.question)?.label ??
               ContentLabel(verify.question, verify.question),
           _check(verify, content, state),
+          wanted: verify.answers,
         ),
     ];
     final weight = required.length * 2 + verifyChecks.length;
@@ -152,6 +161,7 @@ List<SolutionSuggestion> suggestSolutions(
             content.question(leaf.question)?.label ??
                 ContentLabel(leaf.question, leaf.question),
             _leafState(leaf, content, state),
+            wanted: leaf.answers,
           ),
       for (final check in verifyChecks)
         if (seen.add(check.question)) check,

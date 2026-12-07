@@ -2,6 +2,8 @@
 /// at most three short cards – the command, how sure, why in one line – and
 /// a sheet with the rest. What is still to check is a tap away from its
 /// question. Choosing, adapting and saving one (step 2b) is at its foot.
+/// The cards stand under the phase of play they are for – De har bollen,
+/// De tappar bollen … – the phase with the best match first (2026-12-07).
 library;
 
 import 'dart:async';
@@ -13,7 +15,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_experience.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_solution_checks.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
 const _standingText = {
@@ -67,21 +69,47 @@ class LiveSolutions extends StatelessWidget {
         ),
       );
     }
+    // By phase of play, in the order of their best card.
+    final groups = <String, List<SolutionSuggestion>>{};
+    for (final solution in solutions) {
+      final area = solution.response.area;
+      final situation =
+          controller.content.areas
+              .where((item) => item.id == area)
+              .firstOrNull
+              ?.situation ??
+          area;
+      groups.putIfAbsent(situation, () => []).add(solution);
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
         key: const Key('live2-solutions'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            swedish ? 'Lösningar' : 'Solutions',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          for (final group in groups.entries) ...[
+            // "Lösningar" beside the first phase: one line less to scroll.
+            Padding(
+              key: Key('live2-solutions-${group.key}'),
+              padding: const EdgeInsets.only(top: 2, bottom: 6),
+              child: Row(
+                children: [
+                  if (group.key == groups.keys.first) ...[
+                    Text(
+                      swedish ? 'Lösningar' : 'Solutions',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(child: SituationHeading(situation: group.key)),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          for (final solution in solutions)
-            _SolutionCard(controller: controller, solution: solution),
+            for (final solution in group.value)
+              _SolutionCard(controller: controller, solution: solution),
+          ],
         ],
       ),
     );
@@ -189,8 +217,9 @@ class _Percent extends StatelessWidget {
   );
 }
 
-/// The whole solution: what to do, why, what it needs (✓ ? ✗), risks and
-/// when to stop.
+/// The whole solution: what to do, why, what it needs (✓ ? ✗) with the
+/// answers given, risks and when to stop. It follows the answers: a
+/// change made in it shows at once.
 Future<void> showLiveSolutionSheet(
   BuildContext context,
   LiveWorkspaceController controller,
@@ -200,122 +229,122 @@ Future<void> showLiveSolutionSheet(
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  builder: (sheetContext) {
-    final theme = Theme.of(sheetContext);
-    final swedish = AppStrings.of(sheetContext).isSwedish;
-    final response = solution.response;
-    String text(ContentLabel label) => label.of(swedish: swedish);
-    Widget section(String title, List<Widget> children) => Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+  builder: (sheetContext) => ListenableBuilder(
+    listenable: controller,
+    builder: (_, _) => _sheet(sheetContext, controller, solution),
+  ),
+);
+
+Widget _sheet(
+  BuildContext sheetContext,
+  LiveWorkspaceController controller,
+  SolutionSuggestion opened,
+) {
+  final theme = Theme.of(sheetContext);
+  final swedish = AppStrings.of(sheetContext).isSwedish;
+  final response = opened.response;
+  final now = controller.solutions
+      .where((item) => item.response.id == response.id)
+      .firstOrNull;
+  final solution = now ?? opened;
+  String text(ContentLabel label) => label.of(swedish: swedish);
+  Widget section(String title, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(top: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        ...children,
+      ],
+    ),
+  );
+  Widget bullet(ContentLabel label) => Padding(
+    padding: const EdgeInsets.only(bottom: 2),
+    child: Text('• ${text(label)}'),
+  );
+  return DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.8,
+    maxChildSize: 0.95,
+    builder: (_, scroll) => ListView(
+      key: const Key('live2-solution-sheet'),
+      controller: scroll,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      children: [
+        SituationTag(content: controller.content, area: response.area),
+        const SizedBox(height: 8),
+        Text(
+          text(response.command),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text(
+          now == null
+              ? (swedish
+                    ? '${text(response.name)} · Passar inte svaren längre'
+                    : '${text(response.name)} · No longer fits the answers')
+              : '${text(response.name)} · ${solution.percent} % · '
+                    '${text(_standingText[solution.standing]!)}',
+          key: const Key('live2-solution-standing'),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: matchColor(
+              solution.percent,
+              controller.content.solutionThreshold,
             ),
           ),
-          const SizedBox(height: 4),
-          ...children,
-        ],
-      ),
-    );
-    Widget bullet(ContentLabel label) => Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Text('• ${text(label)}'),
-    );
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.8,
-      maxChildSize: 0.95,
-      builder: (_, scroll) => ListView(
-        key: const Key('live2-solution-sheet'),
-        controller: scroll,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          SituationTag(content: controller.content, area: response.area),
-          const SizedBox(height: 8),
-          Text(
-            text(response.command),
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          Text(
-            '${text(response.name)} · ${solution.percent} % · '
-            '${text(_standingText[solution.standing]!)}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: matchColor(
-                solution.percent,
-                controller.content.solutionThreshold,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(text(response.instruction), style: theme.textTheme.bodyLarge),
-          if (response.why != null)
-            section(swedish ? 'Varför' : 'Why', [Text(text(response.why!))]),
-          // In match tempo the choice comes before the reading (step 4c).
-          SolutionActions(
-            controller: controller,
-            solution: solution,
-            sheetContext: sheetContext,
-          ),
-          if (response.effect != null)
-            section(swedish ? 'Förväntad effekt' : 'Expected effect', [
-              Text(text(response.effect!)),
-            ]),
-          if (solution.checks.isNotEmpty)
-            section(
-              swedish
-                  ? 'Bygger på – tryck för att svara'
-                  : 'Built on – tap to answer',
-              [
-                for (final check in solution.checks)
-                  ListTile(
-                    key: Key('live2-check-${check.question}'),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(switch (check.state) {
-                      CheckState.holds => Icons.check_circle_outline,
-                      CheckState.partly => Icons.adjust,
-                      CheckState.unknown => Icons.help_outline,
-                      CheckState.fails => Icons.cancel_outlined,
-                    }),
-                    title: Text(text(check.label)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      final question = controller.content.question(
-                        check.question,
-                      );
-                      if (question == null) return;
-                      Navigator.of(sheetContext).pop();
-                      unawaited(
-                        showLiveQuestionSheet(context, controller, question),
-                      );
-                    },
-                  ),
-                for (final prerequisite in response.prerequisites)
-                  bullet(prerequisite),
-              ],
-            )
-          else if (response.prerequisites.isNotEmpty)
-            section(swedish ? 'Förutsättningar' : 'Conditions', [
+        ),
+        const SizedBox(height: 12),
+        Text(text(response.instruction), style: theme.textTheme.bodyLarge),
+        if (response.why != null)
+          section(swedish ? 'Varför' : 'Why', [Text(text(response.why!))]),
+        // In match tempo the choice comes before the reading (step 4c).
+        SolutionActions(
+          controller: controller,
+          solution: solution,
+          sheetContext: sheetContext,
+        ),
+        if (response.effect != null)
+          section(swedish ? 'Förväntad effekt' : 'Expected effect', [
+            Text(text(response.effect!)),
+          ]),
+        if (solution.checks.isNotEmpty)
+          section(
+            swedish
+                ? 'Bygger på – tryck för att ändra'
+                : 'Built on – tap to change',
+            [
+              for (final check in solution.checks)
+                SolutionCheckRow(
+                  key: ValueKey(check.question),
+                  controller: controller,
+                  check: check,
+                ),
               for (final prerequisite in response.prerequisites)
                 bullet(prerequisite),
-            ]),
-          ExperienceSection(summary: controller.summaries[response.id]),
-          if (response.risks.isNotEmpty)
-            section(swedish ? 'Risker' : 'Risks', [
-              for (final risk in response.risks) bullet(risk),
-            ]),
-          if (response.abort != null)
-            section(swedish ? 'Avbryt om' : 'Stop if', [
-              Text(text(response.abort!)),
-            ]),
-        ],
-      ),
-    );
-  },
-);
+            ],
+          )
+        else if (response.prerequisites.isNotEmpty)
+          section(swedish ? 'Förutsättningar' : 'Conditions', [
+            for (final prerequisite in response.prerequisites)
+              bullet(prerequisite),
+          ]),
+        ExperienceSection(summary: controller.summaries[response.id]),
+        if (response.risks.isNotEmpty)
+          section(swedish ? 'Risker' : 'Risks', [
+            for (final risk in response.risks) bullet(risk),
+          ]),
+        if (response.abort != null)
+          section(swedish ? 'Avbryt om' : 'Stop if', [
+            Text(text(response.abort!)),
+          ]),
+      ],
+    ),
+  );
+}
