@@ -10,6 +10,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_outbox.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_view.dart';
 
 import 'match_live_analysis_sync_test.dart' show FakeAnalysisServer;
@@ -117,11 +118,62 @@ void main() {
     // The rest is in the sheet; the open check leads to its question.
     await tap(tester, trap);
     expect(find.byKey(const Key('live2-solution-sheet')), findsOneWidget);
+    // The sheet up to its full height: the list of what it builds on.
+    await tester.drag(
+      find.byKey(const Key('live2-solution-sheet')),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
     await tap(tester, find.byKey(const Key('live2-check-q.wide.cm_sensitive')));
     await tap(tester, find.byKey(const Key('live2-answer-yes')).last);
     expect(
       find.descendant(of: trap, matching: find.textContaining('Förstahand')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a partial match shows early, red; the full one green', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    given(server, 'q.build_up.type', ['short']);
+    await open(tester, server);
+    final close = find.byKey(const Key('live2-solution-resp.close_inside'));
+    expect(close, findsOneWidget);
+    expect(
+      find.descendant(of: close, matching: find.text('33')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: close,
+        matching: find.textContaining('Delvis inprickad'),
+      ),
+      findsOneWidget,
+    );
+    Color border() =>
+        ((tester.widget<Card>(close).shape! as RoundedRectangleBorder).side)
+            .color;
+    final early = HSLColor.fromColor(border());
+    expect(early.hue, lessThan(20));
+
+    // Two more answers: all of it, green.
+    given(server, 'q.bu.route', ['wide']);
+    given(server, 'q.wide.path', ['inside']);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, server);
+    expect(
+      find.descendant(of: close, matching: find.text('100')),
+      findsOneWidget,
+    );
+    expect(HSLColor.fromColor(border()).hue, closeTo(120, 1));
+  });
+
+  test('the tone runs from red at the threshold to green at 100 %', () {
+    double hue(int percent) => HSLColor.fromColor(matchColor(percent, 30)).hue;
+    expect(hue(30), 0);
+    expect(hue(65), closeTo(60, 1));
+    expect(hue(100), 120);
+    expect(hue(10), 0);
   });
 }

@@ -362,7 +362,12 @@ class _Checker {
     final map = object(
       value,
       'settings',
-      allowed: const {'suggestions_per_block', 'focus_areas', 'max_solutions'},
+      allowed: const {
+        'suggestions_per_block',
+        'focus_areas',
+        'max_solutions',
+        'solution_threshold',
+      },
     );
     if (map == null) return;
     final perBlock = map['suggestions_per_block'];
@@ -379,6 +384,12 @@ class _Checker {
     }
     integer(map['focus_areas'], 'settings.focus_areas', min: 1, max: 6);
     integer(map['max_solutions'], 'settings.max_solutions', min: 1, max: 5);
+    integer(
+      map['solution_threshold'],
+      'settings.solution_threshold',
+      min: 1,
+      max: 100,
+    );
   }
 
   void block(Object? value, String path) {

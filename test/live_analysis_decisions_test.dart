@@ -90,7 +90,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  /// Opens a solution's sheet and taps [button] at its foot.
+  /// Opens a solution's sheet and taps [button] in it.
   Future<void> inSheet(
     WidgetTester tester,
     String response,
@@ -108,11 +108,8 @@ void main() {
           )
           .first,
     );
-    // Up to its full height and the end of the list: the foot in view.
-    await tester.drag(
-      find.byKey(const Key('live2-solution-sheet')),
-      const Offset(0, -600),
-    );
+    // The buttons sit under the instruction (step 4c): bring them in view.
+    await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();

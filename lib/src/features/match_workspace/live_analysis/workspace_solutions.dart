@@ -23,14 +23,16 @@ const _standingText = {
     'Situationsberoende',
     'Situational',
   ),
+  SolutionStanding.partial: ContentLabel('Delvis inprickad', 'Partly matched'),
 };
 
-Color _standingColor(SolutionStanding standing, ColorScheme scheme) =>
-    switch (standing) {
-      SolutionStanding.firstChoice => const Color(0xFF2E7D32),
-      SolutionStanding.toCheck => const Color(0xFFE65100),
-      SolutionStanding.situational => scheme.onSurfaceVariant,
-    };
+/// Red at the package's threshold, green at 100 % (the user's wish,
+/// 2026-12-07): the hue runs from 0° to 120°.
+Color matchColor(int percent, int threshold) {
+  final span = (100 - threshold).clamp(1, 100);
+  final t = ((percent - threshold) / span).clamp(0.0, 1.0);
+  return HSLColor.fromAHSL(1, 120 * t, 0.7, 0.38).toColor();
+}
 
 /// The cards, or nothing while no solution fits.
 class LiveSolutions extends StatelessWidget {
@@ -96,14 +98,21 @@ class _SolutionCard extends StatelessWidget {
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
     final response = solution.response;
-    final color = _standingColor(solution.standing, theme.colorScheme);
+    final color = matchColor(
+      solution.percent,
+      controller.content.solutionThreshold,
+    );
     return Card(
       key: Key('live2-solution-${response.id}'),
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
+      color: Color.alphaBlend(
+        color.withValues(alpha: 0.08),
+        theme.colorScheme.surfaceContainerLow,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: color.withValues(alpha: 0.5)),
+        side: BorderSide(color: color, width: 2),
       ),
       child: InkWell(
         onTap: () =>
@@ -136,6 +145,7 @@ class _SolutionCard extends StatelessWidget {
                   ],
                 ),
               ),
+              _Percent(percent: solution.percent, color: color),
               const Icon(Icons.chevron_right),
             ],
           ),
@@ -143,6 +153,40 @@ class _SolutionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How much of the solution the answers hit, in its colour.
+class _Percent extends StatelessWidget {
+  const _Percent({required this.percent, required this.color});
+  final int percent;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 8),
+    child: SizedBox.square(
+      dimension: 44,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CircularProgressIndicator(
+            value: percent / 100,
+            strokeWidth: 4,
+            color: color,
+            backgroundColor: color.withValues(alpha: 0.15),
+          ),
+          Text(
+            '$percent',
+            key: const Key('live2-solution-percent'),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The whole solution: what to do, why, what it needs (✓ ? ✗), risks and
@@ -199,9 +243,13 @@ Future<void> showLiveSolutionSheet(
             ),
           ),
           Text(
-            '${text(response.name)} · ${text(_standingText[solution.standing]!)}',
+            '${text(response.name)} · ${solution.percent} % · '
+            '${text(_standingText[solution.standing]!)}',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: _standingColor(solution.standing, theme.colorScheme),
+              color: matchColor(
+                solution.percent,
+                controller.content.solutionThreshold,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -219,33 +267,39 @@ Future<void> showLiveSolutionSheet(
               Text(text(response.effect!)),
             ]),
           if (solution.checks.isNotEmpty)
-            section(swedish ? 'Förutsättningar' : 'Conditions', [
-              for (final check in solution.checks)
-                ListTile(
-                  key: Key('live2-check-${check.question}'),
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(switch (check.state) {
-                    CheckState.holds => Icons.check_circle_outline,
-                    CheckState.unknown => Icons.help_outline,
-                    CheckState.fails => Icons.cancel_outlined,
-                  }),
-                  title: Text(text(check.label)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    final question = controller.content.question(
-                      check.question,
-                    );
-                    if (question == null) return;
-                    Navigator.of(sheetContext).pop();
-                    unawaited(
-                      showLiveQuestionSheet(context, controller, question),
-                    );
-                  },
-                ),
-              for (final prerequisite in response.prerequisites)
-                bullet(prerequisite),
-            ])
+            section(
+              swedish
+                  ? 'Bygger på – tryck för att svara'
+                  : 'Built on – tap to answer',
+              [
+                for (final check in solution.checks)
+                  ListTile(
+                    key: Key('live2-check-${check.question}'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(switch (check.state) {
+                      CheckState.holds => Icons.check_circle_outline,
+                      CheckState.partly => Icons.adjust,
+                      CheckState.unknown => Icons.help_outline,
+                      CheckState.fails => Icons.cancel_outlined,
+                    }),
+                    title: Text(text(check.label)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      final question = controller.content.question(
+                        check.question,
+                      );
+                      if (question == null) return;
+                      Navigator.of(sheetContext).pop();
+                      unawaited(
+                        showLiveQuestionSheet(context, controller, question),
+                      );
+                    },
+                  ),
+                for (final prerequisite in response.prerequisites)
+                  bullet(prerequisite),
+              ],
+            )
           else if (response.prerequisites.isNotEmpty)
             section(swedish ? 'Förutsättningar' : 'Conditions', [
               for (final prerequisite in response.prerequisites)

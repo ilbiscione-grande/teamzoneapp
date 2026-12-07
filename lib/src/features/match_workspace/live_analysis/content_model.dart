@@ -448,6 +448,7 @@ class AnalysisContent {
     this.suggestionsPerBlock = const {},
     this.focusAreas = 3,
     this.maxSolutions = 3,
+    this.solutionThreshold = 30,
   });
 
   /// Builds the model from JSON that [validateContent] accepted.
@@ -506,6 +507,7 @@ class AnalysisContent {
       },
       focusAreas: settings['focus_areas'] as int? ?? 3,
       maxSolutions: settings['max_solutions'] as int? ?? 3,
+      solutionThreshold: settings['solution_threshold'] as int? ?? 30,
     );
   }
 
@@ -521,6 +523,9 @@ class AnalysisContent {
   /// How many questions to suggest per block (block id → count).
   final Map<String, int> suggestionsPerBlock;
   final int focusAreas, maxSolutions;
+
+  /// From how many per cent a solution is suggested.
+  final int solutionThreshold;
 
   /// `key@version`, stored with every registration made from it.
   String get versionKey => '${info.key}@${info.version}';

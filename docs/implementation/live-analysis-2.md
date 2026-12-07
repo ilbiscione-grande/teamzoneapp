@@ -788,6 +788,24 @@ när ni säger till.
     kvar och görs på telefonen.
   - Liggande telefon: Klar på en flervalsfråga och Välj på en liten
     telefon kan kräva en scroll (räknat i mätningen).
+
+  **Ändring efter test (2026-12-07, beslut av användaren): träffprocent.**
+  Testmatchen visade att lösningar krävde för specifika svar innan de
+  syntes. Nu:
+  - Varje lösning får en träffprocent: varje `requires` väger 2, varje
+    `verify` 1; Ibland/Delvis/Varierar ger halva. `supports` påverkar
+    bara ordningen (en lösning med alla krav uppfyllda hålls inte nere av
+    valfria stöd).
+  - Lösningar visas från paketets `settings.solution_threshold`
+    (standard 30 %), sorterade på bästa träffprocent, sedan förstahand och
+    prioritet (± erfarenhet). Högst `max_solutions`.
+  - Kortet: ram och ton går från röd (vid tröskeln) till grön (100 %),
+    procenten i en ring. Under 100 % står "Delvis inprickad".
+  - Arket listar "Bygger på – tryck för att svara": kraven och
+    kontrollerna med ✓ / ◎ (delvis) / ? / ✗; ett tryck öppnar frågan.
+  - Ett krav som besvarats annorlunda, eller `blocks` som gäller: visas
+    inte (svaret säger att lösningen inte passar).
+  - Förstahand i halvtidsbilden gäller fortfarande bara 100 %.
 - 4d. Avveckla gamla filer, gamla tabeller efter godkännande.
 
 ## 12. Risker och begränsningar

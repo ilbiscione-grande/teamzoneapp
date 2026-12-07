@@ -56,18 +56,66 @@ void main() {
 
   test('every requirement holds: first choice; a check open: to check', () {
     final found = suggest(inside);
-    expect(ids(found), ['resp.close_inside', 'resp.trap_middle']);
+    // Best hit first; LÅS KANTEN is partly matched (the route only).
+    expect(ids(found), [
+      'resp.close_inside',
+      'resp.trap_middle',
+      'resp.lock_wide',
+    ]);
+    expect(of(found, 'resp.close_inside').percent, 100);
+    expect(of(found, 'resp.lock_wide').standing, SolutionStanding.partial);
     expect(
       of(found, 'resp.close_inside').standing,
       SolutionStanding.firstChoice,
     );
     final trap = of(found, 'resp.trap_middle');
     expect(trap.standing, SolutionStanding.toCheck);
-    expect(trap.checks.single.state, CheckState.unknown);
-    expect(trap.checks.single.question, 'q.wide.cm_sensitive');
+    // Built on: its requirement (hit), then its check (open).
+    expect(
+      [for (final c in trap.checks) c.question],
+      ['q.wide.path', 'q.wide.cm_sensitive'],
+    );
+    expect(trap.checks.last.state, CheckState.unknown);
+    expect(trap.percent, 67);
   });
 
-  test('a requirement missing: not suggested', () {
+  test('a hit percentage: shown from 30 %, best first', () {
+    // Short build-up only: a third of STÄNG INSIDAN.
+    final short = suggest({
+      'q.build_up.type': ['short'],
+    });
+    expect(of(short, 'resp.close_inside').percent, 33);
+    expect(of(short, 'resp.close_inside').standing, SolutionStanding.partial);
+    // Two of three requirements.
+    final wide = suggest({
+      'q.build_up.type': ['short'],
+      'q.bu.route': ['wide'],
+    });
+    expect(of(wide, 'resp.close_inside').percent, 67);
+    final percents = [for (final s in wide) s.percent];
+    expect(percents, [...percents]..sort((a, b) => b.compareTo(a)));
+    // Below the threshold: not shown (FÖRBI needs 2 of 4 points; one
+    // requirement of two hit is 50 %, but none hit is 0).
+    expect(
+      ids(
+        suggest({
+          'q.press.height': ['high'],
+        }),
+      ),
+      isEmpty,
+    );
+  });
+
+  test('Ibland and Delvis count half', () {
+    final found = suggest({
+      'q.bu.route': ['wide'],
+      'q.wide.path': ['varies'],
+    });
+    // FÄLLA MITTEN: insida ½ of its requirement, the check open: 2 × ½ / 3.
+    expect(of(found, 'resp.trap_middle').percent, 33);
+  });
+
+  test('a requirement answered otherwise: not suggested', () {
     final found = suggest({
       ...inside,
       'q.build_up.type': ['long'],
