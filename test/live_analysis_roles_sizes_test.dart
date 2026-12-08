@@ -122,7 +122,9 @@ void main() {
   Future<void> workspace(
     WidgetTester tester,
     FakeAnalysisServer server, {
-    Size size = const Size(420, 900),
+    // Tall enough that every solution card and the own instruction are
+    // built (package 0.4.0 shows up to five cards).
+    Size size = const Size(420, 1600),
   }) async {
     final sync = AnalysisSync(
       eventId: 'event',

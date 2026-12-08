@@ -819,6 +819,26 @@ när ni säger till.
     svarsknapparna direkt i arket med nuvarande svar markerat; arket
     stannar öppet och procent/status följer med. Faller lösningen under
     tröskeln står "Passar inte svaren längre".
+
+  **Ändring efter test (2026-12-08, beslut av användaren): fler lösningar.**
+  Exempelpaketet 0.4.0 har 24 nya lösningar (30 i allt), så att valen i
+  varje spelfas leder till något att göra:
+  - De har bollen: PRESSA MÅLVAKTEN, SKUGGA SEXAN, MATCHA UPP, MELLANBLOCK,
+    STÄNG HALVYTAN (kort uppspel), FÖRSTABOLLEN, DJUPLEDSSKYDD (långt),
+    TVINGA LÅNGT (varierat).
+  - Vi har bollen: HITTA FRIA, ÖVER PRESSEN, SPELA INSIDE, DRA SEXAN (hög
+    press), BYT SIDA, MELLAN LEDERNA (mellanblock), HALVYTOR, BORTRE
+    STOLPEN (lågt block), BAKOM BACKEN (yta bakom ytterbacken).
+  - De vinner bollen: ÅTERERÖVRA, RESTFÖRSVAR, STOPPA FÖRSTA, KANTSPÄRR.
+  - De tappar bollen: INNAN DE SAMLAS, ANFALL RESTEN, VÄGGEN.
+  - Varje lösning bygger på ett svar i grundbilden plus ett beteende, så
+    den syns (50 %, röd) redan efter grundbilden och blir grön när
+    beteendet bekräftas. `max_solutions` höjt från 3 till 5 (schemats
+    tak).
+  - Innehållet är ett exempel för test, inte slutgiltigt tränarinnehåll.
+  - Teknik: paketet passerade 50 kB; Flutter avkodar då `loadString` i
+    en annan isolate, som widgettester inte väntar på. Paketet avkodas nu
+    direkt (`workspace_content.dart`).
 - 4d. Avveckla gamla filer, gamla tabeller efter godkännande.
 
 ## 12. Risker och begränsningar

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package": {
     "key": "teamzone.example",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "scope": "global",
     "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
     "description": {
@@ -13,7 +13,7 @@
   "settings": {
     "suggestions_per_block": {"b1": 5, "b2": 5, "b3": 4},
     "focus_areas": 3,
-    "max_solutions": 3
+    "max_solutions": 5
   },
   "blocks": [
     {"id": "b1", "label": {"sv": "Grundbilden", "en": "The ground picture"}, "from_minute": 0, "to_minute": 5},
@@ -726,6 +726,537 @@
        {"id": "lost_again", "label": {"sv": "Vi tappade bollen igen", "en": "We lost it again"}, "sign": "negative"}
      ],
      "factors": ["on_loss.counter_press"]},
+
+    {"id": "resp.press_keeper", "version": 1, "area": "build_up", "priority": 65,
+     "name": {"sv": "Pressa målvakten i uppspelet", "en": "Press the keeper in the build-up"},
+     "command": {"sv": "PRESSA MÅLVAKTEN", "en": "PRESS THE KEEPER"},
+     "instruction": {"sv": "Anfallaren pressar mittbacken med en böjd löpning som stänger passningen tillbaka. När bollen går till målvakten kliver anfallaren på honom; yttrarna tar mittbackarna och mittfältet flyttar upp.", "en": "The striker presses the centre-back with a curved run that cuts the back pass. When the ball goes to the keeper the striker steps onto him; the wingers take the centre-backs and midfield moves up."},
+     "why": {"sv": "De bygger kort och målvakten är med i uppspelet.", "en": "They build short and the keeper is part of the build-up."},
+     "effect": {"sv": "Stressade långa bollar från målvakten eller bollvinster högt.", "en": "Hurried long balls from the keeper or ball wins high up."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+       {"answer": {"question": "q.bu.keeper", "in": ["yes", "sometimes"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.bu.first_line", "in": ["2-1", "2-2", "2-3"]}},
+       {"answer": {"question": "q.bu.under_press", "in": ["loses_ball", "goes_long"]}}
+     ],
+     "situational_when": {"answer": {"question": "q.bu.keeper", "in": ["sometimes"]}},
+     "blocks": {"answer": {"question": "q.bu.under_press", "in": ["plays_through"]}},
+     "risks": [{"sv": "Kliver mittfältet inte upp blir det ytor mellan lagdelarna.", "en": "If midfield does not move up, gaps open between the lines."}],
+     "abort": {"sv": "Målvakten hittar den fria mittfältaren flera gånger.", "en": "The keeper finds the free midfielder several times."},
+     "evaluate": [
+       {"id": "long_balls", "label": {"sv": "Fler stressade långa bollar", "en": "More hurried long balls"}, "sign": "positive"},
+       {"id": "high_wins", "label": {"sv": "Bollvinster högt", "en": "Ball wins high up"}, "sign": "positive"},
+       {"id": "played_through", "label": {"sv": "De spelade sig igenom", "en": "They played through"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.short", "press.high"],
+     "training_needs": ["press_triggers"]},
+
+    {"id": "resp.shadow_pivot", "version": 1, "area": "build_up", "priority": 70,
+     "name": {"sv": "Skugga deras sexa", "en": "Shadow their pivot"},
+     "command": {"sv": "SKUGGA SEXAN", "en": "SHADOW THE SIX"},
+     "instruction": {"sv": "Anfallaren pressar mittbacken med sexan i ryggskuggan. Vår 10:a står tätt på deras sexa och hindrar honom att vända. Tvinga spelet ut mot kanten.", "en": "The striker presses the centre-back with the six in his cover shadow. Our 10 stays tight on their six and stops him turning. Force play out wide."},
+     "why": {"sv": "De bygger kort genom mitten via sin sexa.", "en": "They build short through the middle via their six."},
+     "effect": {"sv": "Färre passningar genom mitten; spelet går ut på kant där vi kan pressa.", "en": "Fewer passes through the middle; play goes wide where we can press."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+       {"answer": {"question": "q.bu.route", "in": ["central"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.bu.central_options", "in": ["0", "1"]}},
+       {"answer": {"question": "q.bu.first_line", "in": ["2-1", "3-1", "4-1"]}}
+     ],
+     "situational_when": {"answer": {"question": "q.bu.dropping_mid", "in": ["yes", "sometimes"]}},
+     "risks": [{"sv": "En nedfallande mittfältare kan bli fri bredvid sexan.", "en": "A dropping midfielder can get free beside the six."}],
+     "abort": {"sv": "Deras sexa vänder upp flera gånger.", "en": "Their six turns several times."},
+     "evaluate": [
+       {"id": "fewer_central", "label": {"sv": "Färre passningar centralt", "en": "Fewer central passes"}, "sign": "positive"},
+       {"id": "forced_wide", "label": {"sv": "Spelet tvingades ut", "en": "Play was forced wide"}, "sign": "positive"},
+       {"id": "six_turned", "label": {"sv": "Sexan vände upp", "en": "The six turned"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.short", "route.central", "pivot.one"],
+     "training_needs": ["cover_shadow"]},
+
+    {"id": "resp.match_up_press", "version": 1, "area": "build_up", "priority": 60,
+     "name": {"sv": "Matcha deras första linje", "en": "Match their first line"},
+     "command": {"sv": "MATCHA UPP", "en": "MATCH UP"},
+     "instruction": {"sv": "Spelarorienterad press: vi matchar antalet i deras första uppspelslinje plus sexan. Bakre linjen håller en spelare över. Pressa på första tillslaget.", "en": "Man-oriented press: we match the numbers in their first line plus the six. The back line keeps one spare. Press on the first touch."},
+     "why": {"sv": "De bygger kort men tappar bollen under press.", "en": "They build short but lose the ball under pressure."},
+     "effect": {"sv": "Fler bollvinster i deras uppspelszon.", "en": "More ball wins in their build-up zone."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+       {"answer": {"question": "q.bu.under_press", "in": ["loses_ball"]}}
+     ],
+     "supports": [{"answer": {"question": "q.bu.first_line", "in": ["2-1", "2-2", "3-1"]}}],
+     "verify": [{"question": "q.bu.keeper", "in": ["no"], "label": {"sv": "Målvakten är inte med i uppspelet", "en": "The keeper is not part of the build-up"}}],
+     "risks": [{"sv": "En förlorad duell ger dem en-mot-en bakåt.", "en": "One duel lost gives them one-against-one behind."}],
+     "abort": {"sv": "De vinner dueller och vänder upp.", "en": "They win duels and turn."},
+     "evaluate": [
+       {"id": "more_wins", "label": {"sv": "Fler bollvinster", "en": "More ball wins"}, "sign": "positive"},
+       {"id": "one_v_one", "label": {"sv": "Vi blev en-mot-en bakåt", "en": "We were one-against-one behind"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.short", "press.high"],
+     "training_needs": ["press_triggers", "duels"]},
+
+    {"id": "resp.mid_block", "version": 1, "area": "build_up", "priority": 55,
+     "name": {"sv": "Sjunk till mellanblock", "en": "Drop into a mid block"},
+     "command": {"sv": "MELLANBLOCK", "en": "MID BLOCK"},
+     "instruction": {"sv": "Släpp deras backlinje. Ställ upp kompakt runt mittlinjen, stäng mitten och pressa först på dålig mottagning eller passning bakåt.", "en": "Let their back line have it. Set up compactly around halfway, close the middle and press only on a bad touch or a back pass."},
+     "why": {"sv": "De bygger kort och spelar sig igenom vår höga press.", "en": "They build short and play through our high press."},
+     "effect": {"sv": "De får bollen där den gör minst skada; färre genombrott.", "en": "They have the ball where it does least harm; fewer break-throughs."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+       {"answer": {"question": "q.bu.under_press", "in": ["plays_through"]}}
+     ],
+     "supports": [{"answer": {"question": "q.bu.central_options", "in": ["2", "3"]}}],
+     "risks": [{"sv": "De får lugnt bollinnehav och kan flytta upp laget.", "en": "They get calm possession and can push the team up."}],
+     "abort": {"sv": "De tar sig fram genom mitten ändå.", "en": "They get through the middle all the same."},
+     "evaluate": [
+       {"id": "fewer_chances", "label": {"sv": "Färre lägen emot", "en": "Fewer chances against"}, "sign": "positive"},
+       {"id": "lost_control", "label": {"sv": "De tog över matchen", "en": "They took over the match"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.short", "press.mid"],
+     "training_needs": ["compactness"]},
+
+    {"id": "resp.first_ball", "version": 1, "area": "build_up", "priority": 70,
+     "name": {"sv": "Vinn förstabollen", "en": "Win the first ball"},
+     "command": {"sv": "FÖRSTABOLLEN", "en": "FIRST BALL"},
+     "instruction": {"sv": "Starkaste mittbacken tar deras målspelare, den andra säkrar bakom. Sexan klämmer mottagaren framifrån. Ytterbackarna smalnar in.", "en": "Our strongest centre-back takes their target, the other covers behind. The six squeezes the receiver from the front. The full-backs narrow."},
+     "why": {"sv": "De slår långt och vinner förstabollen.", "en": "They go long and win the first ball."},
+     "effect": {"sv": "Färre nickar framåt för dem; fler andrabollar till oss.", "en": "Fewer headers forward for them; more second balls to us."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["long"]}},
+       {"answer": {"question": "q.long.first_ball", "in": ["theirs"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.long.target", "in": ["target"]}},
+       {"answer": {"question": "q.long.receiver", "in": ["cf"]}}
+     ],
+     "risks": [{"sv": "Kliver mittbacken fel öppnas djupet bakom.", "en": "If the centre-back steps wrongly, the depth behind opens."}],
+     "abort": {"sv": "Deras målspelare vinner bollen ändå.", "en": "Their target wins the ball all the same."},
+     "evaluate": [
+       {"id": "won_first", "label": {"sv": "Fler vunna förstabollar", "en": "More first balls won"}, "sign": "positive"},
+       {"id": "depth_open", "label": {"sv": "Djupet öppnades", "en": "The depth opened"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.long"],
+     "training_needs": ["aerial_duels"]},
+
+    {"id": "resp.guard_depth", "version": 1, "area": "build_up", "priority": 65,
+     "name": {"sv": "Skydda djupet", "en": "Protect the depth"},
+     "command": {"sv": "DJUPLEDSSKYDD", "en": "GUARD THE DEPTH"},
+     "instruction": {"sv": "Backlinjen faller några meter när passningsläggaren har tid. Målvakten står högt som libero. Kliv upp igen när bollen går bakåt.", "en": "The back line drops a few metres when the passer has time. The keeper stands high as a sweeper. Step up again when the ball goes back."},
+     "why": {"sv": "De slår långt i djupled bakom vår backlinje.", "en": "They go long into the space behind our back line."},
+     "effect": {"sv": "Färre lägen bakom backlinjen.", "en": "Fewer chances behind the back line."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["long"]}},
+       {"answer": {"question": "q.long.target", "in": ["depth"]}}
+     ],
+     "supports": [{"answer": {"question": "q.long.receiver", "in": ["cf", "wf"]}}],
+     "risks": [{"sv": "Större avstånd mellan lagdelarna.", "en": "Larger distances between the lines."}],
+     "abort": {"sv": "De vinner andrabollarna framför vår backlinje.", "en": "They win the second balls in front of our back line."},
+     "evaluate": [
+       {"id": "no_depth", "label": {"sv": "Inga lägen bakom", "en": "No chances behind"}, "sign": "positive"},
+       {"id": "gaps", "label": {"sv": "Stora avstånd mellan lagdelarna", "en": "Large gaps between the lines"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.long"],
+     "training_needs": ["back_line"]},
+
+    {"id": "resp.force_long", "version": 1, "area": "build_up", "priority": 60,
+     "name": {"sv": "Tvinga dem att slå långt", "en": "Force them long"},
+     "command": {"sv": "TVINGA LÅNGT", "en": "FORCE LONG"},
+     "instruction": {"sv": "Pressa högt mot de korta alternativen och stäng målvaktens korta passning. Backlinjen och sexan ställer sig för att vinna den långa bollen.", "en": "Press high against the short options and close the keeper's short pass. The back line and the six set up to win the long ball."},
+     "why": {"sv": "De varierar, men slår långt när vi pressar.", "en": "They vary, but go long when we press."},
+     "effect": {"sv": "Bollen kommer i luften där vi är starka.", "en": "The ball comes in the air where we are strong."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["varied"]}},
+       {"answer": {"question": "q.var.our_press", "in": ["goes_long"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.var.when_long", "in": ["under_press", "keeper"]}},
+       {"answer": {"question": "q.long.first_ball", "in": ["ours"]}}
+     ],
+     "blocks": {"answer": {"question": "q.long.first_ball", "in": ["theirs"]}},
+     "risks": [{"sv": "Vinner de förstabollen står vi högt med få bakom.", "en": "If they win the first ball we are high with few behind."}],
+     "abort": {"sv": "De vinner förstabollen flera gånger.", "en": "They win the first ball several times."},
+     "evaluate": [
+       {"id": "long_won", "label": {"sv": "Vi vann de långa bollarna", "en": "We won the long balls"}, "sign": "positive"},
+       {"id": "long_lost", "label": {"sv": "De vann de långa bollarna", "en": "They won the long balls"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.varied", "press.high"],
+     "training_needs": ["press_triggers", "aerial_duels"]},
+
+    {"id": "resp.follow_inverted", "version": 1, "area": "build_up", "priority": 60,
+     "name": {"sv": "Stäng halvytan mot inverterad ytterback", "en": "Close the half-space against an inverted full-back"},
+     "command": {"sv": "STÄNG HALVYTAN", "en": "CLOSE THE HALF-SPACE"},
+     "instruction": {"sv": "Ytterforwarden står i halvytan och skuggar den inverterade ytterbacken. Släpp kanten till deras ytter; vår ytterback tar honom.", "en": "The winger stands in the half-space and shadows the inverted full-back. Leave the flank to their winger; our full-back takes him."},
+     "why": {"sv": "Deras ytterbackar går in i mitten i uppspelet.", "en": "Their full-backs move inside in the build-up."},
+     "effect": {"sv": "De får inte övertal centralt.", "en": "They get no overload in the middle."},
+     "requires": [
+       {"answer": {"question": "q.build_up.type", "in": ["short"]}},
+       {"answer": {"question": "q.bu.full_backs", "in": ["inverted"]}}
+     ],
+     "risks": [{"sv": "Deras ytter kan få en-mot-en på kanten.", "en": "Their winger can get one-against-one on the flank."}],
+     "abort": {"sv": "De vinner kanten gång på gång.", "en": "They win the flank again and again."},
+     "evaluate": [
+       {"id": "no_overload", "label": {"sv": "Inget övertal centralt", "en": "No central overload"}, "sign": "positive"},
+       {"id": "beaten_wide", "label": {"sv": "Vi blev överspelade på kant", "en": "We were beaten wide"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["build_up.short", "fb.inside"],
+     "training_needs": ["cover_shadow"]},
+
+    {"id": "resp.find_free_man", "version": 1, "area": "press", "priority": 75,
+     "name": {"sv": "Spela via den fria spelaren", "en": "Play through the free player"},
+     "command": {"sv": "HITTA FRIA", "en": "FIND THE FREE MAN"},
+     "instruction": {"sv": "Uppspelet går medvetet via spelaren deras press lämnar fri. Målvakten deltar för övertal; den fria spelaren tar emot halvvänd.", "en": "The build-up goes deliberately via the player their press leaves free. The keeper joins for an overload; the free player receives half-turned."},
+     "why": {"sv": "De pressar högt men lämnar en spelare fri.", "en": "They press high but leave a player free."},
+     "effect": {"sv": "Vi tar oss förbi första presslinjen.", "en": "We get past the first line of their press."},
+     "requires": [
+       {"answer": {"question": "q.press.height", "in": ["high"]}},
+       {"answer": {"question": "q.press.free_player", "in": ["cb", "fb", "six"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.press.coordination", "in": ["split"]}},
+       {"answer": {"question": "q.press.keeper", "in": ["no"]}}
+     ],
+     "risks": [{"sv": "En felpassning högt ger dem ett läge direkt.", "en": "A misplaced pass high up gives them a chance at once."}],
+     "abort": {"sv": "Vi tappar bollen i egen uppspelszon flera gånger.", "en": "We lose the ball in our own build-up zone several times."},
+     "evaluate": [
+       {"id": "beat_press", "label": {"sv": "Vi tog oss förbi pressen", "en": "We got past the press"}, "sign": "positive"},
+       {"id": "lost_high", "label": {"sv": "Bolltapp högt", "en": "Losses high up"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["press.high"],
+     "training_needs": ["build_up_patterns"]},
+
+    {"id": "resp.over_the_press", "version": 1, "area": "press", "priority": 60,
+     "name": {"sv": "Spela över pressen", "en": "Play over the press"},
+     "command": {"sv": "ÖVER PRESSEN", "en": "OVER THE PRESS"},
+     "instruction": {"sv": "När de kliver med många: slå tidigt mot anfallaren eller djupet bakom deras backlinje. Mittfältet följer upp för andrabollen.", "en": "When they step up with many: play early to the striker or into the depth behind their back line. Midfield follows up for the second ball."},
+     "why": {"sv": "De pressar högt med många spelare framme.", "en": "They press high with many players up front."},
+     "effect": {"sv": "Spelet flyttas förbi pressen; deras backlinje måste vända.", "en": "Play moves past the press; their back line has to turn."},
+     "requires": [
+       {"answer": {"question": "q.press.height", "in": ["high"]}},
+       {"answer": {"question": "q.press.first_line", "in": ["3", "4", "2-2"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.press.coordination", "in": ["split"]}},
+       {"answer": {"question": "q.press.free_player", "in": ["none"]}}
+     ],
+     "risks": [{"sv": "Vi kan förlora bollen snabbt och få dem på oss igen.", "en": "We can lose the ball quickly and have them on us again."}],
+     "abort": {"sv": "Vi förlorar andrabollen nästan varje gång.", "en": "We lose the second ball nearly every time."},
+     "evaluate": [
+       {"id": "past_press", "label": {"sv": "Vi kom förbi pressen", "en": "We got past the press"}, "sign": "positive"},
+       {"id": "second_lost", "label": {"sv": "Andrabollarna förlorades", "en": "The second balls were lost"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["press.high", "press.aggressive"],
+     "training_needs": ["second_balls"]},
+
+    {"id": "resp.drag_six", "version": 1, "area": "press", "priority": 75,
+     "name": {"sv": "Dra med sexan och använd ytan", "en": "Drag the six and use the space"},
+     "command": {"sv": "DRA SEXAN", "en": "DRAG THE SIX"},
+     "instruction": {"sv": "Vår sexa går ur position och drar med sin bevakare. Vår 8/10 faller in i ytan som öppnas och tar emot halvvänd.", "en": "Our six leaves his position and takes his marker along. Our 8/10 drops into the space that opens and receives half-turned."},
+     "why": {"sv": "De bevakar vår sexa och följer med när han rör sig.", "en": "They mark our six and follow when he moves."},
+     "effect": {"sv": "En fri mottagare centralt mellan deras lagdelar.", "en": "A free receiver in the middle between their lines."},
+     "requires": [
+       {"answer": {"question": "q.press.our_six", "in": ["yes", "sometimes"]}},
+       {"answer": {"question": "q.six.follow", "in": ["yes", "sometimes"]}}
+     ],
+     "verify": [{"question": "q.six.eight_use", "in": ["yes", "partly"], "label": {"sv": "Vår 8/10 kan använda ytan", "en": "Our 8/10 can use the space"}}],
+     "blocks": {"answer": {"question": "q.six.space", "in": ["none"]}},
+     "risks": [{"sv": "Felpassning i mitten ger dem omställning.", "en": "A misplaced pass in the middle gives them a transition."}],
+     "abort": {"sv": "Ytan stängs av en annan spelare.", "en": "Another player closes the space."},
+     "evaluate": [
+       {"id": "free_receiver", "label": {"sv": "Fri mottagare centralt", "en": "Free receiver centrally"}, "sign": "positive"},
+       {"id": "lost_middle", "label": {"sv": "Bolltapp centralt", "en": "Losses centrally"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["our_six.marked", "press.high"],
+     "training_needs": ["rotations"]},
+
+    {"id": "resp.play_inside", "version": 1, "area": "press", "priority": 65,
+     "name": {"sv": "Spela på insidan av styrningen", "en": "Play inside their direction"},
+     "command": {"sv": "SPELA INSIDE", "en": "PLAY INSIDE"},
+     "instruction": {"sv": "De styr oss mot kanten: håll en spelare centralt och spela in i honom innan fällan slår igen. Ytterbacken står bredare och djupare.", "en": "They force us wide: keep a player central and play into him before the trap closes. The full-back stands wider and deeper."},
+     "why": {"sv": "De pressar högt och styr spelet utåt.", "en": "They press high and direct play outside."},
+     "effect": {"sv": "Vi kommer runt fällan på kanten.", "en": "We get round the trap on the flank."},
+     "requires": [
+       {"answer": {"question": "q.press.height", "in": ["high"]}},
+       {"answer": {"question": "q.press.direction", "in": ["outside"]}}
+     ],
+     "verify": [{"question": "q.press.our_six", "in": ["no", "sometimes"], "label": {"sv": "Vår sexa är spelbar", "en": "Our six is available"}}],
+     "risks": [{"sv": "Passningen in centralt är riskabel om den är sen.", "en": "The pass inside is risky if it comes late."}],
+     "abort": {"sv": "De vinner bollen på passningen in.", "en": "They win the ball on the pass inside."},
+     "evaluate": [
+       {"id": "round_trap", "label": {"sv": "Vi kom runt fällan", "en": "We got round the trap"}, "sign": "positive"},
+       {"id": "lost_inside", "label": {"sv": "Bolltapp på passningen in", "en": "Losses on the pass inside"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["press.high"],
+     "training_needs": ["build_up_patterns"]},
+
+    {"id": "resp.switch_play", "version": 1, "area": "defence", "priority": 70,
+     "name": {"sv": "Byt sida snabbt", "en": "Switch play quickly"},
+     "command": {"sv": "BYT SIDA", "en": "SWITCH"},
+     "instruction": {"sv": "Locka dem till ena sidan och byt snabbt till den andra med två passningar. Bortre sidans ytter står brett och högt.", "en": "Draw them to one side and switch quickly to the other in two passes. The far-side winger stays wide and high."},
+     "why": {"sv": "Deras mellanblock flyttar över långsamt.", "en": "Their mid block shifts across slowly."},
+     "effect": {"sv": "Ytor på bortre sidan innan de hunnit flytta.", "en": "Space on the far side before they have shifted."},
+     "requires": [
+       {"answer": {"question": "q.press.height", "in": ["mid"]}},
+       {"answer": {"question": "q.mid.shift", "in": ["slow"]}}
+     ],
+     "supports": [{"answer": {"question": "q.mid.width", "in": ["narrow"]}}],
+     "risks": [{"sv": "Långa crossbollar kan brytas.", "en": "Long cross-field balls can be cut out."}],
+     "abort": {"sv": "De hinner flytta över varje gång.", "en": "They shift across in time every time."},
+     "evaluate": [
+       {"id": "far_side", "label": {"sv": "Ytor på bortre sidan", "en": "Space on the far side"}, "sign": "positive"},
+       {"id": "intercepted", "label": {"sv": "Bytena bröts", "en": "The switches were cut out"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["press.mid"],
+     "training_needs": ["switch_play"]},
+
+    {"id": "resp.between_lines", "version": 1, "area": "defence", "priority": 70,
+     "name": {"sv": "Spela mellan lagdelarna", "en": "Play between the lines"},
+     "command": {"sv": "MELLAN LEDERNA", "en": "BETWEEN THE LINES"},
+     "instruction": {"sv": "Vår 10:a och en 8:a står mellan deras mittfält och backlinje. Spela in i dem direkt när ytan finns; anfallaren binder mittbackarna.", "en": "Our 10 and one 8 stand between their midfield and back line. Play into them directly when the space is there; the striker pins the centre-backs."},
+     "why": {"sv": "Avståndet mellan deras lagdelar är stort.", "en": "The distance between their lines is large."},
+     "effect": {"sv": "Mottagningar vända mot mål centralt.", "en": "Receptions facing goal centrally."},
+     "requires": [
+       {"answer": {"question": "q.press.height", "in": ["mid"]}},
+       {"answer": {"question": "q.mid.distances", "in": ["large"]}}
+     ],
+     "supports": [{"answer": {"question": "q.mid.central_lanes", "in": ["open"]}}],
+     "blocks": {"answer": {"question": "q.mid.central_lanes", "in": ["closed"]}},
+     "risks": [{"sv": "Bolltapp centralt ger dem omställning.", "en": "Losses centrally give them a transition."}],
+     "abort": {"sv": "De kliver ihop och vinner bollen centralt.", "en": "They close up and win the ball centrally."},
+     "evaluate": [
+       {"id": "turned", "label": {"sv": "Vi vände upp mellan lagdelarna", "en": "We turned between the lines"}, "sign": "positive"},
+       {"id": "lost_middle", "label": {"sv": "Bolltapp centralt", "en": "Losses centrally"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["press.mid", "route.central"],
+     "training_needs": ["receiving_half_turned"]},
+
+    {"id": "resp.half_spaces", "version": 1, "area": "defence", "priority": 70,
+     "name": {"sv": "Attackera halvytorna", "en": "Attack the half-spaces"},
+     "command": {"sv": "HALVYTOR", "en": "HALF-SPACES"},
+     "instruction": {"sv": "Mittfältarna löper in i halvytorna bakom deras ytterbackar. Spela in och slå inlägget bakåt (cut-back) i stället för höga inlägg.", "en": "The midfielders run into the half-spaces behind their full-backs. Play in and pull the ball back (cut-back) rather than crossing high."},
+     "why": {"sv": "De står lågt och lämnar luckor i halvytorna.", "en": "They sit deep and leave gaps in the half-spaces."},
+     "effect": {"sv": "Avslut från bra lägen framför mål.", "en": "Shots from good positions in front of goal."},
+     "requires": [
+       {"answer": {"question": "q.press.height", "in": ["low"]}},
+       {"answer": {"question": "q.low.gaps", "in": ["half_spaces", "between_lines"]}}
+     ],
+     "supports": [{"answer": {"question": "q.low.full_backs", "in": ["step_out"]}}],
+     "risks": [{"sv": "Många spelare framme gör oss sårbara vid bolltapp.", "en": "Many players forward leaves us exposed on a loss."}],
+     "abort": {"sv": "De stänger halvytorna med en extra spelare.", "en": "They close the half-spaces with an extra player."},
+     "evaluate": [
+       {"id": "chances", "label": {"sv": "Fler lägen", "en": "More chances"}, "sign": "positive"},
+       {"id": "countered", "label": {"sv": "Vi blev kontrade", "en": "We were countered"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["press.low"],
+     "training_needs": ["final_third"]},
+
+    {"id": "resp.far_post", "version": 1, "area": "defence", "priority": 65,
+     "name": {"sv": "Bortre stolpen", "en": "The far post"},
+     "command": {"sv": "BORTRE STOLPEN", "en": "FAR POST"},
+     "instruction": {"sv": "Flytta bollen till ena kanten och slå inlägget mot bortre stolpen. Bortre ytter och anfallare attackerar ytan där.", "en": "Move the ball to one flank and cross to the far post. The far-side winger and the striker attack the space there."},
+     "why": {"sv": "De står lågt och bortre sidan är otäckt.", "en": "They sit deep and the far side is uncovered."},
+     "effect": {"sv": "Fria nickar och avslut vid bortre stolpen.", "en": "Free headers and shots at the far post."},
+     "requires": [
+       {"answer": {"question": "q.press.height", "in": ["low"]}},
+       {"answer": {"question": "q.low.far_side", "in": ["open"]}}
+     ],
+     "supports": [{"answer": {"question": "q.low.width", "in": ["narrow"]}}],
+     "risks": [{"sv": "Inläggen kan bli många utan kvalitet.", "en": "Crosses can become many without quality."}],
+     "abort": {"sv": "Deras mittbackar vinner alla inlägg.", "en": "Their centre-backs win every cross."},
+     "evaluate": [
+       {"id": "far_chances", "label": {"sv": "Lägen vid bortre stolpen", "en": "Chances at the far post"}, "sign": "positive"},
+       {"id": "cleared", "label": {"sv": "Inläggen rensades", "en": "The crosses were cleared"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["press.low"],
+     "training_needs": ["crossing"]},
+
+    {"id": "resp.behind_full_back", "version": 1, "area": "wide_depth", "priority": 70,
+     "name": {"sv": "Löpningar bakom deras ytterback", "en": "Runs behind their full-back"},
+     "command": {"sv": "BAKOM BACKEN", "en": "BEHIND THE FULL-BACK"},
+     "instruction": {"sv": "När deras ytterback kliver: ytterforwarden eller anfallaren löper direkt i ytan bakom. Passningen går tidigt, innan täckningen hinner.", "en": "When their full-back steps: the winger or striker runs straight into the space behind. The pass goes early, before the cover arrives."},
+     "why": {"sv": "Det finns yta bakom deras ytterback.", "en": "There is space behind their full-back."},
+     "effect": {"sv": "Genombrott på kanten.", "en": "Break-throughs on the flank."},
+     "requires": [
+       {"answer": {"question": "q.space.cause", "in": ["fb_steps", "slow_cover", "high_line"]}},
+       {"answer": {"question": "q.space.use", "in": ["winger_run", "striker_channel"]}}
+     ],
+     "supports": [{"answer": {"question": "q.low.full_backs", "in": ["step_out"]}}],
+     "risks": [{"sv": "Offside om löpningen startar för tidigt.", "en": "Offside if the run starts too early."}],
+     "abort": {"sv": "Deras mittback täcker ytan i tid.", "en": "Their centre-back covers the space in time."},
+     "evaluate": [
+       {"id": "in_behind", "label": {"sv": "Vi kom bakom", "en": "We got in behind"}, "sign": "positive"},
+       {"id": "offside", "label": {"sv": "Offside eller avbrutet", "en": "Offside or cut out"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["route.wide"],
+     "training_needs": ["runs_in_behind"]},
+
+    {"id": "resp.press_their_win", "version": 1, "area": "on_win", "priority": 70,
+     "name": {"sv": "Återerövra direkt när de vinner bollen", "en": "Counter-press when they win the ball"},
+     "command": {"sv": "ÅTERERÖVRA", "en": "WIN IT BACK"},
+     "instruction": {"sv": "De närmaste tre pressar bollhållaren direkt, i fem sekunder. Övriga stänger de närmaste passningarna framåt.", "en": "The nearest three press the ball carrier at once, for five seconds. The others close the nearest forward passes."},
+     "why": {"sv": "De går direkt men med få spelare.", "en": "They go direct but with few players."},
+     "effect": {"sv": "Bollen tillbaka högt innan de hunnit framåt.", "en": "The ball back high up before they get going."},
+     "requires": [
+       {"answer": {"question": "q.on_win.type", "in": ["direct"]}},
+       {"answer": {"question": "q.win.numbers", "in": ["1"]}}
+     ],
+     "verify": [{"question": "q.win.runs", "in": ["no", "sometimes"], "label": {"sv": "Få djupledslöpningar direkt", "en": "Few runs in behind at once"}}],
+     "risks": [{"sv": "Går pressen förbi står vi med få bakom.", "en": "If the press is beaten we have few behind."}],
+     "abort": {"sv": "De kommer förbi återerövringen flera gånger.", "en": "They get past the counter-press several times."},
+     "evaluate": [
+       {"id": "won_back", "label": {"sv": "Vi vann tillbaka bollen", "en": "We won the ball back"}, "sign": "positive"},
+       {"id": "bypassed", "label": {"sv": "De kom förbi", "en": "They got past"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["on_win.direct"],
+     "training_needs": ["counter_press"]},
+
+    {"id": "resp.rest_defence", "version": 1, "area": "on_win", "priority": 75,
+     "name": {"sv": "Säkra restförsvaret", "en": "Secure the rest defence"},
+     "command": {"sv": "RESTFÖRSVAR", "en": "REST DEFENCE"},
+     "instruction": {"sv": "När vi har bollen står alltid tre bakåt plus sexan. Båda ytterbackarna går aldrig upp samtidigt.", "en": "When we have the ball three always stay back plus the six. Both full-backs never go forward at the same time."},
+     "why": {"sv": "De ställer om direkt med djupledslöpningar.", "en": "They transition directly with runs in behind."},
+     "effect": {"sv": "Färre omställningslägen emot.", "en": "Fewer transition chances against."},
+     "requires": [
+       {"answer": {"question": "q.on_win.type", "in": ["direct"]}},
+       {"answer": {"question": "q.win.runs", "in": ["yes", "sometimes"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.win.receiver", "in": ["cf", "wf"]}},
+       {"answer": {"question": "q.win.numbers", "in": ["3", "4"]}}
+     ],
+     "risks": [{"sv": "Färre spelare i anfallet.", "en": "Fewer players in the attack."}],
+     "abort": {"sv": "Vi skapar för lite framåt.", "en": "We create too little going forward."},
+     "evaluate": [
+       {"id": "fewer_counters", "label": {"sv": "Färre kontringar emot", "en": "Fewer counters against"}, "sign": "positive"},
+       {"id": "less_attack", "label": {"sv": "Mindre tryck framåt", "en": "Less pressure going forward"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["on_win.direct"],
+     "training_needs": ["rest_defence"]},
+
+    {"id": "resp.delay_first_pass", "version": 1, "area": "on_win", "priority": 65,
+     "name": {"sv": "Fördröj första passningen", "en": "Delay the first pass"},
+     "command": {"sv": "STOPPA FÖRSTA", "en": "STOP THE FIRST"},
+     "instruction": {"sv": "Närmaste spelare stänger passningen framåt direkt; de övriga springer hem centralt. Hellre en bakåt- eller sidledspassning för dem än framåt.", "en": "The nearest player closes the forward pass at once; the rest run back centrally. Better a back or square pass for them than a forward one."},
+     "why": {"sv": "Deras första passning efter bollvinst går framåt.", "en": "Their first pass after winning the ball goes forward."},
+     "effect": {"sv": "Tid för oss att organisera om.", "en": "Time for us to reorganise."},
+     "requires": [
+       {"answer": {"question": "q.on_win.type", "in": ["direct"]}},
+       {"answer": {"question": "q.win.first_pass", "in": ["forward"]}}
+     ],
+     "supports": [{"answer": {"question": "q.win.receiver", "in": ["cf"]}}],
+     "risks": [{"sv": "Kliver vi fel kan de spela runt.", "en": "If we step wrongly they can play round us."}],
+     "abort": {"sv": "De spelar framåt ändå.", "en": "They play forward all the same."},
+     "evaluate": [
+       {"id": "delayed", "label": {"sv": "De tvingades bakåt eller i sidled", "en": "They were forced back or square"}, "sign": "positive"},
+       {"id": "forward_anyway", "label": {"sv": "De spelade framåt ändå", "en": "They played forward anyway"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["on_win.direct"],
+     "training_needs": ["defensive_transition"]},
+
+    {"id": "resp.cover_wide_counter", "version": 1, "area": "on_win", "priority": 60,
+     "name": {"sv": "Stäng kanten i omställningen", "en": "Close the flank in transition"},
+     "command": {"sv": "KANTSPÄRR", "en": "WIDE BLOCK"},
+     "instruction": {"sv": "Bortre ytterbacken och bollnära ytter springer hem längs kanten; mittbacken säkrar centralt. Ingen följer upp utan en täckare.", "en": "The far full-back and the ball-side winger run back along the flank; the centre-back secures centrally. No one goes forward without cover."},
+     "why": {"sv": "De ställer om via kanten mot sin ytter.", "en": "They counter via the flank to their winger."},
+     "effect": {"sv": "Kontringar på kanten stoppas.", "en": "Counters down the flank are stopped."},
+     "requires": [
+       {"answer": {"question": "q.on_win.type", "in": ["direct"]}},
+       {"answer": {"question": "q.win.first_pass", "in": ["wide"]}}
+     ],
+     "supports": [{"answer": {"question": "q.win.receiver", "in": ["wf"]}}],
+     "risks": [{"sv": "Färre spelare kvar framme.", "en": "Fewer players left up front."}],
+     "abort": {"sv": "De kommer igenom på kanten ändå.", "en": "They get through on the flank anyway."},
+     "evaluate": [
+       {"id": "stopped", "label": {"sv": "Kantkontringarna stoppades", "en": "The wide counters were stopped"}, "sign": "positive"},
+       {"id": "through", "label": {"sv": "De kom igenom på kanten", "en": "They got through on the flank"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["on_win.direct", "route.wide"],
+     "training_needs": ["defensive_transition"]},
+
+    {"id": "resp.before_they_settle", "version": 1, "area": "on_loss", "priority": 70,
+     "name": {"sv": "Anfall innan de hunnit samla sig", "en": "Attack before they settle"},
+     "command": {"sv": "INNAN DE SAMLAS", "en": "BEFORE THEY SETTLE"},
+     "instruction": {"sv": "De faller hem när de tappar bollen: första passningen går framåt inom tre sekunder och två spelare löper i djupled direkt.", "en": "They fall back when they lose the ball: the first pass goes forward within three seconds and two players run in behind at once."},
+     "why": {"sv": "De backar hem vid bollförlust.", "en": "They retreat when they lose the ball."},
+     "effect": {"sv": "Lägen innan deras block är på plats.", "en": "Chances before their block is in place."},
+     "requires": [{"answer": {"question": "q.on_loss.type", "in": ["retreat"]}}],
+     "risks": [{"sv": "Ett snabbt bolltapp ger dem bollen igen med oss uppslitna.", "en": "A quick loss gives them the ball again with us stretched."}],
+     "abort": {"sv": "De hinner hem innan vi är framme.", "en": "They get back before we arrive."},
+     "evaluate": [
+       {"id": "quick_chances", "label": {"sv": "Snabba lägen", "en": "Quick chances"}, "sign": "positive"},
+       {"id": "lost_quickly", "label": {"sv": "Snabba bolltapp", "en": "Quick losses"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "training_needs": ["attacking_transition"]},
+
+    {"id": "resp.attack_weak_rest", "version": 1, "area": "on_loss", "priority": 75,
+     "name": {"sv": "Attackera deras svaga restförsvar", "en": "Attack their weak rest defence"},
+     "command": {"sv": "ANFALL RESTEN", "en": "ATTACK THE REST"},
+     "instruction": {"sv": "Kommer vi förbi återerövringen: gå direkt mot mål. Anfallaren och bortre ytter löper; bollhållaren driver mot deras mittback.", "en": "If we get past the counter-press: go straight for goal. The striker and the far winger run; the ball carrier drives at their centre-back."},
+     "why": {"sv": "De återerövrar med många men har ett svagt restförsvar.", "en": "They counter-press with many but have a weak rest defence."},
+     "effect": {"sv": "Lägen i övertal efter bollvinst.", "en": "Chances with an overload after winning the ball."},
+     "requires": [
+       {"answer": {"question": "q.on_loss.type", "in": ["counter_press"]}},
+       {"answer": {"question": "q.loss.rest_defence", "in": ["weak"]}}
+     ],
+     "supports": [
+       {"answer": {"question": "q.loss.numbers", "in": ["3", "4"]}},
+       {"answer": {"question": "q.cp.advantage", "in": ["depth", "central"]}}
+     ],
+     "risks": [{"sv": "Går vi direkt för tidigt tappar vi bollen i deras press.", "en": "Going direct too early loses the ball in their press."}],
+     "abort": {"sv": "Vi tappar bollen innan vi kommer förbi.", "en": "We lose the ball before we get past."},
+     "evaluate": [
+       {"id": "overload", "label": {"sv": "Lägen i övertal", "en": "Chances with an overload"}, "sign": "positive"},
+       {"id": "lost_again", "label": {"sv": "Vi tappade bollen igen", "en": "We lost it again"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["on_loss.counter_press"],
+     "training_needs": ["attacking_transition"]},
+
+    {"id": "resp.beat_individual_press", "version": 1, "area": "on_loss", "priority": 65,
+     "name": {"sv": "Spela runt den ensamma pressaren", "en": "Play round the lone presser"},
+     "command": {"sv": "VÄGGEN", "en": "ONE-TWO"},
+     "instruction": {"sv": "De pressar en och en: närmaste spelare kommer nära för en väggpassning, sedan vänder vi spelet bort från pressen.", "en": "They press one at a time: the nearest player comes close for a one-two, then we turn play away from the press."},
+     "why": {"sv": "Deras återerövring är individuell, inte samordnad.", "en": "Their counter-press is individual, not coordinated."},
+     "effect": {"sv": "Vi behåller bollen och kommer ur pressen.", "en": "We keep the ball and get out of the press."},
+     "requires": [
+       {"answer": {"question": "q.on_loss.type", "in": ["counter_press"]}},
+       {"answer": {"question": "q.loss.coordination", "in": ["individual"]}}
+     ],
+     "supports": [{"answer": {"question": "q.loss.numbers", "in": ["1"]}}],
+     "risks": [{"sv": "Väggspel i trängsel kan brytas.", "en": "One-twos in a crowd can be cut out."}],
+     "abort": {"sv": "De bryter väggarna.", "en": "They cut out the one-twos."},
+     "evaluate": [
+       {"id": "kept_ball", "label": {"sv": "Vi behöll bollen", "en": "We kept the ball"}, "sign": "positive"},
+       {"id": "lost_again", "label": {"sv": "Vi tappade bollen igen", "en": "We lost it again"}, "sign": "negative"},
+       {"id": "no_change", "label": {"sv": "Ingen tydlig förändring", "en": "No clear change"}, "sign": "neutral"}
+     ],
+     "factors": ["on_loss.counter_press"],
+     "training_needs": ["combination_play"]},
 
     {"id": "resp.keep", "version": 1, "area": "organisation", "kind": "keep", "priority": 40,
      "name": {"sv": "Behåll nuvarande agerande", "en": "Keep what we do"},

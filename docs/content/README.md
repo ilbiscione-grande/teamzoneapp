@@ -26,7 +26,7 @@ lösningar – levereras som **innehållspaket i JSON**, inte som kod
 | `factors` | taktiska faktorer med vikt | Avgör vad som är "liknande situation" i erfarenhetsbanken. |
 | `questions` | fråga, block, område, svarstyp, svar | `suggested: true` = föreslås utan regel (grundbilden). Alla andra nås via regler och alltid via Övrigt. |
 | `rules` | `activate` (föreslå), `deprioritize` (sänk), `focus` (fokusområde i block 3) | `when` är ett villkor, `explain` är texten bakom "Varför". |
-| `responses` | taktiska lösningar | Träffprocent: varje `requires` väger 2, varje `verify` och `supports` 1; Ibland/Delvis/Varierar ger halva. Visas från `settings.solution_threshold` (standard 30 %), röd → grön ram efter procent. Ett `requires` som besvarats annorlunda eller `blocks` som gäller → föreslås inte. Alla `requires` uppfyllda: förstahand / att undersöka (`verify` saknas) / situationsberoende (`situational_when`). |
+| `responses` | taktiska lösningar | Träffprocent: varje `requires` väger 2, varje `verify` 1 (`supports` påverkar bara ordningen); Ibland/Delvis/Varierar ger halva. Visas från `settings.solution_threshold` (standard 30 %), röd → grön ram efter procent. Ett `requires` som besvarats annorlunda eller `blocks` som gäller → föreslås inte. Alla `requires` uppfyllda: förstahand / att undersöka (`verify` saknas) / situationsberoende (`situational_when`). |
 | `principles` | spelprinciper | Lagets egna hör hemma i lagpaketet. |
 
 **Svarstyper:** `single`, `multi`, `yes_no_sometimes`, `yes_partly_no`,

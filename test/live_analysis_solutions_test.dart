@@ -56,14 +56,15 @@ void main() {
 
   test('every requirement holds: first choice; a check open: to check', () {
     final found = suggest(inside);
-    // Best hit first; LÅS KANTEN is partly matched (the route only).
-    expect(ids(found), [
-      'resp.close_inside',
-      'resp.trap_middle',
-      'resp.lock_wide',
-    ]);
+    // Best hit first; then those partly matched (half their requirements,
+    // LÅS KANTEN among them), up to the package's maximum.
+    expect(ids(found).take(2), ['resp.close_inside', 'resp.trap_middle']);
+    expect(found, hasLength(content.maxSolutions));
+    expect(
+      found.skip(2).every((s) => s.standing == SolutionStanding.partial),
+      isTrue,
+    );
     expect(of(found, 'resp.close_inside').percent, 100);
-    expect(of(found, 'resp.lock_wide').standing, SolutionStanding.partial);
     expect(
       of(found, 'resp.close_inside').standing,
       SolutionStanding.firstChoice,
@@ -80,9 +81,9 @@ void main() {
   });
 
   test('a hit percentage: shown from 30 %, best first', () {
-    // Short build-up only: a third of STÄNG INSIDAN.
+    // The route only: a third of STÄNG INSIDAN.
     final short = suggest({
-      'q.build_up.type': ['short'],
+      'q.bu.route': ['wide'],
     });
     expect(of(short, 'resp.close_inside').percent, 33);
     expect(of(short, 'resp.close_inside').standing, SolutionStanding.partial);
@@ -94,12 +95,12 @@ void main() {
     expect(of(wide, 'resp.close_inside').percent, 67);
     final percents = [for (final s in wide) s.percent];
     expect(percents, [...percents]..sort((a, b) => b.compareTo(a)));
-    // Below the threshold: not shown (FÖRBI needs 2 of 4 points; one
-    // requirement of two hit is 50 %, but none hit is 0).
+    // Below the threshold: not shown (STÄNG INSIDAN with nothing of it
+    // hit; the formation brings no solution).
     expect(
       ids(
         suggest({
-          'q.press.height': ['high'],
+          'q.shape.formation': ['4-3-3'],
         }),
       ),
       isEmpty,
@@ -262,5 +263,204 @@ void main() {
     );
     expect(withDecision('active'), isNot(contains('resp.close_inside')));
     expect(withDecision('closed'), contains('resp.close_inside'));
+  });
+
+  // Package 0.4.0 (2026-12-08, the user's wish): solutions in every phase
+  // of play, each brought by the answers that describe it.
+  final scenarios = <String, (Map<String, List<String>>, String)>{
+    'keeper in the build-up': (
+      {
+        'q.build_up.type': ['short'],
+        'q.bu.keeper': ['yes'],
+      },
+      'resp.press_keeper',
+    ),
+    'build-up through their six': (
+      {
+        'q.build_up.type': ['short'],
+        'q.bu.route': ['central'],
+      },
+      'resp.shadow_pivot',
+    ),
+    'they lose it under press': (
+      {
+        'q.build_up.type': ['short'],
+        'q.bu.under_press': ['loses_ball'],
+      },
+      'resp.match_up_press',
+    ),
+    'they play through our press': (
+      {
+        'q.build_up.type': ['short'],
+        'q.bu.under_press': ['plays_through'],
+      },
+      'resp.mid_block',
+    ),
+    'inverted full-backs': (
+      {
+        'q.build_up.type': ['short'],
+        'q.bu.full_backs': ['inverted'],
+      },
+      'resp.follow_inverted',
+    ),
+    'they win the first ball': (
+      {
+        'q.build_up.type': ['long'],
+        'q.long.first_ball': ['theirs'],
+      },
+      'resp.first_ball',
+    ),
+    'long into depth': (
+      {
+        'q.build_up.type': ['long'],
+        'q.long.target': ['depth'],
+      },
+      'resp.guard_depth',
+    ),
+    'varied, long when pressed': (
+      {
+        'q.build_up.type': ['varied'],
+        'q.var.our_press': ['goes_long'],
+      },
+      'resp.force_long',
+    ),
+    'high press leaves a man free': (
+      {
+        'q.press.height': ['high'],
+        'q.press.free_player': ['fb'],
+      },
+      'resp.find_free_man',
+    ),
+    'high press with many': (
+      {
+        'q.press.height': ['high'],
+        'q.press.first_line': ['3'],
+      },
+      'resp.over_the_press',
+    ),
+    'high press directing outside': (
+      {
+        'q.press.height': ['high'],
+        'q.press.direction': ['outside'],
+      },
+      'resp.play_inside',
+    ),
+    'our six followed': (
+      {
+        'q.press.our_six': ['yes'],
+        'q.six.follow': ['yes'],
+      },
+      'resp.drag_six',
+    ),
+    'mid block shifts slowly': (
+      {
+        'q.press.height': ['mid'],
+        'q.mid.shift': ['slow'],
+      },
+      'resp.switch_play',
+    ),
+    'mid block far apart': (
+      {
+        'q.press.height': ['mid'],
+        'q.mid.distances': ['large'],
+      },
+      'resp.between_lines',
+    ),
+    'low block, half-spaces open': (
+      {
+        'q.press.height': ['low'],
+        'q.low.gaps': ['half_spaces'],
+      },
+      'resp.half_spaces',
+    ),
+    'low block, far side open': (
+      {
+        'q.press.height': ['low'],
+        'q.low.far_side': ['open'],
+      },
+      'resp.far_post',
+    ),
+    'space behind their full-back': (
+      {
+        'q.space.cause': ['fb_steps'],
+        'q.space.use': ['winger_run'],
+      },
+      'resp.behind_full_back',
+    ),
+    'they counter with one': (
+      {
+        'q.on_win.type': ['direct'],
+        'q.win.numbers': ['1'],
+      },
+      'resp.press_their_win',
+    ),
+    'they counter with runs': (
+      {
+        'q.on_win.type': ['direct'],
+        'q.win.runs': ['yes'],
+      },
+      'resp.rest_defence',
+    ),
+    'their first pass forward': (
+      {
+        'q.on_win.type': ['direct'],
+        'q.win.first_pass': ['forward'],
+      },
+      'resp.delay_first_pass',
+    ),
+    'they counter wide': (
+      {
+        'q.on_win.type': ['direct'],
+        'q.win.first_pass': ['wide'],
+      },
+      'resp.cover_wide_counter',
+    ),
+    'they retreat on a loss': (
+      {
+        'q.on_loss.type': ['retreat'],
+      },
+      'resp.before_they_settle',
+    ),
+    'weak rest defence': (
+      {
+        'q.on_loss.type': ['counter_press'],
+        'q.loss.rest_defence': ['weak'],
+      },
+      'resp.attack_weak_rest',
+    ),
+    'individual counter-press': (
+      {
+        'q.on_loss.type': ['counter_press'],
+        'q.loss.coordination': ['individual'],
+      },
+      'resp.beat_individual_press',
+    ),
+  };
+  for (final scenario in scenarios.entries) {
+    final (answers, solution) = scenario.value;
+    test('${scenario.key}: $solution, every requirement hit', () {
+      final found = suggest(answers);
+      expect(ids(found), contains(solution));
+      expect(of(found, solution).standing, isNot(SolutionStanding.partial));
+    });
+  }
+
+  test('one ground-picture answer already brings its phase, in red', () {
+    final found = suggest({
+      'q.on_win.type': ['direct'],
+    });
+    expect(found, isNotEmpty);
+    expect(found.every((s) => s.response.area == 'on_win'), isTrue);
+    expect(found.every((s) => s.percent < 100), isTrue);
+  });
+
+  test('an answer that contradicts a solution keeps it away', () {
+    final found = suggest({
+      'q.build_up.type': ['short'],
+      'q.bu.under_press': ['plays_through'],
+    });
+    expect(ids(found), contains('resp.mid_block'));
+    expect(ids(found), isNot(contains('resp.match_up_press')));
+    expect(ids(found), isNot(contains('resp.press_keeper')));
   });
 }

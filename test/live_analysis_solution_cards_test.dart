@@ -136,7 +136,7 @@ void main() {
     tester,
   ) async {
     final server = FakeAnalysisServer();
-    given(server, 'q.build_up.type', ['short']);
+    given(server, 'q.bu.route', ['wide']);
     await open(tester, server);
     final close = find.byKey(const Key('live2-solution-resp.close_inside'));
     expect(close, findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
     expect(early.hue, lessThan(20));
 
     // Two more answers: all of it, green.
-    given(server, 'q.bu.route', ['wide']);
+    given(server, 'q.build_up.type', ['short']);
     given(server, 'q.wide.path', ['inside']);
     await tester.pumpWidget(const SizedBox());
     await open(tester, server);
@@ -172,13 +172,15 @@ void main() {
   testWidgets('each solution stands under its phase of play', (tester) async {
     final server = FakeAnalysisServer();
     given(server, 'q.build_up.type', ['short']);
-    given(server, 'q.on_loss.type', ['counter_press']);
+    given(server, 'q.bu.route', ['wide']);
+    given(server, 'q.wide.path', ['inside']);
+    given(server, 'q.on_loss.type', ['retreat']);
     await open(tester, server);
     final theirBall = find.byKey(const Key('live2-solutions-their_ball'));
     final theyLose = find.byKey(const Key('live2-solutions-they_lose'));
     final close = find.byKey(const Key('live2-solution-resp.close_inside'));
-    final past = find.byKey(
-      const Key('live2-solution-resp.play_past_counter_press'),
+    final settle = find.byKey(
+      const Key('live2-solution-resp.before_they_settle'),
     );
     expect(theirBall, findsOneWidget);
     expect(theyLose, findsOneWidget);
@@ -191,17 +193,18 @@ void main() {
       findsOneWidget,
     );
     double top(Finder finder) => tester.getTopLeft(finder).dy;
-    // FÖRBI (50 %) first, under De tappar bollen; then De har bollen.
-    expect(top(theyLose), lessThan(top(past)));
-    expect(top(past), lessThan(top(theirBall)));
+    // STÄNG INSIDAN (100 %, priority 80) under De har bollen first, with
+    // the rest of its phase; then INNAN DE SAMLAS under De tappar bollen.
     expect(top(theirBall), lessThan(top(close)));
+    expect(top(close), lessThan(top(theyLose)));
+    expect(top(theyLose), lessThan(top(settle)));
   });
 
   testWidgets('the sheet shows the answers given, and changes them', (
     tester,
   ) async {
     final server = FakeAnalysisServer();
-    given(server, 'q.build_up.type', ['short']);
+    given(server, 'q.bu.route', ['wide']);
     await open(tester, server);
     await tap(
       tester,
@@ -211,14 +214,14 @@ void main() {
     await tester.drag(sheet, const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    final given_ = find.byKey(const Key('live2-check-answer-q.build_up.type'));
-    final route = find.byKey(const Key('live2-check-answer-q.bu.route'));
+    final given_ = find.byKey(const Key('live2-check-answer-q.bu.route'));
+    final build = find.byKey(const Key('live2-check-answer-q.build_up.type'));
     expect(
       tester.widget<Text>(given_).data,
       allOf(startsWith('Ditt svar: '), isNot(contains('Passar'))),
     );
     expect(
-      tester.widget<Text>(route).data,
+      tester.widget<Text>(build).data,
       allOf(startsWith('Inte besvarad än'), contains('Passar: ')),
     );
     String standing() => tester
@@ -227,19 +230,19 @@ void main() {
     expect(standing(), contains('33 %'));
 
     // Answered in the sheet: it stays open and follows.
-    await tap(tester, find.byKey(const Key('live2-check-q.bu.route')));
-    final card = find.byKey(const Key('live2-check-card-q.bu.route'));
+    await tap(tester, find.byKey(const Key('live2-check-q.build_up.type')));
+    final card = find.byKey(const Key('live2-check-card-q.build_up.type'));
     expect(card, findsOneWidget);
     await tap(
       tester,
       find.descendant(
         of: card,
-        matching: find.byKey(const Key('live2-answer-wide')),
+        matching: find.byKey(const Key('live2-answer-short')),
       ),
     );
     expect(sheet, findsOneWidget);
     expect(card, findsNothing);
-    expect(tester.widget<Text>(route).data, startsWith('Ditt svar: '));
+    expect(tester.widget<Text>(build).data, startsWith('Ditt svar: '));
     // Up at the top of the sheet: the new percentage.
     await tester.drag(sheet, const Offset(0, 600));
     await tester.pumpAndSettle();
@@ -248,12 +251,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Changed again: the answer before is marked.
-    await tap(tester, find.byKey(const Key('live2-check-q.bu.route')));
-    final wide = find.descendant(
+    await tap(tester, find.byKey(const Key('live2-check-q.build_up.type')));
+    final short = find.descendant(
       of: card,
-      matching: find.byKey(const Key('live2-answer-wide')),
+      matching: find.byKey(const Key('live2-answer-short')),
     );
-    expect(tester.widget(wide), isA<FilledButton>());
+    expect(tester.widget(short), isA<FilledButton>());
   });
 
   test('the tone runs from red at the threshold to green at 100 %', () {

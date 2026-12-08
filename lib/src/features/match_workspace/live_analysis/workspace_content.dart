@@ -118,16 +118,25 @@ Future<AnalysisContent> loadLiveAnalysisContent(
 /// The bundled package's JSON (the base when the server has no global
 /// package).
 Future<Map<String, dynamic>> bundledContentJson({AssetBundle? bundle}) async =>
-    jsonDecode(await (bundle ?? rootBundle).loadString(bundledContentAsset))
-        as Map<String, dynamic>;
+    jsonDecode(await _bundledText(bundle)) as Map<String, dynamic>;
+
+/// The package's text, decoded here: `loadString` hands files over 50 kB
+/// to another isolate, which a widget test's clock never waits for (the
+/// package passed 50 kB with 0.4.0). Decoding ~100 kB takes well under a
+/// millisecond.
+Future<String> _bundledText(AssetBundle? bundle) async {
+  final data = await (bundle ?? rootBundle).load(bundledContentAsset);
+  return utf8.decode(
+    data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+  );
+}
 
 /// The package that comes with the app (names and labels where no match
 /// is at hand, e.g. the experience view).
 Future<AnalysisContent> loadBundledLiveAnalysisContent({
   AssetBundle? bundle,
 }) async {
-  final bundled = await (bundle ?? rootBundle).loadString(bundledContentAsset);
-  return _valid(jsonDecode(bundled))!;
+  return _valid(jsonDecode(await _bundledText(bundle)))!;
 }
 
 AnalysisContent? _valid(Object? json) {
