@@ -271,6 +271,20 @@ En arbetsyta i Analys (Live-växeln Rapportering | Analys finns kvar).
   diskret påminnelse; fördjupad utvärdering i ett ark.
 - **Surfplatta/desktop**: tre kolumner – frågor | matchbild | lösningar +
   aktiva. Samma flöde.
+- **Mobil, städad 2026-12-09** (användaren: gränssnittet var stökigt på
+  mobil):
+  - Matchbilden är en rad, "Matchbilden · 28 svar · 2 att kontrollera", som
+    fälls ut på plats. Varje rad visar hela frågan och svaret i stället för
+    lösryckta svarsknappar. Surfplattan visar den utfälld.
+  - Lösningskorten har inga fasrubriker längre (avviker från önskemålet
+    2026-12-07). Fasen står på kortets andra rad med fasens ikon och färg.
+    De tre bästa visas, resten bakom "Visa fler (n)". Det korta varför står
+    i arket.
+  - Blockflikarna: på mobil har det valda blocket sitt namn och de andra
+    sitt nummer (bock när det är klart).
+  - "Det räcker för det här blocket" är en rad med länken Fler frågor.
+  - Klockan: från minut 150 visas "Klockan går fortfarande" i stället för
+    minuten (en match som aldrig avslutats i Rapportering visade 361').
 
 ## 10. Migreringsstrategi
 

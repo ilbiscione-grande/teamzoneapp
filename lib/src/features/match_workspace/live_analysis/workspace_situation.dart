@@ -223,3 +223,11 @@ class QuestionHeading extends StatelessWidget {
 /// The name of a phase of play (shape, their_ball, …).
 ContentLabel situationLabel(String situation) =>
     _looks[situation]?.label ?? ContentLabel(situation, situation);
+
+/// A phase of play's icon and colour, for a card that names its phase on
+/// one line (the solution cards, 2026-12-09); null for an unknown one.
+({IconData icon, Color color})? situationStyle(String? situation) =>
+    switch (_looks[situation]) {
+      final look? => (icon: look.icon, color: look.color),
+      null => null,
+    };

@@ -17,11 +17,11 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_answers.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_question.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_records.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_solutions.dart';
@@ -166,7 +166,7 @@ class _Workspace extends StatelessWidget {
         final side = [
           LiveSolutions(controller: controller),
           OwnInstructionButton(controller: controller),
-          _Picture(controller: controller),
+          LiveAnswers(controller: controller, alwaysOpen: true),
           _Flags(controller: controller),
           _Ahead(controller: controller),
         ];
@@ -203,7 +203,7 @@ class _Workspace extends StatelessWidget {
                         LiveSolutions(controller: controller),
                         OwnInstructionButton(controller: controller),
                         const SizedBox(height: 16),
-                        _Picture(controller: controller),
+                        LiveAnswers(controller: controller),
                       ],
                     ),
             ),
@@ -215,6 +215,9 @@ class _Workspace extends StatelessWidget {
   }
 }
 
+/// Past this minute no match is still on: the clock was left running.
+const overdueMinute = 150;
+
 class _Header extends StatelessWidget {
   const _Header({required this.controller});
   final LiveWorkspaceController controller;
@@ -224,6 +227,7 @@ class _Header extends StatelessWidget {
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
     final match = controller.match;
+    final overdue = (match.minute ?? 0) >= overdueMinute;
     final (icon, text) = switch (controller.sync.state) {
       AnalysisSyncState.synced => (
         Icons.cloud_done_outlined,
@@ -244,8 +248,13 @@ class _Header extends StatelessWidget {
             child: Text(
               [
                 '${match.us}–${match.them}',
-                if (match.minute != null) "${match.minute! + 1}'",
-                if (match.period != null)
+                // A match never ended in Rapportering keeps counting
+                // (2026-12-09: 361'): say so instead of the minute.
+                if (overdue)
+                  swedish ? 'Klockan går fortfarande' : 'The clock still runs'
+                else if (match.minute != null)
+                  "${match.minute! + 1}'",
+                if (match.period != null && !overdue)
                   swedish
                       ? '${match.period}:a halvlek'
                       : 'Half ${match.period}',
@@ -278,40 +287,97 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// The blocks, with how far each has come; a tap goes there.
+/// The blocks, with how far each has come; a tap goes there. On a phone
+/// the chosen one has its name and the others their number (2026-12-09:
+/// three names side by side were all cut off).
 class _Blocks extends StatelessWidget {
   const _Blocks({required this.controller});
   final LiveWorkspaceController controller;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
     final progress = {
       for (final item in controller.result.progress) item.block.id: item,
     };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: SegmentedButton<String>(
-        key: const Key('live2-blocks'),
-        showSelectedIcon: false,
-        style: const ButtonStyle(visualDensity: VisualDensity.compact),
-        segments: [
-          for (final block in controller.content.blocks)
-            ButtonSegment(
-              value: block.id,
-              label: Text(
-                _blockText(block, progress[block.id], swedish),
-                key: Key('live2-block-${block.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    final blocks = controller.content.blocks;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 600;
+        return Padding(
+          key: const Key('live2-blocks'),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            children: [
+              for (final (index, block) in blocks.indexed) ...[
+                if (index > 0) const SizedBox(width: 6),
+                _tab(
+                  theme,
+                  index,
+                  block,
+                  progress[block.id],
+                  narrow: narrow,
+                  swedish: swedish,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _tab(
+    ThemeData theme,
+    int index,
+    ContentBlock block,
+    BlockProgress? progress, {
+    required bool narrow,
+    required bool swedish,
+  }) {
+    final selected = block.id == controller.block;
+    final done =
+        progress != null &&
+        progress.relevant > 0 &&
+        progress.answered >= progress.relevant;
+    final full = _blockText(block, progress, swedish);
+    final text = selected || !narrow ? full : '${index + 1}${done ? ' ✓' : ''}';
+    final scheme = theme.colorScheme;
+    return Expanded(
+      flex: narrow && selected ? 4 : 1,
+      child: Tooltip(
+        message: full,
+        child: Material(
+          color: selected ? scheme.secondaryContainer : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => controller.chooseBlock(block.id),
+            child: SizedBox(
+              height: 36,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    text,
+                    key: Key('live2-block-${block.id}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: selected
+                          ? scheme.onSecondaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
             ),
-        ],
-        selected: {?controller.block},
-        emptySelectionAllowed: true,
-        onSelectionChanged: (value) {
-          if (value.isNotEmpty) controller.chooseBlock(value.first);
-        },
+          ),
+        ),
       ),
     );
   }
@@ -333,19 +399,26 @@ class _QuestionPane extends StatelessWidget {
     final question = controller.current;
     if (question == null && controller.shareTaken) {
       // The block's share is asked (step 4c): rest, more is one tap away.
+      // One line, so the solutions come up (2026-12-09).
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        child: Column(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
           key: const Key('live2-share-taken'),
           children: [
-            Text(
-              swedish
-                  ? 'Det räcker för det här blocket. Titta på matchen.'
-                  : 'That is enough for this block. Watch the match.',
-              textAlign: TextAlign.center,
+            Icon(
+              Icons.visibility_outlined,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 8),
-            OutlinedButton(
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                swedish
+                    ? 'Klart för blocket – titta på matchen.'
+                    : 'Block done – watch the match.',
+              ),
+            ),
+            TextButton(
               key: const Key('live2-more'),
               onPressed: controller.askMore,
               child: Text(swedish ? 'Fler frågor' : 'More questions'),
@@ -381,89 +454,6 @@ class _QuestionPane extends StatelessWidget {
         onSkip: () => controller.skip(question),
       ),
     );
-  }
-}
-
-/// Matchbilden: the current answers, a tap to change. An answer to verify
-/// is marked.
-class _Picture extends StatelessWidget {
-  const _Picture({required this.controller});
-  final LiveWorkspaceController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final swedish = AppStrings.of(context).isSwedish;
-    final answers = controller.answers;
-    final standing = controller.result.standing;
-    // Grouped by area, in the package's order, under its situation.
-    final groups = <String, List<Widget>>{};
-    for (final question in controller.content.questions) {
-      if (answers[question.id] == null ||
-          standing[question.id] == AnswerStanding.historical) {
-        continue;
-      }
-      groups
-          .putIfAbsent(question.area, () => [])
-          .add(
-            ActionChip(
-              key: Key('live2-picture-${question.id}'),
-              avatar: standing[question.id] == AnswerStanding.stale
-                  ? const Icon(Icons.error_outline, size: 18)
-                  : null,
-              label: Text(
-                _pictureText(
-                  question,
-                  answerValues(answers[question.id]!),
-                  swedish,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onPressed: () => unawaited(
-                showLiveQuestionSheet(context, controller, question),
-              ),
-            ),
-          );
-    }
-    if (groups.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final area in controller.content.areas)
-          if (groups[area.id] != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SituationTag(
-                    content: controller.content,
-                    area: area.id,
-                    compact: true,
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(spacing: 6, runSpacing: 6, children: groups[area.id]!),
-                ],
-              ),
-            ),
-      ],
-    );
-  }
-
-  /// With its short name when the package gives one ("Uppspelsform:
-  /// 3+2"); a formation or named answer otherwise stands alone; a yes/no
-  /// always says what it answers.
-  String _pictureText(ContentQuestion question, Set<String> values, bool sv) {
-    final text = answerText(question, values, swedish: sv);
-    final short = question.short;
-    if (short != null) return '${short.of(swedish: sv)}: $text';
-    if (!standardAnswerTypes.contains(question.type) ||
-        question.type == 'formation') {
-      return text;
-    }
-    final name = question.label.of(swedish: sv);
-    final cut = name.length > 22 ? '${name.substring(0, 21)}…' : name;
-    return '$cut: $text';
   }
 }
 

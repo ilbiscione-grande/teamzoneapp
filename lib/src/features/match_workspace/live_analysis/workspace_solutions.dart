@@ -2,8 +2,10 @@
 /// at most three short cards – the command, how sure, why in one line – and
 /// a sheet with the rest. What is still to check is a tap away from its
 /// question. Choosing, adapting and saving one (step 2b) is at its foot.
-/// The cards stand under the phase of play they are for – De har bollen,
-/// De tappar bollen … – the phase with the best match first (2026-12-07).
+/// Each card names its phase of play – De har bollen, De tappar bollen …
+/// – on its second line, best first; three show and the rest are one tap
+/// away (2026-12-09: a heading per phase over one card each was too much
+/// on a phone; before that, 2026-12-07, the cards stood under headings).
 library;
 
 import 'dart:async';
@@ -39,12 +41,23 @@ Color matchColor(int percent, int threshold) {
 }
 
 /// The cards, or nothing while no solution fits.
-class LiveSolutions extends StatelessWidget {
+class LiveSolutions extends StatefulWidget {
   const LiveSolutions({super.key, required this.controller});
   final LiveWorkspaceController controller;
 
   @override
+  State<LiveSolutions> createState() => _LiveSolutionsState();
+}
+
+/// How many cards show before "Visa fler".
+const shownSolutions = 3;
+
+class _LiveSolutionsState extends State<LiveSolutions> {
+  var _all = false;
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final solutions = controller.solutions;
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
@@ -71,47 +84,37 @@ class LiveSolutions extends StatelessWidget {
         ),
       );
     }
-    // By phase of play, in the order of their best card.
-    final groups = <String, List<SolutionSuggestion>>{};
-    for (final solution in solutions) {
-      final area = solution.response.area;
-      final situation =
-          controller.content.areas
-              .where((item) => item.id == area)
-              .firstOrNull
-              ?.situation ??
-          area;
-      groups.putIfAbsent(situation, () => []).add(solution);
-    }
+    final shown = _all ? solutions : solutions.take(shownSolutions).toList();
+    final more = solutions.length - shown.length;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
         key: const Key('live2-solutions'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final group in groups.entries) ...[
-            // "Lösningar" beside the first phase: one line less to scroll.
-            Padding(
-              key: Key('live2-solutions-${group.key}'),
-              padding: const EdgeInsets.only(top: 2, bottom: 6),
-              child: Row(
-                children: [
-                  if (group.key == groups.keys.first) ...[
-                    Text(
-                      swedish ? 'Lösningar' : 'Solutions',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Flexible(child: SituationHeading(situation: group.key)),
-                ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(
+              swedish ? 'Lösningar' : 'Solutions',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            for (final solution in group.value)
-              _SolutionCard(controller: controller, solution: solution),
-          ],
+          ),
+          for (final solution in shown)
+            _SolutionCard(controller: controller, solution: solution),
+          if (more > 0)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('live2-solutions-more'),
+                icon: const Icon(Icons.expand_more),
+                label: Text(
+                  swedish ? 'Visa fler ($more)' : 'Show more ($more)',
+                ),
+                onPressed: () => setState(() => _all = true),
+              ),
+            ),
         ],
       ),
     );
@@ -132,6 +135,11 @@ class _SolutionCard extends StatelessWidget {
       solution.percent,
       controller.content.solutionThreshold,
     );
+    final situation = controller.content.areas
+        .where((item) => item.id == response.area)
+        .firstOrNull
+        ?.situation;
+    final style = situationStyle(situation);
     return Card(
       key: Key('live2-solution-${response.id}'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -161,15 +169,30 @@ class _SolutionCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    Text(
-                      [
-                        _standingText[solution.standing]!.of(swedish: swedish),
-                        if (response.why != null)
-                          response.why!.of(swedish: swedish),
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: color),
+                    Row(
+                      key: Key('live2-solution-phase-${response.id}'),
+                      children: [
+                        if (style != null) ...[
+                          Icon(style.icon, size: 14, color: style.color),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: Text(
+                            [
+                              if (situation != null)
+                                situationLabel(situation).of(swedish: swedish),
+                              _standingText[solution.standing]!.of(
+                                swedish: swedish,
+                              ),
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     ExperienceLine(summary: controller.summaries[response.id]),
                   ],

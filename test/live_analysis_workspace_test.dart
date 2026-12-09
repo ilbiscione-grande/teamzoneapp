@@ -70,7 +70,23 @@ void main() {
 
   Finder card(String question) => find.byKey(ValueKey('live2-card-$question'));
 
+  /// Opens Matchbilden (one line on a phone, 2026-12-09).
+  Future<void> openAnswers(WidgetTester tester) async {
+    final toggle = find.byKey(const Key('live2-answers-toggle'));
+    if (find
+            .byKey(const Key('live2-picture-q.shape.formation'))
+            .evaluate()
+            .isNotEmpty ||
+        toggle.evaluate().isEmpty) {
+      return;
+    }
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> tap(WidgetTester tester, String key) async {
+    if (key.startsWith('live2-picture-q')) await openAnswers(tester);
     final target = find.byKey(Key(key));
     await tester.ensureVisible(target);
     await tester.tap(target);
@@ -107,6 +123,7 @@ void main() {
       findsOneWidget,
     );
     expect(card('q.press.height'), findsOneWidget);
+    await openAnswers(tester);
     expect(
       find.descendant(
         of: find.byKey(const Key('live2-picture-q.shape.formation')),
@@ -191,10 +208,30 @@ void main() {
     await tap(tester, 'live2-other-area-press');
     await tap(tester, 'live2-other-q.press.first_line');
     for (final line in ['1', '1+2', '2', '2+2', '3', '4+']) {
-      expect(find.text(line), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text(line),
+        ),
+        findsOneWidget,
+      );
     }
     await tap(tester, 'live2-answer-1-2');
     expect(kind(server, 'answer').single['detail']['values'], ['1-2']);
+  });
+
+  // 2026-12-09: three block names side by side were cut off on a phone.
+  testWidgets('a phone names the chosen block, numbers the others', (
+    tester,
+  ) async {
+    await open(tester, FakeAnalysisServer());
+    String text(String block) =>
+        tester.widget<Text>(find.byKey(Key('live2-block-$block'))).data!;
+    expect(text('b1'), startsWith('Grundbilden'));
+    expect(text('b2'), '2');
+    await tap(tester, 'live2-block-b2');
+    expect(text('b2'), startsWith('Beteenden'));
+    expect(text('b1'), startsWith('1'));
   });
 
   testWidgets('Oklart is an answer of its own', (tester) async {

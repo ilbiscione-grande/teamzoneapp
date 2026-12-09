@@ -78,10 +78,27 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder picture(String device, String text) => find.descendant(
-    of: on(device, 'live2-picture-q.shape.formation'),
-    matching: find.text(text),
-  );
+  /// Opens Matchbilden on [device] (one line on a phone, 2026-12-09).
+  Future<void> openAnswers(WidgetTester tester, String device) async {
+    final row = on(device, 'live2-picture-q.shape.formation');
+    final toggle = on(device, 'live2-answers-toggle');
+    if (row.evaluate().isNotEmpty || toggle.evaluate().isEmpty) return;
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+  }
+
+  Future<Finder> picture(
+    WidgetTester tester,
+    String device,
+    String text,
+  ) async {
+    await openAnswers(tester, device);
+    return find.descendant(
+      of: on(device, 'live2-picture-q.shape.formation'),
+      matching: find.text(text),
+    );
+  }
 
   testWidgets('an answer, a change and an undo reach the other device', (
     tester,
@@ -90,23 +107,24 @@ void main() {
     await open(tester, server);
 
     await tap(tester, 'a', 'live2-answer-4-3-3');
-    expect(picture('b', '4-3-3'), findsOneWidget);
+    expect(await picture(tester, 'b', '4-3-3'), findsOneWidget);
     // B moves on too: the question is answered.
     expect(on('b', 'live2-card-q.shape.formation'), findsNothing);
     expect(on('b', 'live2-card-q.press.height'), findsOneWidget);
 
     // B sees it differently and changes it; A follows.
+    await openAnswers(tester, 'b');
     await tap(tester, 'b', 'live2-picture-q.shape.formation');
     await tester.tap(find.byKey(const Key('live2-answer-4-4-2')).last);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(picture('a', '4-4-2'), findsOneWidget);
+    expect(await picture(tester, 'a', '4-4-2'), findsOneWidget);
 
     // Ångra on A takes back A's own step only: B's change stands.
     await tap(tester, 'a', 'live2-undo');
-    expect(picture('a', '4-4-2'), findsOneWidget);
-    expect(picture('b', '4-4-2'), findsOneWidget);
+    expect(await picture(tester, 'a', '4-4-2'), findsOneWidget);
+    expect(await picture(tester, 'b', '4-4-2'), findsOneWidget);
     expect(
       server.items.values.where((item) => item['state'] == 'active'),
       hasLength(1),
@@ -147,14 +165,14 @@ void main() {
     server.online = false;
     await tap(tester, 'a', 'live2-answer-4-3-3');
     // A shows it at once; nothing has reached the server or B.
-    expect(picture('a', '4-3-3'), findsOneWidget);
+    expect(await picture(tester, 'a', '4-3-3'), findsOneWidget);
     expect(server.items, isEmpty);
-    expect(picture('b', '4-3-3'), findsNothing);
+    expect(await picture(tester, 'b', '4-3-3'), findsNothing);
 
     server.online = true;
     // Back: the next registration takes the waiting one along.
     await tap(tester, 'a', 'live2-answer-high');
     expect(server.items, hasLength(2));
-    expect(picture('b', '4-3-3'), findsOneWidget);
+    expect(await picture(tester, 'b', '4-3-3'), findsOneWidget);
   });
 }

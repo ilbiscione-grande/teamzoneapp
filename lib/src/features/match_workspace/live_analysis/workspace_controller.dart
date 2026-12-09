@@ -117,6 +117,16 @@ class LiveWorkspaceController extends ChangeNotifier {
   Set<String> get skipped => Set.unmodifiable(_skipped);
   bool get canUndo => _steps.isNotEmpty && canEdit;
 
+  /// Whether Matchbilden is open on a phone: kept here, so it stays open
+  /// while the list scrolls it away and back.
+  bool get answersOpen => _answersOpen;
+  var _answersOpen = false;
+  set answersOpen(bool open) {
+    if (open == _answersOpen) return;
+    _answersOpen = open;
+    notifyListeners();
+  }
+
   set match(WorkspaceMatch value) {
     _match = value;
     if (_chosen != null && _autoBlock != _chosenAt) _chosen = null;

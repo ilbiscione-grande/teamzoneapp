@@ -169,35 +169,55 @@ void main() {
     expect(HSLColor.fromColor(border()).hue, closeTo(120, 1));
   });
 
-  testWidgets('each solution stands under its phase of play', (tester) async {
+  // 2026-12-09: the phase is on the card's second line, not a heading;
+  // three cards show, the rest behind Visa fler.
+  testWidgets('each card names its phase; three show, then Visa fler', (
+    tester,
+  ) async {
     final server = FakeAnalysisServer();
     given(server, 'q.build_up.type', ['short']);
     given(server, 'q.bu.route', ['wide']);
     given(server, 'q.wide.path', ['inside']);
     given(server, 'q.on_loss.type', ['retreat']);
     await open(tester, server);
-    final theirBall = find.byKey(const Key('live2-solutions-their_ball'));
-    final theyLose = find.byKey(const Key('live2-solutions-they_lose'));
-    final close = find.byKey(const Key('live2-solution-resp.close_inside'));
-    final settle = find.byKey(
-      const Key('live2-solution-resp.before_they_settle'),
+    final cards = find.byWidgetPredicate(
+      (widget) =>
+          widget is Card &&
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith(
+            'live2-solution-resp.',
+          ),
     );
-    expect(theirBall, findsOneWidget);
-    expect(theyLose, findsOneWidget);
+    final shown = cards.evaluate().length;
+    expect(shown, lessThanOrEqualTo(3));
     expect(
-      find.descendant(of: theirBall, matching: find.text('DE HAR BOLLEN')),
+      find.descendant(
+        of: find.byKey(const Key('live2-solution-phase-resp.close_inside')),
+        matching: find.textContaining('De har bollen ·'),
+      ),
       findsOneWidget,
     );
+    final more = find.byKey(const Key('live2-solutions-more'));
+    if (more.evaluate().isNotEmpty) {
+      await tap(tester, more);
+      expect(cards.evaluate().length, greaterThan(shown));
+    }
+    final settle = find.byKey(
+      const Key('live2-solution-phase-resp.before_they_settle'),
+    );
     expect(
-      find.descendant(of: theyLose, matching: find.text('DE TAPPAR BOLLEN')),
+      find.descendant(
+        of: settle,
+        matching: find.textContaining('De tappar bollen ·'),
+      ),
       findsOneWidget,
     );
     double top(Finder finder) => tester.getTopLeft(finder).dy;
-    // STÄNG INSIDAN (100 %, priority 80) under De har bollen first, with
-    // the rest of its phase; then INNAN DE SAMLAS under De tappar bollen.
-    expect(top(theirBall), lessThan(top(close)));
-    expect(top(close), lessThan(top(theyLose)));
-    expect(top(theyLose), lessThan(top(settle)));
+    // Best first: STÄNG INSIDAN (100 %, priority 80) before INNAN DE SAMLAS.
+    expect(
+      top(find.byKey(const Key('live2-solution-resp.close_inside'))),
+      lessThan(top(settle)),
+    );
   });
 
   testWidgets('the sheet shows the answers given, and changes them', (
