@@ -272,7 +272,8 @@
         "factors": {"$ref": "#/$defs/ids"},
         "priority": {"$ref": "#/$defs/priority"},
         "training_needs": {"$ref": "#/$defs/ids"},
-        "tacticsboard": {"type": "string", "maxLength": 120}
+        "tacticsboard": {"type": "string", "maxLength": 120},
+        "hidden": {"type": "boolean"}
       }
     },
     "principle": {

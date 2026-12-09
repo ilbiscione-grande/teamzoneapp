@@ -1,0 +1,283 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_library.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_library_view.dart';
+
+/// Own solutions, steps E2–E3 (docs/implementation/live-analysis-solution-
+/// editor.md): the list under Analysinnehåll and the form.
+void main() {
+  final bundled = Map<String, dynamic>.from(
+    jsonDecode(
+          File('assets/live_analysis/teamzone_example.json').readAsStringSync(),
+        )
+        as Map,
+  );
+
+  Future<_Library> open(
+    WidgetTester tester, {
+    Set<String> may = const {'team'},
+    Size size = const Size(420, 900),
+  }) async {
+    final source = _Library(may);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        supportedLocales: const [Locale('sv'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Scaffold(
+          body: ContentLibraryView(
+            teamId: 'team',
+            source: source,
+            loadBase: () async => bundled,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('content-solutions')));
+    await tester.pumpAndSettle();
+    return source;
+  }
+
+  /// Scrolls [target] into view, building it first in a lazy list.
+  Future<void> reveal(WidgetTester tester, Finder target) async {
+    if (target.evaluate().isEmpty) {
+      final list = ['sol-question-list', 'sol-form', 'sol-list']
+          .map((key) => find.byKey(Key(key)))
+          .firstWhere((finder) => finder.evaluate().isNotEmpty);
+      final scrollable = find
+          .descendant(of: list, matching: find.byType(Scrollable))
+          .first;
+      // From the top down, moving the list itself: a drag could land on a
+      // text field that scrolls on its own.
+      final position = tester.state<ScrollableState>(scrollable).position;
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      while (target.evaluate().isEmpty &&
+          position.pixels < position.maxScrollExtent) {
+        position.jumpTo(
+          (position.pixels + 200).clamp(0, position.maxScrollExtent),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String key) async {
+    final target = find.byKey(Key(key));
+    await reveal(tester, target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  /// Saves; a warning (same answers as another) is passed.
+  Future<void> save(WidgetTester tester) async {
+    await tap(tester, 'sol-save');
+    final anyway = find.byKey(const Key('sol-save-anyway'));
+    if (anyway.evaluate().isNotEmpty) {
+      await tester.tap(anyway);
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> type(WidgetTester tester, String key, String text) async {
+    final target = find.byKey(Key(key));
+    await reveal(tester, target);
+    await tester.enterText(target, text);
+    // A focused field pulls the list back to itself.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+  }
+
+  Future<String> origin(WidgetTester tester, String id) async {
+    final target = find.byKey(Key('sol-origin-$id'));
+    await reveal(tester, target);
+    final chip = tester.widget<Chip>(target);
+    return (chip.label as Text).data!;
+  }
+
+  Map<String, dynamic> response(_Library source, String id) =>
+      Map<String, dynamic>.from(
+        (source.imported.last.$2['responses'] as List).singleWhere(
+              (r) => r['id'] == id,
+            )
+            as Map,
+      );
+
+  testWidgets('a new solution on a small phone, saved in the team package', (
+    tester,
+  ) async {
+    final source = await open(tester, size: const Size(360, 640));
+    expect(await origin(tester, 'resp.close_inside'), 'TeamZone');
+    await tap(tester, 'sol-new');
+
+    // Nothing filled in: explained, not saved.
+    await save(tester);
+    expect(find.byKey(const Key('sol-issues')), findsOneWidget);
+    expect(source.imported, isEmpty);
+
+    await tap(tester, 'sol-area-build_up');
+    await type(tester, 'sol-command', 'Stäng kanten');
+    await type(tester, 'sol-name', 'Stäng kanten högt');
+    await type(tester, 'sol-instruction', 'Yttern pressar utifrån och in.');
+    await tap(tester, 'sol-add-requires');
+    await tap(tester, 'sol-area-group-build_up');
+    await tap(tester, 'sol-q-q.build_up.type');
+    await tap(tester, 'sol-a-short');
+    await tap(tester, 'sol-pick-done');
+    await reveal(tester, find.byKey(const Key('sol-preview')));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('sol-preview')),
+        matching: find.text('STÄNG KANTEN'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Visas när: Kort'), findsOneWidget);
+    await save(tester);
+
+    final package = source.imported.single;
+    expect(package.$1, 'team');
+    expect(package.$2['package']['key'], 'team.team');
+    expect(package.$2['package']['version'], '1.0.0');
+    final saved = (package.$2['responses'] as List).single as Map;
+    expect(saved['id'], startsWith('resp.team.stang_kanten-'));
+    expect(saved['requires'], [
+      {
+        'answer': {
+          'question': 'q.build_up.type',
+          'in': ['short'],
+        },
+      },
+    ]);
+    expect(find.text('Sparad. Gäller från nästa match.'), findsOneWidget);
+    expect(await origin(tester, '${saved['id']}'), 'Lagets');
+  });
+
+  testWidgets('rewrite TeamZone\'s, then back to the original', (tester) async {
+    final source = await open(tester);
+    await tap(tester, 'sol-row-resp.close_inside');
+    await tap(tester, 'sol-act-rewrite');
+    // What it builds on is filled in.
+    final kept = find.byKey(const Key('sol-requires-q.wide.path'));
+    await reveal(tester, kept);
+    expect(kept, findsOneWidget);
+    await type(tester, 'sol-command', 'Stäng in');
+    await save(tester);
+    expect(response(source, 'resp.close_inside')['command']['sv'], 'STÄNG IN');
+    expect(await origin(tester, 'resp.close_inside'), 'Omskriven');
+
+    await tap(tester, 'sol-row-resp.close_inside');
+    await tap(tester, 'sol-act-restore');
+    expect(source.imported.last.$2['responses'], isEmpty);
+    expect(source.imported.last.$2['package']['version'], '1.0.1');
+    expect(await origin(tester, 'resp.close_inside'), 'TeamZone');
+  });
+
+  testWidgets('hide one for the team and show it again', (tester) async {
+    final source = await open(tester);
+    await tap(tester, 'sol-row-resp.close_inside');
+    await tap(tester, 'sol-act-hide');
+    expect(response(source, 'resp.close_inside')['hidden'], isTrue);
+    expect(await origin(tester, 'resp.close_inside'), 'Dold');
+
+    await tap(tester, 'sol-row-resp.close_inside');
+    await tap(tester, 'sol-act-show');
+    expect(source.imported.last.$2['responses'], isEmpty);
+    expect(await origin(tester, 'resp.close_inside'), 'TeamZone');
+  });
+
+  testWidgets('an own one is deleted after a question', (tester) async {
+    final source = await open(tester);
+    await tap(tester, 'sol-new');
+    await tap(tester, 'sol-area-on_loss');
+    await type(tester, 'sol-command', 'Direkt');
+    await type(tester, 'sol-name', 'Spela direkt');
+    await type(tester, 'sol-instruction', 'Första passningen framåt.');
+    await tap(tester, 'sol-add-requires');
+    await tap(tester, 'sol-area-group-on_loss');
+    await tap(tester, 'sol-q-q.on_loss.type');
+    await tap(tester, 'sol-a-retreat');
+    await tap(tester, 'sol-pick-done');
+    await save(tester);
+    final id =
+        '${(source.imported.single.$2['responses'] as List).single['id']}';
+
+    await tap(tester, 'sol-row-$id');
+    await tap(tester, 'sol-act-delete');
+    await tap(tester, 'sol-delete-confirm');
+    expect(source.imported.last.$2['responses'], isEmpty);
+    expect(find.byKey(Key('sol-row-$id')), findsNothing);
+  });
+
+  testWidgets('without the right to plan: the list only', (tester) async {
+    final source = await open(tester, may: const {});
+    expect(find.byKey(const Key('sol-new')), findsNothing);
+    await tester.tap(find.byKey(const Key('sol-row-resp.close_inside')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sol-act-rewrite')), findsNothing);
+    expect(source.imported, isEmpty);
+  });
+}
+
+/// The server's packages: an import makes a new active version and
+/// retires the one before with the same key.
+class _Library implements ContentLibrarySource {
+  _Library(this.may);
+  final Set<String> may;
+  final rows = <Map<String, dynamic>>[];
+  final packages = <String, Map<String, dynamic>>{};
+  final imported = <(String, Map<String, dynamic>)>[];
+
+  @override
+  Future<ContentLibrary> list(String teamId) async => ContentLibrary.fromJson({
+    'may_import': {for (final scope in may) scope: true},
+    'packages': rows,
+  });
+
+  @override
+  Future<Map<String, dynamic>> export(String packageId, String teamId) async =>
+      Map<String, dynamic>.from(
+        jsonDecode(jsonEncode(packages[packageId])) as Map,
+      );
+
+  @override
+  Future<Map<String, dynamic>> import(
+    String scope,
+    String? teamId,
+    Map<String, dynamic> content,
+  ) async {
+    final copy = Map<String, dynamic>.from(
+      jsonDecode(jsonEncode(content)) as Map,
+    );
+    imported.add((scope, copy));
+    for (final row in rows) {
+      if (row['scope'] == scope && row['key'] == copy['package']['key']) {
+        row['status'] = 'retired';
+      }
+    }
+    final id = 'p${imported.length}';
+    packages[id] = copy;
+    rows.add({
+      'id': id,
+      'scope': scope,
+      'key': copy['package']['key'],
+      'version': copy['package']['version'],
+      'status': 'active',
+      'title': copy['package']['title'],
+    });
+    return const {};
+  }
+
+  @override
+  Future<void> retire(String packageId) async {}
+}

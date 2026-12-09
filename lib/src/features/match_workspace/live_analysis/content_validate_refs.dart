@@ -222,9 +222,13 @@ extension _References on _Checker {
         'priority',
         'training_needs',
         'tacticsboard',
+        'hidden',
       },
     );
     if (map == null) return;
+    if (map['hidden'] != null && map['hidden'] is! bool) {
+      issue('$path.hidden', 'type', 'Expected true or false');
+    }
     integer(
       map['version'],
       '$path.version',

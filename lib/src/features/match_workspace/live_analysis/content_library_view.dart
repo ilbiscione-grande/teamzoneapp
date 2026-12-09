@@ -15,6 +15,7 @@ import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/core/share/export_file.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_library.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_solutions_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 
 /// A picked file: its name and text.
@@ -364,6 +365,24 @@ class _ContentLibraryViewState extends State<ContentLibraryView> {
                 : 'The analysis runs on TeamZone\'s content, with the '
                       'club\'s and the team\'s packages on top.',
             style: theme.textTheme.bodyMedium,
+          ),
+          // Own solutions (step E2): every solution, and the team's own.
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: OutlinedButton.icon(
+              key: const Key('content-solutions'),
+              icon: const Icon(Icons.lightbulb_outline),
+              label: Text(swedish ? 'Lösningar' : 'Solutions'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ContentSolutionsView(
+                    teamId: widget.teamId,
+                    source: widget.source,
+                    loadBase: widget.loadBase,
+                  ),
+                ),
+              ),
+            ),
           ),
           if (_busy) const LinearProgressIndicator(),
           for (final scope in _scopes) ...[

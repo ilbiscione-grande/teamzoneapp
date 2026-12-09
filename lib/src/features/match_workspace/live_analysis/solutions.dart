@@ -112,7 +112,7 @@ List<SolutionSuggestion> suggestSolutions(
   };
   final found = <SolutionSuggestion>[];
   for (final response in content.responses) {
-    if (inForce.contains(response.id)) continue;
+    if (response.hidden || inForce.contains(response.id)) continue;
     if (response.kind == 'keep' && !evaluated) continue;
     final blocks = response.blocks;
     if (blocks != null && holds(blocks)) continue;

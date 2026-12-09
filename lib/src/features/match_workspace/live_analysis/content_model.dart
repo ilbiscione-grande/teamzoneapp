@@ -348,6 +348,7 @@ class ContentResponse {
     this.priority = 50,
     this.trainingNeeds = const [],
     this.tacticsboard,
+    this.hidden = false,
   });
 
   factory ContentResponse.fromJson(Map<String, dynamic> json) {
@@ -398,6 +399,7 @@ class ContentResponse {
       priority: json['priority'] as int? ?? 50,
       trainingNeeds: _ids(json['training_needs']),
       tacticsboard: json['tacticsboard'] as String?,
+      hidden: json['hidden'] == true,
     );
   }
 
@@ -426,6 +428,10 @@ class ContentResponse {
   final List<String> factors, trainingNeeds;
   final int priority;
   final String? tacticsboard;
+
+  /// Hidden by a club or team layer (2026-12-09, own solutions): kept in
+  /// the package, never suggested.
+  final bool hidden;
 }
 
 class ContentPrinciple {

@@ -1,6 +1,6 @@
 # Liveanalys 2.0 – egna lösningar (plan)
 
-Status: plan, 2026-12-09. Inget byggt. Bygger på
+Status: E1–E3 byggda 2026-12-09 (besluten i §7 godkända av användaren som föreslaget); E4–E6 kvar. Bygger på
 [live-analysis-2.md](live-analysis-2.md) (steg 4b: paketlager och import).
 
 ## 1. Mål
@@ -110,7 +110,31 @@ E1–E3 ger det viktigaste (egna och omskrivna lösningar). E4–E6 kan vänta.
    `club.admin` (förslag).
 4. **Dölja TeamZones lösningar** per lag (förslag: ja).
 
-## 8. Risker
+## 8. Byggt (E1–E3, 2026-12-09)
+
+- `solution_draft.dart`: formulärets data, läst ur en lösning och
+  tillbaka. Villkor formuläret inte kan visa (any/all/not, markeringar)
+  behålls orörda. Standardutvärdering: Det blev bättre / Ingen tydlig
+  förändring / Det blev sämre. Kontroller: område, kommando, namn,
+  instruktion, minst ett Bygger på, svar som både krävs och stoppar,
+  kommando som redan används; varning vid samma svar som en annan.
+- `solution_layer.dart`: lägg till, skriv om, ta tillbaka, dölj, visa;
+  varje ändring höjer patchversionen; nytt lagpaket `team.<lag-id>`.
+- `content_solutions_view.dart`: Analysinnehåll → Lösningar, per
+  spelfas, med märken; åtgärdsark per rad för den med rätt att planera
+  matchen; sparar via `api.import_analysis_content`; versionskrock → läs
+  om och be om nytt försök.
+- `solution_form.dart` + `solution_answer_picker.dart`: formuläret med
+  förhandsvisning och Visas när; frågor per område, svar som chips (utan
+  Oklart/Annat). Flerradiga fält växer i stället för att skrolla själva
+  (annars tar de svepet som var menat för formuläret).
+- `hidden` i schema, validering, modell och förslag.
+- Tester: `live_analysis_solution_draft_test.dart` (11),
+  `live_analysis_solution_editor_test.dart` (5, varav en på liten
+  telefon).
+- Ingen migrering.
+
+## 9. Risker
 
 - Egna lösningar med "Bygger på" som sällan besvaras syns aldrig – därför
   förhandsvisningens "Visas när" och varningen.
