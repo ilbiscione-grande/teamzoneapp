@@ -259,6 +259,45 @@ void main() {
     });
   });
 
+  // E5: an own instruction after the match, as a draft.
+  test('a draft from an own instruction builds on the area answers', () {
+    final content = layered(team);
+    final draft = draftFromOwn(
+      area: 'press',
+      command: 'Ensam press',
+      instruction: 'Nian pressar ensam.',
+      answers: {
+        'q.press.height': ['high', 'unclear'],
+        'q.wide.path': ['inside'],
+        'q.gone': ['x'],
+      },
+      content: content,
+    );
+    expect(draft.area, 'press');
+    expect(draft.command, 'ENSAM PRESS');
+    expect(draft.name, 'Ensam press');
+    expect(draft.instruction, 'Nian pressar ensam.');
+    // Oklart and other areas' questions are left out.
+    expect(draft.requires, {
+      'q.press.height': {'high'},
+    });
+    expect(draft.id, isNull);
+
+    // None in the area: all that were given.
+    final wide = draftFromOwn(
+      area: 'press',
+      command: 'X',
+      instruction: '',
+      answers: {
+        'q.wide.path': ['inside'],
+      },
+      content: content,
+    );
+    expect(wide.requires, {
+      'q.wide.path': {'inside'},
+    });
+  });
+
   test('nextPatchVersion', () {
     expect(nextPatchVersion('1.0.9'), '1.0.10');
     expect(nextPatchVersion('bad'), '1.0.0');

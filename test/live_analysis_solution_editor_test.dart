@@ -6,8 +6,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_library.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_library_view.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_draft.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_editing.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/team_solution_store.dart';
 
-/// Own solutions, steps E2–E3 (docs/implementation/live-analysis-solution-
+/// Own solutions, steps E2–E6 (docs/implementation/live-analysis-solution-
 /// editor.md): the list under Analysinnehåll and the form.
 void main() {
   final bundled = Map<String, dynamic>.from(
@@ -295,6 +298,142 @@ void main() {
       'ENSAM PRESS',
     );
     expect(find.text('Sparad. Gäller från nästa match.'), findsOneWidget);
+  });
+
+  // E6: the club admin writes the club's solutions; every team gets them
+  // and may rewrite them for itself.
+  testWidgets('the club level: saved for the club, seen by the team', (
+    tester,
+  ) async {
+    final source = await open(tester, may: {'team', 'club'});
+    await tester.tap(find.text('Klubben'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'sol-row-resp.close_inside');
+    await tap(tester, 'sol-act-rewrite');
+    await type(tester, 'sol-command', 'Klubbstäng');
+    await save(tester);
+    expect(source.imported.last.$1, 'club');
+    expect(source.imported.last.$2['package']['key'], 'club.solutions');
+    expect(
+      find.text('Sparad för klubben. Gäller lagens nästa match.'),
+      findsOneWidget,
+    );
+    expect(await origin(tester, 'resp.close_inside'), 'Omskriven');
+
+    // The switch is at the top of the list.
+    await reveal(tester, find.text('Laget'));
+    await tester.tap(find.text('Laget'));
+    await tester.pumpAndSettle();
+    expect(await origin(tester, 'resp.close_inside'), 'Klubbens');
+    await tap(tester, 'sol-row-resp.close_inside');
+    await tap(tester, 'sol-act-rewrite');
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('sol-command')))
+          .controller!
+          .text,
+      'KLUBBSTÄNG',
+    );
+    await type(tester, 'sol-command', 'Lagstäng');
+    await save(tester);
+    expect(source.imported.last.$1, 'team');
+    expect(await origin(tester, 'resp.close_inside'), 'Omskriven');
+  });
+
+  testWidgets('without the club right: no level switch', (tester) async {
+    await open(tester);
+    expect(find.byKey(const Key('sol-scope')), findsNothing);
+  });
+
+  /// A page with one button that opens the form from a match (E4, E5).
+  Future<_Library> fromMatch(
+    WidgetTester tester,
+    SolutionDraft? Function(TeamSolutionStore store) start, {
+    Set<String> may = const {'team'},
+  }) async {
+    final source = _Library(may);
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        supportedLocales: const [Locale('sv'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              key: const Key('go'),
+              onPressed: () => editTeamSolution(
+                context,
+                teamId: 'team',
+                start: start,
+                source: source,
+                loadBase: () async => bundled,
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('go')));
+    await tester.pumpAndSettle();
+    return source;
+  }
+
+  // E4: Skriv om för laget from the solution sheet in a match.
+  testWidgets('rewritten for the team from the match', (tester) async {
+    final source = await fromMatch(
+      tester,
+      (store) =>
+          SolutionDraft.fromJson(store.solution('resp.close_inside')!.json),
+    );
+    expect(find.byKey(const Key('sol-form')), findsOneWidget);
+    await type(tester, 'sol-command', 'Stäng in');
+    await save(tester);
+    expect(find.byKey(const Key('sol-form')), findsNothing);
+    expect(response(source, 'resp.close_inside')['command']['sv'], 'STÄNG IN');
+    expect(
+      find.text('Sparad för laget. Gäller från nästa match.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('from the match without the right: said, no form', (
+    tester,
+  ) async {
+    await fromMatch(tester, (store) => SolutionDraft(), may: const {});
+    expect(find.byKey(const Key('sol-form')), findsNothing);
+    expect(find.text('Du får inte ändra lagets lösningar.'), findsOneWidget);
+  });
+
+  // E5: Spara som lösning on an own instruction after the match.
+  testWidgets('an own instruction saved as a solution', (tester) async {
+    final source = await fromMatch(
+      tester,
+      (store) => draftFromOwn(
+        area: 'press',
+        command: 'Ensam press',
+        instruction: 'Nian pressar ensam.',
+        answers: {
+          'q.press.height': ['high'],
+        },
+        content: store.content,
+      ),
+    );
+    // Area, text and what it builds on are filled in.
+    await reveal(tester, find.byKey(const Key('sol-requires-q.press.height')));
+    expect(
+      find.byKey(const Key('sol-requires-q.press.height')),
+      findsOneWidget,
+    );
+    await save(tester);
+    final saved = (source.imported.single.$2['responses'] as List).single;
+    expect(saved['command']['sv'], 'ENSAM PRESS');
+    expect(saved['area'], 'press');
+    expect(saved['instruction']['sv'], 'Nian pressar ensam.');
+    expect(saved['id'], startsWith('resp.team.ensam'));
   });
 
   testWidgets('without the right to plan: the list only', (tester) async {

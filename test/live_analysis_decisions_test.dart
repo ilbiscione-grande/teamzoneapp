@@ -131,6 +131,8 @@ void main() {
       find.byKey(const Key('live2-solution-resp.close_inside')),
     );
     expect(find.byKey(const Key('live2-choose')), findsNothing);
+    // E4: rewriting for the team needs the plan right too.
+    expect(find.byKey(const Key('live2-solution-rewrite')), findsNothing);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
@@ -173,6 +175,19 @@ void main() {
       expect(find.byKey(const Key('live2-active')), findsNothing);
     },
   );
+
+  // E4: from the sheet to the form; with no content library here it says
+  // it could not load, and the match goes on.
+  testWidgets('Skriv om för laget in the sheet', (tester) async {
+    final server = wideInside();
+    await open(tester, server);
+    await inSheet(tester, 'resp.close_inside', 'live2-solution-rewrite');
+    expect(
+      find.textContaining('Kunde inte hämta lagets lösningar'),
+      findsOneWidget,
+    );
+    expect(decisions(server), isEmpty);
+  });
 
   testWidgets('a second decision in the same area asks first', (tester) async {
     final server = wideInside();

@@ -28,6 +28,12 @@ const defaultSolutionEffects = [
   },
 ];
 
+/// The answers a solution can build on: not Oklart or Annat.
+List<ContentAnswer> pickableAnswers(ContentQuestion question) => [
+  for (final answer in question.allAnswers)
+    if (answer.id != unclearAnswer.id && answer.id != otherAnswer.id) answer,
+];
+
 /// The longest text the package takes (the validator's 300).
 const maxSolutionText = 300;
 
@@ -336,4 +342,41 @@ List<DraftIssue> checkDraft(SolutionDraft draft, AnalysisContent content) {
     }
   }
   return issues;
+}
+
+/// A draft from the coach's own instruction in a match (E5): its area,
+/// command and text, and as "Bygger på" the answers then given to the
+/// area's questions (all the answers, when none of them were the area's).
+/// Unclear and other answers are left out: a solution cannot build on them.
+SolutionDraft draftFromOwn({
+  required String area,
+  required String command,
+  required String instruction,
+  required Map<String, dynamic> answers,
+  required AnalysisContent content,
+}) {
+  final given = <String, Set<String>>{};
+  for (final MapEntry(:key, :value) in answers.entries) {
+    final question = content.question(key);
+    if (question == null || value is! List) continue;
+    final pickable = {
+      for (final answer in pickableAnswers(question)) answer.id,
+    };
+    final picked = {
+      for (final answer in value)
+        if (pickable.contains(answer)) '$answer',
+    };
+    if (picked.isNotEmpty) given[key] = picked;
+  }
+  final inArea = {
+    for (final MapEntry(:key, :value) in given.entries)
+      if (content.question(key)?.area == area) key: value,
+  };
+  return SolutionDraft(
+    area: area,
+    command: command.toUpperCase(),
+    name: command,
+    instruction: instruction,
+    requires: inArea.isNotEmpty ? inArea : given,
+  );
 }

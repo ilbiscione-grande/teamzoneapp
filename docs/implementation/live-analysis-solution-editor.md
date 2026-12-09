@@ -1,6 +1,6 @@
 # Liveanalys 2.0 – egna lösningar (plan)
 
-Status: E1–E3 byggda 2026-12-09 (besluten i §7 godkända av användaren som föreslaget); E4–E6 kvar. Bygger på
+Status: E1–E6 byggda 2026-12-09 (besluten i §7 godkända av användaren som föreslaget). Bygger på
 [live-analysis-2.md](live-analysis-2.md) (steg 4b: paketlager och import).
 
 ## 1. Mål
@@ -134,6 +134,14 @@ E1–E3 ger det viktigaste (egna och omskrivna lösningar). E4–E6 kan vänta.
   telefon).
 - Ingen migrering.
 - Rättelse efter test (2026-12-09): en egen lösning (Ensam press) sparades inte. Formuläret stängdes innan sparningen, så ett fel efteråt syntes bara som en kort rad och lösningen var borta. Nu sparar formuläret själv, stänger först när det gick och visar annars felet med texten kvar. Textfälten stoppar vid paketets gräns (kommando 24, övriga 300 tecken); en längre instruktion gick tidigare igenom formuläret men stoppades av paketkontrollen. Kontrollfel loggas.
+
+### E4–E6 (2026-12-09)
+
+- Läsning och sparning av en nivås lösningar ligger i `team_solution_store.dart` (`TeamSolutionStore`), som listan, lösningsarket och efteranalysen delar.
+- **E4:** lösningsarket under match har knappen "Skriv om för laget (från nästa match)" för den med `match.plan` (samma som får besluta). Den läser lagets nivåer som servern har dem just då, inte matchens låsta innehåll, så omskrivningen bygger på det som gäller nästa match. Den pågående matchen behåller sin låsta version.
+- **E5:** en egen instruktion i efteranalysen får "Spara som lösning". Formuläret fylls med området, kommandot, texten och som Bygger på de svar som gällde i områdets frågor när beslutet togs (Oklart och Annat räknas inte). Fanns inga svar i området tas alla svar som fanns med i beslutets bild (högst 12). Tränaren rensar sedan bort det som inte ska krävas.
+- **E6:** listan har växeln Laget/Klubben för den med `club.admin`. Klubbens paket får nyckeln `club.solutions`. Klubbens lösningar ligger under lagets och märks *Klubbens* i laget; laget kan skriva om eller dölja dem för sig. Avvikelse: har klubben flera aktiva paket ändrar växeln det första; i dag finns högst ett.
+- Ingen migrering: servern tog redan emot klubbpaket (steg 4b).
 
 ## 9. Risker
 

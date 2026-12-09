@@ -19,6 +19,8 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experiences_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_picture.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_draft.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_editing.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
@@ -309,6 +311,14 @@ class _Review extends StatelessWidget {
                 ),
               ),
               Expanded(child: Text(text(item))),
+              if (_savable(item))
+                TextButton(
+                  key: Key('live2-review-save-${item.id}'),
+                  onPressed: () => unawaited(_saveAsSolution(context, item)),
+                  child: Text(
+                    swedish ? 'Spara som lösning' : 'Save as solution',
+                  ),
+                ),
             ],
           ),
         ),
@@ -324,6 +334,33 @@ class _Review extends StatelessWidget {
         ),
     ];
   }
+}
+
+/// E5: an own instruction can become one of the team's solutions.
+extension on _Review {
+  bool _savable(AnalysisItem item) =>
+      item.kind == LiveKind.decision &&
+      item.definitionKey == ownResponse &&
+      controller.canDecide &&
+      controller.analysis.teamId != null;
+
+  /// The form, filled with the instruction's area, text and the answers
+  /// given when it was decided (as Bygger på).
+  Future<void> _saveAsSolution(BuildContext context, AnalysisItem item) =>
+      editTeamSolution(
+        context,
+        teamId: controller.analysis.teamId!,
+        start: (store) => draftFromOwn(
+          area: '${item.detail['area'] ?? ''}',
+          command: decisionCommand(item, swedish: true),
+          instruction: '${item.detail['instruction'] ?? ''}',
+          answers: switch (item.detail['context']) {
+            {'answers': final Map<String, dynamic> answers} => answers,
+            _ => const {},
+          },
+          content: store.content,
+        ),
+      );
 }
 
 /// A decision that was on the pitch but never evaluated: one tap, or the

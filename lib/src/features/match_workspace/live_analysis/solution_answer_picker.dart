@@ -6,13 +6,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_draft.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
-
-/// The answers a solution can build on: not Oklart or Annat.
-List<ContentAnswer> pickableAnswers(ContentQuestion question) => [
-  for (final answer in question.allAnswers)
-    if (answer.id != unclearAnswer.id && answer.id != otherAnswer.id) answer,
-];
 
 /// A question, then its answers. Returns the question and the answers
 /// picked (none: nothing changes). [current] marks those already picked.

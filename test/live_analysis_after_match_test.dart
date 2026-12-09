@@ -229,6 +229,22 @@ void main() {
     final server = FakeAnalysisServer()..canDecide = true;
     server.items['a1'] = answer('a1');
     server.items['d1'] = decision('d1');
+    server.items['o1'] = row('o1', {
+      'kind': 'decision',
+      'definition_key': 'own',
+      'definition_snapshot': {
+        'sv': 'Ensam press',
+        'en': 'Ensam press',
+        'command': {'sv': 'Ensam press', 'en': 'Ensam press'},
+      },
+      'detail': {
+        'response': 'own',
+        'area': 'press',
+        'instruction': 'Nian pressar ensam.',
+        'own': true,
+      },
+      'status': 'active',
+    });
     await pumpApp(
       tester,
       LiveAnalysisReview(
@@ -244,6 +260,9 @@ void main() {
     expect(find.byKey(const Key('live2-review-item-a1')), findsOneWidget);
     expect(find.byKey(const Key('live2-review-item-d1')), findsOneWidget);
     expect(find.byKey(const Key('live2-picture-live2.after')), findsOneWidget);
+    // E5: only an own instruction can be saved as a solution.
+    expect(find.byKey(const Key('live2-review-save-d1')), findsNothing);
+    expect(find.byKey(const Key('live2-review-save-o1')), findsOneWidget);
 
     await tap(tester, 'live2-review-eval-d1-working');
     final evaluation = kind(server, 'evaluation').single;

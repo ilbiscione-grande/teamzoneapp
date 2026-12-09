@@ -9,6 +9,8 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_draft.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_editing.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
@@ -344,6 +346,31 @@ Widget _sheet(
           section(swedish ? 'Avbryt om' : 'Stop if', [
             Text(text(response.abort!)),
           ]),
+        // E4: the coach who plans matches rewrites it for the team; the
+        // match that is running keeps what it has.
+        if (controller.canDecide && controller.analysis.teamId != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: OutlinedButton.icon(
+              key: const Key('live2-solution-rewrite'),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(
+                swedish
+                    ? 'Skriv om för laget (från nästa match)'
+                    : 'Rewrite for the team (from the next match)',
+              ),
+              onPressed: () => unawaited(
+                editTeamSolution(
+                  sheetContext,
+                  teamId: controller.analysis.teamId!,
+                  start: (store) => switch (store.solution(response.id)) {
+                    final found? => SolutionDraft.fromJson(found.json),
+                    null => null,
+                  },
+                ),
+              ),
+            ),
+          ),
       ],
     ),
   );

@@ -1,8 +1,9 @@
-/// Match → Analysinnehåll → Lösningar (own solutions, step E2): every
-/// solution the team's analysis can suggest, by phase, marked TeamZone /
-/// Klubbens / Lagets / Omskriven / Dold. With the right to plan matches:
+/// Match → Analysinnehåll → Lösningar (own solutions, E2 and E6): every
+/// solution the analysis can suggest, by phase, marked TeamZone /
+/// Klubbens / Lagets / Omskriven / Dold. With the right to change a level:
 /// new, rewrite, take back, hide and show again – each saved as a new
-/// version of the team's package through the import (step 4b).
+/// version of that level's package. The club's level (E6) is there for
+/// the club admin, and its solutions reach every team in the club.
 library;
 
 import 'dart:async';
@@ -11,12 +12,11 @@ import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_library.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_merge.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_draft.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_form.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_layer.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/team_solution_store.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
 /// The phases in the order the list shows them.
@@ -32,7 +32,6 @@ const _phases = [
 const _origins = {
   SolutionOrigin.teamzone: ContentLabel('TeamZone', 'TeamZone'),
   SolutionOrigin.club: ContentLabel('Klubbens', "The club's"),
-  SolutionOrigin.own: ContentLabel('Lagets', "The team's"),
   SolutionOrigin.rewritten: ContentLabel('Omskriven', 'Rewritten'),
   SolutionOrigin.hidden: ContentLabel('Dold', 'Hidden'),
 };
@@ -54,16 +53,18 @@ class ContentSolutionsView extends StatefulWidget {
 }
 
 class _ContentSolutionsViewState extends State<ContentSolutionsView> {
-  Map<String, dynamic>? _base;
-  List<Map<String, dynamic>> _clubs = const [];
-  Map<String, dynamic>? _own;
-  AnalysisContent? _content;
-  var _may = false;
+  late TeamSolutionStore _store = _storeAt('team');
   var _busy = false;
   String? _problem;
 
-  ContentLibrarySource get _source =>
-      widget.source ?? ContentLibraryFeature.source;
+  TeamSolutionStore _storeAt(String scope) => TeamSolutionStore(
+    teamId: widget.teamId,
+    scope: scope,
+    source: widget.source,
+    loadBase: widget.loadBase,
+  );
+
+  bool get _club => _store.scope == 'club';
 
   @override
   void initState() {
@@ -73,29 +74,8 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
 
   Future<void> _load() async {
     try {
-      final library = await _source.list(widget.teamId);
-      final global = library.activeAt('global');
-      final base = global.isEmpty
-          ? await (widget.loadBase ?? bundledContentJson)()
-          : await _source.export(global.first.id, widget.teamId);
-      final clubs = [
-        for (final row in library.activeAt('club'))
-          await _source.export(row.id, widget.teamId),
-      ];
-      final teams = library.activeAt('team');
-      final own = teams.isEmpty
-          ? null
-          : await _source.export(teams.first.id, widget.teamId);
-      final content = layerContent(base, [...clubs, ?own]).content;
-      if (!mounted) return;
-      setState(() {
-        _base = base;
-        _clubs = clubs;
-        _own = own;
-        _content = content;
-        _may = library.mayImport.contains('team');
-        _problem = null;
-      });
+      await _store.load();
+      if (mounted) setState(() => _problem = null);
     } on ContentImportRejected {
       if (mounted) setState(() => _problem = 'denied');
     } catch (error) {
@@ -104,115 +84,71 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
     }
   }
 
+  Future<void> _switch(String scope) async {
+    setState(() {
+      _store = _storeAt(scope);
+      _busy = true;
+    });
+    await _load();
+    if (mounted) setState(() => _busy = false);
+  }
+
   void _say(String text) => ScaffoldMessenger.maybeOf(
     context,
   )?.showSnackBar(SnackBar(content: Text(text)));
 
-  /// The team's package to change: its own, or a new one.
-  ({Map<String, dynamic> json, bool fresh}) get _ownOrNew {
-    final own = _own;
-    if (own != null) return (json: own, fresh: false);
-    return (
-      json: newOwnPackage(
-        scope: 'team',
-        key: 'team.${widget.teamId}'.toLowerCase(),
-        title: AppStrings.of(context).isSwedish
-            ? 'Lagets lösningar'
-            : "The team's solutions",
-      ),
-      fresh: true,
-    );
-  }
-
-  /// Saves [next] as the team's package: null when saved, else what went
-  /// wrong, in the coach's words.
-  Future<String?> _store(Map<String, dynamic> next) async {
+  String get _savedText {
     final swedish = AppStrings.of(context).isSwedish;
-    final base = _base;
-    if (base == null) return swedish ? 'Inte laddat än.' : 'Not loaded yet.';
-    final check = layerContent(base, [..._clubs, next]).layers.last;
-    if (check.issues.isNotEmpty) {
-      AppErrors.caught(
-        'content_solutions.check',
-        StateError(check.issues.take(3).join('; ')),
-      );
-      return swedish
-          ? 'Kunde inte sparas: ${check.issues.first}'
-          : 'Could not be saved: ${check.issues.first}';
-    }
-    setState(() => _busy = true);
-    try {
-      await _source.import('team', widget.teamId, next);
-      await _load();
-      return null;
-    } on ContentImportRejected catch (error) {
-      await _load();
-      return switch (error.reason) {
-        'analysis_content_version_exists' =>
-          swedish
-              ? 'Någon annan sparade samtidigt. Listan är uppdaterad – spara '
-                    'igen.'
-              : 'Someone else saved at the same time. Save again.',
-        'analysis_content_forbidden' =>
-          swedish
-              ? 'Du får inte ändra lagets lösningar.'
-              : "You may not change the team's solutions.",
-        _ => [error.reason, ?error.detail].join(': '),
-      };
-    } catch (error) {
-      AppErrors.caught('content_solutions.save', error);
-      return swedish
-          ? 'Kunde inte spara. Kontrollera anslutningen och försök igen.'
-          : 'Could not save. Check the connection and try again.';
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    return _club
+        ? (swedish
+              ? 'Sparad för klubben. Gäller lagens nästa match.'
+              : "Saved for the club. Applies from the teams' next match.")
+        : (swedish
+              ? 'Sparad. Gäller från nästa match.'
+              : 'Saved. Applies from the next match.');
   }
 
   /// A list action: saved, or what went wrong, below.
   Future<void> _save(Map<String, dynamic> next, String done) async {
-    final failed = await _store(next);
-    if (mounted) _say(failed ?? done);
+    final swedish = AppStrings.of(context).isSwedish;
+    setState(() => _busy = true);
+    final failed = await _store.store(next, swedish: swedish);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _say(failed ?? done);
   }
 
   Future<void> _edit(SolutionDraft draft) async {
     final swedish = AppStrings.of(context).isSwedish;
-    final content = _content;
-    if (content == null) return;
+    if (!_store.loaded) return;
     final saved = await openSolutionForm(
       context,
-      content: content,
+      content: _store.content,
       draft: draft,
-      // The team's package as it is when saving: after a version clash
-      // the list is read again, and the next try builds on that.
-      onSave: (item) {
-        final own = _ownOrNew;
-        return _store(putSolution(own.json, item, raise: !own.fresh));
-      },
+      scope: _store.scope,
+      onSave: (item) => _store.put(item, swedish: swedish),
     );
-    if (saved && mounted) {
-      _say(
-        swedish
-            ? 'Sparad. Gäller från nästa match.'
-            : 'Saved. Applies from the next match.',
-      );
-    }
+    if (!mounted) return;
+    setState(() {});
+    if (saved) _say(_savedText);
   }
 
   Future<void> _act(LayeredSolution solution) async {
     final swedish = AppStrings.of(context).isSwedish;
     final origin = solution.origin;
+    final level = _club
+        ? (swedish ? 'klubben' : 'the club')
+        : (swedish ? 'laget' : 'the team');
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) {
-        Widget item(String key, IconData icon, String sv, String en) =>
-            ListTile(
-              key: Key('sol-act-$key'),
-              leading: Icon(icon),
-              title: Text(swedish ? sv : en),
-              onTap: () => Navigator.pop(sheetContext, key),
-            );
+        Widget item(String key, IconData icon, String text) => ListTile(
+          key: Key('sol-act-$key'),
+          leading: Icon(icon),
+          title: Text(text),
+          onTap: () => Navigator.pop(sheetContext, key),
+        );
         return SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -221,35 +157,44 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
                 item(
                   'rewrite',
                   Icons.edit_outlined,
-                  origin == SolutionOrigin.own ? 'Ändra' : 'Skriv om för laget',
-                  origin == SolutionOrigin.own ? 'Change' : 'Rewrite',
+                  origin == SolutionOrigin.own
+                      ? (swedish ? 'Ändra' : 'Change')
+                      : (swedish
+                            ? 'Skriv om för $level'
+                            : 'Rewrite for $level'),
                 ),
               if (origin == SolutionOrigin.rewritten)
                 item(
                   'restore',
                   Icons.restore,
-                  'Återställ originalet',
-                  'Back to the original',
+                  swedish ? 'Återställ originalet' : 'Back to the original',
                 ),
               if (origin != SolutionOrigin.own &&
                   origin != SolutionOrigin.hidden)
                 item(
                   'hide',
                   Icons.visibility_off_outlined,
-                  'Dölj för laget',
-                  'Hide for the team',
+                  swedish ? 'Dölj för $level' : 'Hide for $level',
                 ),
               if (origin == SolutionOrigin.hidden)
-                item('show', Icons.visibility_outlined, 'Visa igen', 'Show'),
+                item(
+                  'show',
+                  Icons.visibility_outlined,
+                  swedish ? 'Visa igen' : 'Show',
+                ),
               if (origin == SolutionOrigin.own)
-                item('delete', Icons.delete_outline, 'Ta bort', 'Delete'),
+                item(
+                  'delete',
+                  Icons.delete_outline,
+                  swedish ? 'Ta bort' : 'Delete',
+                ),
             ],
           ),
         );
       },
     );
     if (action == null || !mounted) return;
-    final own = _ownOrNew;
+    final own = _store.ownOrNew(swedish: swedish);
     switch (action) {
       case 'rewrite':
         await _edit(SolutionDraft.fromJson(solution.json));
@@ -261,7 +206,7 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
       case 'hide':
         await _save(
           hideSolution(own.json, solution.json, raise: !own.fresh),
-          swedish ? 'Dold för laget.' : 'Hidden for the team.',
+          swedish ? 'Dold för $level.' : 'Hidden for $level.',
         );
       case 'show':
         await _save(
@@ -306,8 +251,7 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
   Widget build(BuildContext context) {
     final swedish = AppStrings.of(context).isSwedish;
     final theme = Theme.of(context);
-    final content = _content;
-    final base = _base;
+    final store = _store;
     Widget body;
     if (_problem != null) {
       body = Center(
@@ -326,13 +270,11 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
           ),
         ),
       );
-    } else if (content == null || base == null) {
+    } else if (!store.loaded) {
       body = const Center(child: CircularProgressIndicator());
     } else {
-      final solutions = layeredSolutions([
-        (scope: 'global', json: base),
-        for (final club in _clubs) (scope: 'club', json: club),
-      ], _own);
+      final content = store.content;
+      final solutions = store.solutions;
       String? phase(LayeredSolution solution) => content.areas
           .where((area) => area.id == solution.json['area'])
           .firstOrNull
@@ -341,14 +283,42 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
         for (final id in _phases)
           if (solutions.any((s) => phase(s) == id)) id,
       ];
+      final may = store.may;
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           key: const Key('sol-list'),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
+            // E6: the club admin also writes the club's solutions.
+            if (store.mayAt.contains('club'))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SegmentedButton<String>(
+                  key: const Key('sol-scope'),
+                  segments: [
+                    ButtonSegment(
+                      value: 'team',
+                      label: Text(swedish ? 'Laget' : 'Team'),
+                    ),
+                    ButtonSegment(
+                      value: 'club',
+                      label: Text(swedish ? 'Klubben' : 'Club'),
+                    ),
+                  ],
+                  selected: {store.scope},
+                  onSelectionChanged: _busy
+                      ? null
+                      : (value) => unawaited(_switch(value.first)),
+                ),
+              ),
             Text(
-              _may
+              _club
+                  ? (swedish
+                        ? 'Klubbens lösningar gäller alla lag i klubben. Ett '
+                              'lag kan skriva om dem för sig.'
+                        : "The club's solutions apply to every team.")
+                  : may
                   ? (swedish
                         ? 'Skriv egna lösningar eller skriv om TeamZones för '
                               'laget. Det gäller från nästa match.'
@@ -361,7 +331,7 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
               style: theme.textTheme.bodyMedium,
             ),
             if (_busy) const LinearProgressIndicator(),
-            if (_may)
+            if (may)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: FilledButton.icon(
@@ -379,7 +349,8 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
                 child: SituationHeading(situation: id),
               ),
               for (final solution in solutions)
-                if (phase(solution) == id) _row(solution, swedish, theme),
+                if (phase(solution) == id)
+                  _row(solution, swedish, theme, may: may),
             ],
           ],
         ),
@@ -391,14 +362,25 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
     );
   }
 
-  Widget _row(LayeredSolution solution, bool swedish, ThemeData theme) {
+  Widget _row(
+    LayeredSolution solution,
+    bool swedish,
+    ThemeData theme, {
+    required bool may,
+  }) {
     final json = solution.json;
     String text(Object? label) =>
         label is Map ? '${label[swedish ? 'sv' : 'en'] ?? ''}' : '';
-    final hidden = solution.origin == SolutionOrigin.hidden;
+    final hidden =
+        solution.origin == SolutionOrigin.hidden || json['hidden'] == true;
     final mine =
         solution.origin == SolutionOrigin.own ||
         solution.origin == SolutionOrigin.rewritten;
+    final origin = solution.origin == SolutionOrigin.own
+        ? (_club
+              ? const ContentLabel('Klubbens', "The club's")
+              : const ContentLabel('Lagets', "The team's"))
+        : _origins[solution.origin]!;
     return ListTile(
       key: Key('sol-row-${solution.id}'),
       contentPadding: EdgeInsets.zero,
@@ -414,11 +396,11 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
       subtitle: Text(text(json['name'])),
       trailing: Chip(
         key: Key('sol-origin-${solution.id}'),
-        label: Text(_origins[solution.origin]!.of(swedish: swedish)),
+        label: Text(origin.of(swedish: swedish)),
         visualDensity: VisualDensity.compact,
         backgroundColor: mine ? theme.colorScheme.primaryContainer : null,
       ),
-      onTap: _may ? () => unawaited(_act(solution)) : null,
+      onTap: may ? () => unawaited(_act(solution)) : null,
     );
   }
 }
