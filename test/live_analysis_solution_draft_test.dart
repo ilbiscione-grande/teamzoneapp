@@ -229,6 +229,11 @@ void main() {
       ]);
     });
 
+    test('texts longer than the package takes', () {
+      expect(codes(wideDraft()..instruction = 'x' * 301), ['too_long']);
+      expect(codes(wideDraft()..command = 'x' * 25), ['too_long']);
+    });
+
     test('an answer both required and not fitting can never show', () {
       final draft = wideDraft()..blocks['q.bu.route'] = {'wide'};
       expect(codes(draft), contains('never'));

@@ -21,8 +21,10 @@ void main() {
     WidgetTester tester, {
     Set<String> may = const {'team'},
     Size size = const Size(420, 900),
+    Map<String, dynamic>? team,
   }) async {
     final source = _Library(may);
+    if (team != null) source.seed('team', team);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -219,6 +221,82 @@ void main() {
     expect(find.byKey(Key('sol-row-$id')), findsNothing);
   });
 
+  // Found on the test site 2026-12-09: with the team's package there (the
+  // Eksjö one), a new solution must keep what is in it.
+  testWidgets('a new solution keeps what the team package has', (tester) async {
+    final eksjo = Map<String, dynamic>.from(
+      jsonDecode(
+            File('docs/content/packages/eksjo-a.team.json').readAsStringSync(),
+          )
+          as Map,
+    );
+    final source = await open(tester, team: eksjo);
+    expect(await origin(tester, 'resp.lock_wide'), 'Omskriven');
+    await tap(tester, 'sol-new');
+    await tap(tester, 'sol-area-on_loss');
+    await type(tester, 'sol-command', 'Direkt');
+    await type(tester, 'sol-name', 'Spela direkt');
+    await type(tester, 'sol-instruction', 'Första passningen framåt.');
+    await tap(tester, 'sol-add-requires');
+    await tap(tester, 'sol-area-group-on_loss');
+    await tap(tester, 'sol-q-q.on_loss.type');
+    await tap(tester, 'sol-a-retreat');
+    await tap(tester, 'sol-pick-done');
+    await save(tester);
+    final saved = source.imported.single.$2;
+    expect(saved['package']['key'], 'eksjo.a');
+    expect(saved['package']['version'], '1.0.1');
+    expect(saved['principles'], eksjo['principles']);
+    expect(
+      [for (final r in saved['responses'] as List) r['id']],
+      ['resp.lock_wide', startsWith('resp.team.direkt-')],
+    );
+  });
+
+  // 2026-12-09: a save that failed after the form had closed lost the
+  // coach's solution. The form now stays open with what went wrong.
+  testWidgets('a failed save keeps the form and what was written', (
+    tester,
+  ) async {
+    final source = await open(tester);
+    source.refuse = 'analysis_content_version_exists';
+    await tap(tester, 'sol-new');
+    await tap(tester, 'sol-area-press');
+    await type(tester, 'sol-command', 'Ensam press');
+    await type(tester, 'sol-name', 'Ensam press');
+    // The field stops at what the package takes.
+    await type(tester, 'sol-instruction', 'x' * 301);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('sol-instruction')))
+          .controller!
+          .text,
+      hasLength(300),
+    );
+    await type(tester, 'sol-instruction', 'Nian pressar ensam.');
+    await tap(tester, 'sol-add-requires');
+    await tap(tester, 'sol-area-group-press');
+    await tap(tester, 'sol-q-q.press.height');
+    await tap(tester, 'sol-a-high');
+    await tap(tester, 'sol-pick-done');
+    await save(tester);
+    expect(find.byKey(const Key('sol-form')), findsOneWidget);
+    expect(
+      find.textContaining('Någon annan sparade samtidigt'),
+      findsOneWidget,
+    );
+    expect(source.imported, isEmpty);
+
+    // Saved on the next try; the form closes.
+    await save(tester);
+    expect(find.byKey(const Key('sol-form')), findsNothing);
+    expect(
+      (source.imported.single.$2['responses'] as List).single['command']['sv'],
+      'ENSAM PRESS',
+    );
+    expect(find.text('Sparad. Gäller från nästa match.'), findsOneWidget);
+  });
+
   testWidgets('without the right to plan: the list only', (tester) async {
     final source = await open(tester, may: const {});
     expect(find.byKey(const Key('sol-new')), findsNothing);
@@ -238,6 +316,23 @@ class _Library implements ContentLibrarySource {
   final packages = <String, Map<String, dynamic>>{};
   final imported = <(String, Map<String, dynamic>)>[];
 
+  /// The next import is refused with this reason.
+  String? refuse;
+
+  /// A package already on the server.
+  void seed(String scope, Map<String, dynamic> content) {
+    final id = 'seed${packages.length}';
+    packages[id] = content;
+    rows.add({
+      'id': id,
+      'scope': scope,
+      'key': content['package']['key'],
+      'version': content['package']['version'],
+      'status': 'active',
+      'title': content['package']['title'],
+    });
+  }
+
   @override
   Future<ContentLibrary> list(String teamId) async => ContentLibrary.fromJson({
     'may_import': {for (final scope in may) scope: true},
@@ -256,6 +351,11 @@ class _Library implements ContentLibrarySource {
     String? teamId,
     Map<String, dynamic> content,
   ) async {
+    final no = refuse;
+    if (no != null) {
+      refuse = null;
+      throw ContentImportRejected(no);
+    }
     final copy = Map<String, dynamic>.from(
       jsonDecode(jsonEncode(content)) as Map,
     );

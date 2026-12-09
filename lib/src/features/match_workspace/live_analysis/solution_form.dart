@@ -13,28 +13,44 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solution_draft.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 
-/// Opens the form for [draft]; the saved package item, or null.
-Future<Map<String, dynamic>?> openSolutionForm(
+/// Saves a package item: null when saved, else what went wrong, in the
+/// coach's words.
+typedef SolutionSave = Future<String?> Function(Map<String, dynamic> item);
+
+/// Opens the form for [draft]. It saves with [onSave] and closes only when
+/// that worked (2026-12-09: a save that failed after the form had closed
+/// lost the coach's solution); true when saved.
+Future<bool> openSolutionForm(
   BuildContext context, {
   required AnalysisContent content,
   required SolutionDraft draft,
+  required SolutionSave onSave,
   String scope = 'team',
-}) => Navigator.of(context).push<Map<String, dynamic>>(
-  MaterialPageRoute(
-    builder: (_) => SolutionForm(content: content, draft: draft, scope: scope),
-  ),
-);
+}) async =>
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => SolutionForm(
+          content: content,
+          draft: draft,
+          scope: scope,
+          onSave: onSave,
+        ),
+      ),
+    ) ??
+    false;
 
 class SolutionForm extends StatefulWidget {
   const SolutionForm({
     super.key,
     required this.content,
     required this.draft,
+    required this.onSave,
     this.scope = 'team',
   });
 
   final AnalysisContent content;
   final SolutionDraft draft;
+  final SolutionSave onSave;
   final String scope;
 
   @override
@@ -49,6 +65,8 @@ class _SolutionFormState extends State<SolutionForm> {
   late final _why = TextEditingController(text: _draft.why);
   late final _risk = TextEditingController(text: _draft.risk);
   var _tried = false;
+  var _saving = false;
+  String? _failed;
 
   @override
   void dispose() {
@@ -132,7 +150,26 @@ class _SolutionFormState extends State<SolutionForm> {
       if (go != true || !mounted) return;
     }
     final id = _draft.id ?? newSolutionId(widget.scope, _draft.command);
-    Navigator.of(context).pop(_draft.toJson(id: id));
+    setState(() {
+      _saving = true;
+      _failed = null;
+    });
+    String? failed;
+    try {
+      failed = await widget.onSave(_draft.toJson(id: id));
+    } catch (_) {
+      failed = swedish ? 'Kunde inte spara.' : 'Could not save.';
+    }
+    if (!mounted) return;
+    if (failed == null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    // Stays open with what was written.
+    setState(() {
+      _saving = false;
+      _failed = failed;
+    });
   }
 
   @override
@@ -141,7 +178,10 @@ class _SolutionFormState extends State<SolutionForm> {
     final theme = Theme.of(context);
     final content = widget.content;
     _read();
-    final issues = _tried ? checkDraft(_draft, content) : const <DraftIssue>[];
+    final issues = [
+      ...(_tried ? checkDraft(_draft, content) : const <DraftIssue>[]),
+      if (_failed case final failed?) DraftIssue('save', failed, failed),
+    ];
 
     Widget field(
       String key,
@@ -309,14 +349,20 @@ class _SolutionFormState extends State<SolutionForm> {
             max: 24,
             caps: true,
           ),
-          field('name', _name, swedish ? 'Namn' : 'Name'),
+          field('name', _name, swedish ? 'Namn' : 'Name', max: maxSolutionText),
           field(
             'instruction',
             _instruction,
             swedish ? 'Instruktion' : 'Instruction',
             lines: 3,
+            max: maxSolutionText,
           ),
-          field('why', _why, swedish ? 'Varför (valfritt)' : 'Why (optional)'),
+          field(
+            'why',
+            _why,
+            swedish ? 'Varför (valfritt)' : 'Why (optional)',
+            max: maxSolutionText,
+          ),
           picks(
             'requires',
             swedish ? 'Bygger på' : 'Builds on',
@@ -344,7 +390,12 @@ class _SolutionFormState extends State<SolutionForm> {
             _draft.blocks,
             blocks: true,
           ),
-          field('risk', _risk, swedish ? 'Risk (valfritt)' : 'Risk (optional)'),
+          field(
+            'risk',
+            _risk,
+            swedish ? 'Risk (valfritt)' : 'Risk (optional)',
+            max: maxSolutionText,
+          ),
           if (issues.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 16),
@@ -369,8 +420,13 @@ class _SolutionFormState extends State<SolutionForm> {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            onPressed: () => unawaited(_save()),
-            child: Text(swedish ? 'Spara' : 'Save'),
+            onPressed: _saving ? null : () => unawaited(_save()),
+            child: _saving
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(swedish ? 'Spara' : 'Save'),
           ),
         ],
       ),

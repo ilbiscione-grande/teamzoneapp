@@ -133,6 +133,7 @@ E1–E3 ger det viktigaste (egna och omskrivna lösningar). E4–E6 kan vänta.
   `live_analysis_solution_editor_test.dart` (5, varav en på liten
   telefon).
 - Ingen migrering.
+- Rättelse efter test (2026-12-09): en egen lösning (Ensam press) sparades inte. Formuläret stängdes innan sparningen, så ett fel efteråt syntes bara som en kort rad och lösningen var borta. Nu sparar formuläret själv, stänger först när det gick och visar annars felet med texten kvar. Textfälten stoppar vid paketets gräns (kommando 24, övriga 300 tecken); en längre instruktion gick tidigare igenom formuläret men stoppades av paketkontrollen. Kontrollfel loggas.
 
 ## 9. Risker
 

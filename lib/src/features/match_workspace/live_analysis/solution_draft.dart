@@ -28,6 +28,9 @@ const defaultSolutionEffects = [
   },
 ];
 
+/// The longest text the package takes (the validator's 300).
+const maxSolutionText = 300;
+
 /// Question id → the answers picked for it, in the order picked.
 typedef AnswerPicks = Map<String, Set<String>>;
 
@@ -246,6 +249,17 @@ List<DraftIssue> checkDraft(SolutionDraft draft, AnalysisContent content) {
         'instruction',
         'Skriv instruktionen.',
         'Write the instruction.',
+      ),
+    );
+  }
+  final texts = [draft.name, draft.instruction, draft.why, draft.risk];
+  if (draft.command.trim().length > 24 ||
+      texts.any((text) => text.trim().length > maxSolutionText)) {
+    issues.add(
+      const DraftIssue(
+        'too_long',
+        'En text är för lång (kommando högst 24 tecken, övriga 300).',
+        'A text is too long (command 24 characters, others 300).',
       ),
     );
   }

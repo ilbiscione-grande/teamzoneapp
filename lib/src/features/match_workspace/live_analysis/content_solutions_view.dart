@@ -124,63 +124,79 @@ class _ContentSolutionsViewState extends State<ContentSolutionsView> {
     );
   }
 
-  Future<void> _save(Map<String, dynamic> next, String done) async {
+  /// Saves [next] as the team's package: null when saved, else what went
+  /// wrong, in the coach's words.
+  Future<String?> _store(Map<String, dynamic> next) async {
     final swedish = AppStrings.of(context).isSwedish;
     final base = _base;
-    if (base == null) return;
+    if (base == null) return swedish ? 'Inte laddat än.' : 'Not loaded yet.';
     final check = layerContent(base, [..._clubs, next]).layers.last;
     if (check.issues.isNotEmpty) {
-      _say(
-        swedish
-            ? 'Kunde inte sparas: ${check.issues.first}'
-            : 'Could not be saved: ${check.issues.first}',
+      AppErrors.caught(
+        'content_solutions.check',
+        StateError(check.issues.take(3).join('; ')),
       );
-      return;
+      return swedish
+          ? 'Kunde inte sparas: ${check.issues.first}'
+          : 'Could not be saved: ${check.issues.first}';
     }
     setState(() => _busy = true);
     try {
       await _source.import('team', widget.teamId, next);
       await _load();
-      _say(done);
+      return null;
     } on ContentImportRejected catch (error) {
       await _load();
-      _say(switch (error.reason) {
+      return switch (error.reason) {
         'analysis_content_version_exists' =>
           swedish
-              ? 'Någon annan sparade samtidigt. Listan är uppdaterad – försök '
+              ? 'Någon annan sparade samtidigt. Listan är uppdaterad – spara '
                     'igen.'
-              : 'Someone else saved at the same time. Try again.',
+              : 'Someone else saved at the same time. Save again.',
         'analysis_content_forbidden' =>
           swedish
               ? 'Du får inte ändra lagets lösningar.'
               : "You may not change the team's solutions.",
-        _ => error.reason,
-      });
+        _ => [error.reason, ?error.detail].join(': '),
+      };
     } catch (error) {
       AppErrors.caught('content_solutions.save', error);
-      _say(swedish ? 'Kunde inte spara.' : 'Could not save.');
+      return swedish
+          ? 'Kunde inte spara. Kontrollera anslutningen och försök igen.'
+          : 'Could not save. Check the connection and try again.';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// A list action: saved, or what went wrong, below.
+  Future<void> _save(Map<String, dynamic> next, String done) async {
+    final failed = await _store(next);
+    if (mounted) _say(failed ?? done);
   }
 
   Future<void> _edit(SolutionDraft draft) async {
     final swedish = AppStrings.of(context).isSwedish;
     final content = _content;
     if (content == null) return;
-    final item = await openSolutionForm(
+    final saved = await openSolutionForm(
       context,
       content: content,
       draft: draft,
+      // The team's package as it is when saving: after a version clash
+      // the list is read again, and the next try builds on that.
+      onSave: (item) {
+        final own = _ownOrNew;
+        return _store(putSolution(own.json, item, raise: !own.fresh));
+      },
     );
-    if (item == null || !mounted) return;
-    final own = _ownOrNew;
-    await _save(
-      putSolution(own.json, item, raise: !own.fresh),
-      swedish
-          ? 'Sparad. Gäller från nästa match.'
-          : 'Saved. Applies from the next match.',
-    );
+    if (saved && mounted) {
+      _say(
+        swedish
+            ? 'Sparad. Gäller från nästa match.'
+            : 'Saved. Applies from the next match.',
+      );
+    }
   }
 
   Future<void> _act(LayeredSolution solution) async {
