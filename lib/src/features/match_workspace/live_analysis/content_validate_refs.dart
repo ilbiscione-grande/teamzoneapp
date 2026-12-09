@@ -54,6 +54,18 @@ extension _References on _Checker {
         if (map == null) return;
         oneOf(map['type'], '$at.type', flagTypes, optional: false);
         if (map['area'] != null) areaRef(map['area'], '$at.area');
+      case 'set_piece':
+        final map = object(inner, at, allowed: const {'type', 'side', 'min'});
+        if (map == null) return;
+        final types = ids(map['type'], '$at.type');
+        for (var i = 0; i < types.length; i++) {
+          oneOf(types[i], '$at.type[$i]', setPieceTypeIds, optional: false);
+        }
+        oneOf(map['side'], '$at.side', setPieceSideIds);
+        final min = map['min'];
+        if (min != null && (min is! int || min < 1 || min > 20)) {
+          issue('$at.min', 'range', 'A whole number 1–20');
+        }
       case 'context':
         final map = object(
           inner,

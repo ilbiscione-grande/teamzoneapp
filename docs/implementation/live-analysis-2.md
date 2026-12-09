@@ -848,6 +848,23 @@ när ni säger till.
   var: med 5 gick matchtestet i liggande telefon över 75 s (76 s), med 3
   landar det på 64–72 s. Markeringar påverkar fortfarande inte
   lösningarnas procent; fasta situationer registreras bara.
+  **Ändring efter test (2026-12-09, beslut av användaren): fasta
+  situationer ger frågor.**
+  - Nytt villkor `set_piece` (`type` hörna/frispark/inkast/straff,
+    `side` us/them, `min` antal gånger, standard 1) i schemat, validering
+    och motor. Som en markering tar det fram sina frågor först, oavsett
+    block, och Fast sit. släpper frågan som visas.
+  - Exempelpaketet 0.5.0: område `set_pieces` (situation `set_piece`,
+    rubrik Fasta situationer, inte markerbart) med 12 frågor och 14
+    regler, deras och våra var för sig. Första gången en fråga, när samma
+    fasta situation kommer igen (`min: 2`) en eller två till – så att
+    matchtempot håller. Straff ger en fråga inför nästa.
+  - Avvikelse i matchtestet: tiden för frågor som tränaren själv tar
+    fram med en fast situation räknas för sig (tak 8 s); 75 s gäller den
+    guidade analysen. Med hörnans fråga i budgeten blev liggande telefon
+    76 s, eftersom varje svar där kostar en skrollning.
+  - Fasta situationer påverkar inte lösningarna; det finns inga
+    lösningar för dem än.
 - 4d. Avveckla gamla filer, gamla tabeller efter godkännande.
 
 ## 12. Risker och begränsningar

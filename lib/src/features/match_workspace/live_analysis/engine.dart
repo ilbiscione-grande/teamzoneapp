@@ -51,6 +51,15 @@ bool conditionHolds(
     FlagCondition(:final type, :final area) => state.flags.any(
       (flag) => flag.type == type && (area == null || flag.area == area),
     ),
+    SetPieceCondition(:final types, :final side, :final min) =>
+      state.setPieces
+              .where(
+                (piece) =>
+                    (types.isEmpty || types.contains(piece.type)) &&
+                    (side == null || piece.side == side),
+              )
+              .length >=
+          min,
     ContextCondition() => _context(condition, state.context),
     CountCondition(:final area, :final min) =>
       content.questions
@@ -228,8 +237,9 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
     }
     final followUp =
         last != null && rules.any((rule) => rule.when.questions.contains(last));
-    // A Problem or Möjlighet brings its questions whatever the block.
-    final flagged = rules.any((rule) => rule.when.readsFlags);
+    // A Problem, Möjlighet or set piece brings its questions whatever the
+    // block.
+    final flagged = rules.any((rule) => rule.when.readsMarks);
     final distance = (blockIndex[question.block] ?? 0) - current;
     final blockCost = flagged || again
         ? 0

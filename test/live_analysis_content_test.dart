@@ -91,7 +91,7 @@ void main() {
 
     test('has the ground picture in block 1 and branches after it', () {
       final content = validation.content!;
-      expect(content.versionKey, 'teamzone.example@0.4.1');
+      expect(content.versionKey, 'teamzone.example@0.5.0');
       expect(content.blocks.map((b) => b.id), ['b1', 'b2', 'b3']);
       final ground = content.questions.where((q) => q.suggested).toList();
       // Kept short (feedback 2026-12-06): five overall observations; the
@@ -189,6 +189,13 @@ void main() {
       ),
       flagTypes,
     );
+    final setPiece =
+        (props('condition')['set_piece'] as Map)['properties'] as Map;
+    expect(
+      enumOf((setPiece['type'] as Map)['items'] as Map<String, dynamic>),
+      setPieceTypeIds,
+    );
+    expect(enumOf(setPiece['side'] as Map<String, dynamic>), setPieceSideIds);
     expect(
       enumOf(
         ((((props('condition')['decision'] as Map)['properties']
@@ -281,6 +288,27 @@ void main() {
         'rules[0].when.all[2].flag.area': 'reference',
         'rules[0].when.all[3].decision.response': 'reference',
       });
+    });
+
+    test('a set piece condition names known types and sides', () {
+      final json = _minimal();
+      (json['rules'] as List).first['when'] = {
+        'set_piece': {
+          'type': ['corner', 'goal_kick'],
+          'side': 'neutral',
+        },
+      };
+      expect(_issues(json), {
+        'rules[0].when.set_piece.type[1]': 'enum',
+        'rules[0].when.set_piece.side': 'enum',
+      });
+      (json['rules'] as List).first['when'] = {
+        'set_piece': {
+          'type': ['corner'],
+          'side': 'them',
+        },
+      };
+      expect(validateContent(json).issues, isEmpty);
     });
 
     test('standard answers count as the question\'s own', () {

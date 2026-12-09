@@ -42,6 +42,11 @@ const _looks = {
     Color(0xFF2E7D32),
     ContentLabel('De tappar bollen', 'They lose the ball'),
   ),
+  'set_piece': _Look(
+    Icons.flag_outlined,
+    Color(0xFF6A1B9A),
+    ContentLabel('Fasta situationer', 'Set pieces'),
+  ),
 };
 
 /// The tag for [area] (by id) in [content].

@@ -138,11 +138,15 @@ void main() {
       expect(tester.takeException(), isNull);
       final answers = run.kind('answer');
       final answered = {for (final a in answers) a['definition_key']};
-      final screenTime = run.touches * secondsPerTouch;
+      // Questions the coach calls up with a set piece (2026-12-09) are
+      // counted apart: the 75 s is the guided analysis.
+      final calledUp = run.calledUpTouches * secondsPerTouch;
+      final screenTime = run.touches * secondsPerTouch - calledUp;
       // ignore: avoid_print
       print(
         '${entry.key}: ${run.touches} touches (${run.scrolls} to scroll) '
-        '= $screenTime s of $budgetSeconds s; ${answered.length} questions '
+        '= $screenTime s of $budgetSeconds s (+ $calledUp s set piece); '
+        '${answered.length} questions '
         'answered; decision ${run.server.items[decisionId]?['status']}, '
         'evaluated $evaluated',
       );
@@ -158,6 +162,8 @@ void main() {
       expect(evaluated, isTrue);
       expect(run.kind('evaluation'), hasLength(1));
       expect(screenTime, lessThanOrEqualTo(budgetSeconds));
+      expect(answered, contains('q.sp.their_defending'));
+      expect(calledUp, lessThanOrEqualTo(8));
       // Upright, an answer never needs a scroll.
       if (entry.value.height > entry.value.width) {
         expect(run.answerScrolls, 0);
@@ -177,7 +183,7 @@ class _Run {
   final _changes = StreamController<void>.broadcast();
   final _start = DateTime.utc(2026, 12, 7, 18);
   var _minute = 0;
-  var touches = 0, scrolls = 0, answerScrolls = 0;
+  var touches = 0, scrolls = 0, answerScrolls = 0, calledUpTouches = 0;
 
   MatchSnapshot _snapshot() => MatchSnapshot(
     eventId: 'event',
@@ -289,9 +295,11 @@ class _Run {
             matching: find.byKey(Key('live2-answer-$want')),
           )
         : answers.first;
+    final before = touches;
     await touch(target, answer: true);
     final done = find.byKey(const Key('live2-done'));
     if (done.evaluate().isNotEmpty) await touch(done, answer: true);
+    if (question.startsWith('q.sp.')) calledUpTouches += touches - before;
     return true;
   }
 

@@ -14,6 +14,7 @@ const conditionKeys = {
   'unanswered',
   'unclear',
   'flag',
+  'set_piece',
   'context',
   'count',
   'decision',
@@ -21,6 +22,11 @@ const conditionKeys = {
 
 /// The flag types (Problem, Möjlighet).
 const flagTypes = {'problem', 'opportunity'};
+
+/// Set piece types and sides a condition may name (2026-12-09: a set
+/// piece registered under Fast sit. brings its questions).
+const setPieceTypeIds = {'corner', 'free_kick', 'throw_in', 'penalty'};
+const setPieceSideIds = {'us', 'them'};
 
 /// Score states a context condition may name.
 const scoreStates = {'leading', 'level', 'trailing'};
@@ -66,6 +72,11 @@ sealed class Condition {
         (value as Map)['type'] as String,
         area: value['area'] as String?,
       ),
+      'set_piece' => SetPieceCondition(
+        types: _strings((value as Map)['type']),
+        side: value['side'] as String?,
+        min: value['min'] as int? ?? 1,
+      ),
       'context' => ContextCondition(
         blocks: _strings((value as Map)['block']),
         periods: {for (final p in value['period'] as List? ?? []) p as int},
@@ -97,12 +108,13 @@ sealed class Condition {
     _ => const {},
   };
 
-  /// Whether it reads a Problem or Möjlighet flag.
-  bool get readsFlags => switch (this) {
+  /// Whether it reads a mark the coach made: a Problem or Möjlighet flag,
+  /// or a set piece. What a mark brings comes first, whatever the block.
+  bool get readsMarks => switch (this) {
     AllCondition(:final items) ||
-    AnyCondition(:final items) => items.any((item) => item.readsFlags),
-    NotCondition(:final inner) => inner.readsFlags,
-    FlagCondition() => true,
+    AnyCondition(:final items) => items.any((item) => item.readsMarks),
+    NotCondition(:final inner) => inner.readsMarks,
+    FlagCondition() || SetPieceCondition() => true,
     _ => false,
   };
 
@@ -173,6 +185,16 @@ class FlagCondition extends Condition {
   const FlagCondition(this.type, {this.area});
   final String type;
   final String? area;
+}
+
+/// At least [min] set pieces registered in the match: of one of [types]
+/// (any when empty), by [side] (`us` or `them`; either when null). [min]
+/// lets a package ask more as a set piece comes back.
+class SetPieceCondition extends Condition {
+  const SetPieceCondition({this.types = const {}, this.side, this.min = 1});
+  final Set<String> types;
+  final String? side;
+  final int min;
 }
 
 /// Where in the match: empty sets and null minutes mean any.

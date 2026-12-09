@@ -228,7 +228,7 @@ class LiveWorkspaceController extends ChangeNotifier {
       reopenedQuestions.contains(suggestion.question.id) ||
       suggestion.rules.any((id) {
         final rule = content.rules.where((rule) => rule.id == id).firstOrNull;
-        return rule != null && _mentionsFlag(rule.when);
+        return rule != null && _mentionsMark(rule.when);
       });
 
   /// What comes after [current], for a glance ahead.
@@ -300,8 +300,10 @@ class LiveWorkspaceController extends ChangeNotifier {
     await sync.update(flag, {'status': 'resolved'});
   }
 
+  /// A set piece: what the engine brings for it comes first, at once.
   Future<void> setPiece(SetPieceType type, String side) async {
     if (!canEdit) return;
+    _shown = null;
     await _record(records.setPiece(type, side, time: _clock()));
   }
 
@@ -462,10 +464,10 @@ class LiveWorkspaceController extends ChangeNotifier {
   }
 }
 
-bool _mentionsFlag(Condition condition) => switch (condition) {
-  FlagCondition() => true,
+bool _mentionsMark(Condition condition) => switch (condition) {
+  FlagCondition() || SetPieceCondition() => true,
   AllCondition(:final items) ||
-  AnyCondition(:final items) => items.any(_mentionsFlag),
+  AnyCondition(:final items) => items.any(_mentionsMark),
   NotCondition() => false,
   _ => false,
 };

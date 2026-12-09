@@ -48,6 +48,7 @@ const areaSituations = {
   'our_ball',
   'they_win',
   'they_lose',
+  'set_piece',
 };
 
 /// A text in both languages.

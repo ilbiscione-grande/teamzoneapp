@@ -108,6 +108,11 @@ EngineState engineStateFrom(
       for (final item in openFlags(analysis))
         EngineFlag('${item.detail['type']}', '${item.detail['area']}'),
     ],
+    setPieces: [
+      for (final item in analysis.items.values)
+        if (item.isActive && item.kind == LiveKind.setPiece)
+          EngineSetPiece('${item.detail['type']}', '${item.detail['side']}'),
+    ],
     decisions: [
       for (final item in decisionItems(analysis))
         EngineDecision(

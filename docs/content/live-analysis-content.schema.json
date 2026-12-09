@@ -80,7 +80,7 @@
         "label": {"$ref": "#/$defs/label"},
         "flaggable": {"type": "boolean", "description": "Kan markeras som problem eller möjlighet."},
         "situation": {
-          "enum": ["shape", "their_ball", "our_ball", "they_win", "they_lose"],
+          "enum": ["shape", "their_ball", "our_ball", "they_win", "they_lose", "set_piece"],
           "description": "Spelets skede, visas över områdets frågor: organisation, de har bollen, vi har bollen, de vinner bollen, de tappar bollen."
         }
       }
@@ -160,6 +160,15 @@
           "properties": {
             "type": {"enum": ["problem", "opportunity"]},
             "area": {"$ref": "#/$defs/id"}
+          }
+        },
+        "set_piece": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {"type": "array", "items": {"enum": ["corner", "free_kick", "throw_in", "penalty"]}},
+            "side": {"enum": ["us", "them"]},
+            "min": {"type": "integer", "minimum": 1, "maximum": 20}
           }
         },
         "context": {

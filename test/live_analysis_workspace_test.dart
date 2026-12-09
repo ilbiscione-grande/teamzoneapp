@@ -234,6 +234,17 @@ void main() {
     expect(currentAnswerItems(sync.analysis).keys, ['q.six.who']);
   });
 
+  // Package 0.5.0 (2026-12-09): a set piece brings its questions at once.
+  testWidgets('a set piece brings its questions', (tester) async {
+    final server = FakeAnalysisServer();
+    await open(tester, server);
+    await tap(tester, 'live2-set-piece');
+    await tap(tester, 'live2-set-piece-corner');
+    final piece = kind(server, 'set_piece').single;
+    expect(piece['detail'], containsPair('side', 'them'));
+    expect(card('q.sp.their_delivery'), findsOneWidget);
+  });
+
   testWidgets('Problem in an area: registered, first, and dealt with', (
     tester,
   ) async {

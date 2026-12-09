@@ -34,6 +34,17 @@ class EngineFlag {
   final String area;
 }
 
+/// A set piece registered in the match.
+class EngineSetPiece {
+  const EngineSetPiece(this.type, this.side);
+
+  /// `corner`, `free_kick`, `throw_in` or `penalty`.
+  final String type;
+
+  /// `us` or `them`.
+  final String side;
+}
+
 class EngineDecision {
   const EngineDecision(this.response, this.status, {this.evaluation});
   final String response, status;
@@ -71,6 +82,7 @@ class EngineState {
     this.answers = const {},
     this.skipped = const {},
     this.flags = const [],
+    this.setPieces = const [],
     this.decisions = const [],
     this.context = const EngineContext(),
     this.reopened = const {},
@@ -82,6 +94,7 @@ class EngineState {
   /// Questions set aside (Hoppa över): not suggested again by themselves.
   final Set<String> skipped;
   final List<EngineFlag> flags;
+  final List<EngineSetPiece> setPieces;
   final List<EngineDecision> decisions;
   final EngineContext context;
 

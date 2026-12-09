@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package": {
     "key": "teamzone.example",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "scope": "global",
     "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
     "description": {
@@ -28,7 +28,8 @@
     {"id": "on_win", "label": {"sv": "När de vinner bollen", "en": "When they win the ball"}, "flaggable": true, "situation": "they_win"},
     {"id": "on_loss", "label": {"sv": "När de tappar bollen", "en": "When they lose the ball"}, "flaggable": true, "situation": "they_lose"},
     {"id": "our_build_up", "label": {"sv": "Vårt uppspel", "en": "Our build-up"}, "flaggable": true, "situation": "our_ball"},
-    {"id": "wide_depth", "label": {"sv": "Djupled på kanten", "en": "Depth out wide"}, "flaggable": true, "situation": "our_ball"}
+    {"id": "wide_depth", "label": {"sv": "Djupled på kanten", "en": "Depth out wide"}, "flaggable": true, "situation": "our_ball"},
+    {"id": "set_pieces", "label": {"sv": "Fasta situationer", "en": "Set pieces"}, "flaggable": false, "situation": "set_piece"}
   ],
   "factors": [
     {"id": "build_up.short", "label": {"sv": "Kort uppspel", "en": "Short build-up"}, "weight": 2},
@@ -483,7 +484,20 @@
        {"id": "winger_run", "label": {"sv": "Yttern löper", "en": "Winger runs"}},
        {"id": "striker_channel", "label": {"sv": "Nian i kanalen", "en": "Striker in the channel"}},
        {"id": "switch", "label": {"sv": "Crossboll", "en": "Switch"}}
-     ]}
+     ]},
+
+    {"id": "q.sp.their_delivery", "block": "b2", "area": "set_pieces", "type": "single", "priority": 60, "label": {"sv": "Deras hörnor: inlägget", "en": "Their corners: the delivery"}, "answers": [{"id": "inswing", "label": {"sv": "Inåtskruv", "en": "Inswinger"}}, {"id": "outswing", "label": {"sv": "Utåtskruv", "en": "Outswinger"}}, {"id": "short", "label": {"sv": "Kort", "en": "Short"}}, {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}]},
+    {"id": "q.sp.their_target", "block": "b2", "area": "set_pieces", "type": "single", "priority": 60, "label": {"sv": "Var söker de bollen?", "en": "Where do they aim?"}, "answers": [{"id": "near_post", "label": {"sv": "Främre stolpen", "en": "Near post"}}, {"id": "central", "label": {"sv": "Mitten", "en": "Central"}}, {"id": "far_post", "label": {"sv": "Bortre stolpen", "en": "Far post"}}, {"id": "edge", "label": {"sv": "Straffområdesgränsen", "en": "Edge of the box"}}]},
+    {"id": "q.sp.first_ball", "block": "b2", "area": "set_pieces", "type": "yes_partly_no", "priority": 60, "label": {"sv": "Vinner vi första bollen?", "en": "Do we win the first ball?"}},
+    {"id": "q.sp.their_free_kick", "block": "b2", "area": "set_pieces", "type": "single", "priority": 60, "label": {"sv": "Deras frisparkar", "en": "Their free kicks"}, "answers": [{"id": "shot", "label": {"sv": "Direkt på mål", "en": "Shot at goal"}}, {"id": "cross", "label": {"sv": "Inlägg i boxen", "en": "Cross into the box"}}, {"id": "quick", "label": {"sv": "Snabbt/kort", "en": "Quick/short"}}, {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}]},
+    {"id": "q.sp.long_throw", "block": "b2", "area": "set_pieces", "type": "yes_no_sometimes", "priority": 60, "label": {"sv": "Långa inkast in i boxen?", "en": "Long throws into the box?"}},
+    {"id": "q.sp.their_taker", "block": "b2", "area": "set_pieces", "type": "single", "priority": 60, "label": {"sv": "Deras straffskytt väljer", "en": "Their penalty taker goes"}, "answers": [{"id": "left", "label": {"sv": "Vänster (från oss)", "en": "Left (from us)"}}, {"id": "right", "label": {"sv": "Höger (från oss)", "en": "Right (from us)"}}, {"id": "middle", "label": {"sv": "Mitten", "en": "Middle"}}]},
+    {"id": "q.sp.their_defending", "block": "b2", "area": "set_pieces", "type": "single", "priority": 60, "label": {"sv": "Deras försvar vid våra fasta", "en": "Their defending at our set pieces"}, "answers": [{"id": "zone", "label": {"sv": "Zon", "en": "Zonal"}}, {"id": "man", "label": {"sv": "Man", "en": "Man-to-man"}}, {"id": "mixed", "label": {"sv": "Blandat", "en": "Mixed"}}]},
+    {"id": "q.sp.free_space", "block": "b2", "area": "set_pieces", "type": "single", "priority": 60, "label": {"sv": "Var finns ledig yta?", "en": "Where is the free space?"}, "answers": [{"id": "near_post", "label": {"sv": "Främre stolpen", "en": "Near post"}}, {"id": "central", "label": {"sv": "Mitten", "en": "Central"}}, {"id": "far_post", "label": {"sv": "Bortre stolpen", "en": "Far post"}}, {"id": "edge", "label": {"sv": "Straffområdesgränsen", "en": "Edge of the box"}}]},
+    {"id": "q.sp.left_up", "block": "b2", "area": "set_pieces", "type": "single", "priority": 55, "label": {"sv": "Hur många lämnar de framme?", "en": "How many do they leave up?"}, "answers": [{"id": "none", "label": {"sv": "Ingen", "en": "None"}}, {"id": "one", "label": {"sv": "En", "en": "One"}}, {"id": "two_plus", "label": {"sv": "Två eller fler", "en": "Two or more"}}]},
+    {"id": "q.sp.short_option", "block": "b2", "area": "set_pieces", "type": "yes_no_sometimes", "priority": 55, "label": {"sv": "Kan vi köra kort/snabbt?", "en": "Can we take it short/quick?"}},
+    {"id": "q.sp.throw_press", "block": "b2", "area": "set_pieces", "type": "yes_no_sometimes", "priority": 55, "label": {"sv": "Pressar de våra inkast?", "en": "Do they press our throw-ins?"}},
+    {"id": "q.sp.their_keeper", "block": "b2", "area": "set_pieces", "type": "single", "priority": 60, "label": {"sv": "Deras målvakt vid straff", "en": "Their keeper at penalties"}, "answers": [{"id": "early_left", "label": {"sv": "Går tidigt vänster", "en": "Goes early left"}}, {"id": "early_right", "label": {"sv": "Går tidigt höger", "en": "Goes early right"}}, {"id": "stays", "label": {"sv": "Står kvar", "en": "Stays"}}]}
   ],
   "rules": [
     {"id": "r.short", "type": "activate", "priority": 80,
@@ -630,7 +644,21 @@
     {"id": "r.problem.wide_depth", "type": "activate", "priority": 90,
      "when": {"flag": {"type": "problem", "area": "wide_depth"}},
      "questions": ["q.space.cause", "q.low.full_backs", "q.low.far_side"],
-     "explain": {"sv": "Problem på kanten: vi når inte bakom", "en": "Problem out wide: we do not get in behind"}}
+     "explain": {"sv": "Problem på kanten: vi når inte bakom", "en": "Problem out wide: we do not get in behind"}},
+    {"id": "r.set_piece.their_corner", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["corner"], "side": "them"}}, "questions": ["q.sp.their_delivery"], "explain": {"sv": "Deras hörna: hur slår de dem?", "en": "Their corner: how do they take them?"}},
+    {"id": "r.set_piece.their_corner.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["corner"], "side": "them", "min": 2}}, "questions": ["q.sp.first_ball", "q.sp.their_target"], "explain": {"sv": "Deras hörna igen: vinner vi första bollen?", "en": "Their corner again: do we win the first ball?"}},
+    {"id": "r.set_piece.their_free_kick", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["free_kick"], "side": "them"}}, "questions": ["q.sp.their_free_kick"], "explain": {"sv": "Deras frispark: vad söker de?", "en": "Their free kick: what are they after?"}},
+    {"id": "r.set_piece.their_free_kick.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["free_kick"], "side": "them", "min": 2}}, "questions": ["q.sp.their_target", "q.sp.first_ball"], "explain": {"sv": "Deras frispark igen: var hamnar den?", "en": "Their free kick again: where does it land?"}},
+    {"id": "r.set_piece.their_throw_in", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["throw_in"], "side": "them"}}, "questions": ["q.sp.long_throw"], "explain": {"sv": "Deras inkast: blir det farligt?", "en": "Their throw-in: does it get dangerous?"}},
+    {"id": "r.set_piece.their_throw_in.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["throw_in"], "side": "them", "min": 2}}, "questions": ["q.sp.first_ball"], "explain": {"sv": "Deras inkast igen: vinner vi första bollen?", "en": "Their throw-in again: do we win the first ball?"}},
+    {"id": "r.set_piece.their_penalty", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["penalty"], "side": "them"}}, "questions": ["q.sp.their_taker"], "explain": {"sv": "Deras straff: inför nästa", "en": "Their penalty: for the next one"}},
+    {"id": "r.set_piece.our_corner", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["corner"], "side": "us"}}, "questions": ["q.sp.their_defending"], "explain": {"sv": "Vår hörna: hur försvarar de?", "en": "Our corner: how do they defend?"}},
+    {"id": "r.set_piece.our_corner.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["corner"], "side": "us", "min": 2}}, "questions": ["q.sp.free_space", "q.sp.left_up"], "explain": {"sv": "Vår hörna igen: var finns ytan?", "en": "Our corner again: where is the space?"}},
+    {"id": "r.set_piece.our_free_kick", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["free_kick"], "side": "us"}}, "questions": ["q.sp.free_space"], "explain": {"sv": "Vår frispark: var finns ytan?", "en": "Our free kick: where is the space?"}},
+    {"id": "r.set_piece.our_free_kick.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["free_kick"], "side": "us", "min": 2}}, "questions": ["q.sp.short_option", "q.sp.their_defending"], "explain": {"sv": "Vår frispark igen: kan vi köra kort?", "en": "Our free kick again: can we take it short?"}},
+    {"id": "r.set_piece.our_throw_in", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["throw_in"], "side": "us"}}, "questions": ["q.sp.throw_press"], "explain": {"sv": "Vårt inkast: hur gör de?", "en": "Our throw-in: what do they do?"}},
+    {"id": "r.set_piece.our_throw_in.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["throw_in"], "side": "us", "min": 2}}, "questions": ["q.sp.short_option"], "explain": {"sv": "Vårt inkast igen: kan vi spela snabbt?", "en": "Our throw-in again: can we play it quick?"}},
+    {"id": "r.set_piece.our_penalty", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["penalty"], "side": "us"}}, "questions": ["q.sp.their_keeper"], "explain": {"sv": "Vår straff: inför nästa", "en": "Our penalty: for the next one"}}
   ],
   "responses": [
     {"id": "resp.close_inside", "version": 1, "area": "build_up", "priority": 80,

@@ -16,6 +16,7 @@ class _Match {
   final answers = <String, EngineAnswer>{};
   final skipped = <String>{};
   final flags = <EngineFlag>[];
+  final setPieces = <EngineSetPiece>[];
   String block = 'b1';
   var _order = 0;
 
@@ -36,6 +37,7 @@ class _Match {
       answers: answers,
       skipped: skipped,
       flags: flags,
+      setPieces: setPieces,
       context: EngineContext(block: block),
     ),
   );
@@ -239,6 +241,42 @@ void main() {
         );
       }
     }
+  });
+
+  // Package 0.5.0 (2026-12-09, the user's wish): a set piece brings its
+  // questions, theirs and ours apart.
+  test('a set piece brings its questions first, by type and side', () {
+    for (final type in setPieceTypeIds) {
+      for (final side in setPieceSideIds) {
+        final m = match()..answer('q.press.height', ['high']);
+        m.setPieces.add(EngineSetPiece(type, side));
+        final next = m.result.next!;
+        final rule = content.rules.singleWhere(
+          (rule) =>
+              rule.id == 'r.set_piece.${side == 'us' ? 'our' : 'their'}_$type',
+        );
+        expect(
+          rule.questions,
+          contains(next.question.id),
+          reason: '$side $type puts its own question first',
+        );
+        expect(next.question.area, 'set_pieces');
+      }
+    }
+    // Theirs and ours ask different things.
+    final theirs = match()
+      ..setPieces.add(const EngineSetPiece('corner', 'them'));
+    final ours = match()..setPieces.add(const EngineSetPiece('corner', 'us'));
+    expect(theirs.result.next!.question.id, 'q.sp.their_delivery');
+    expect(ours.result.next!.question.id, 'q.sp.their_defending');
+    // One question at the first; answered, it makes way. The next corner
+    // asks more.
+    theirs.answer('q.sp.their_delivery', ['inswing']);
+    expect(theirs.result.next!.question.area, isNot('set_pieces'));
+    theirs.setPieces.add(const EngineSetPiece('corner', 'them'));
+    expect(theirs.result.next!.question.id, 'q.sp.first_ball');
+    // Their corners do not bring ours.
+    expect(theirs.suggested, isNot(contains('q.sp.their_defending')));
   });
 
   test('a block suggests at most its count', () {
