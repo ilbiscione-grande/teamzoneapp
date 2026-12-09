@@ -839,6 +839,15 @@ när ni säger till.
   - Teknik: paketet passerade 50 kB; Flutter avkodar då `loadString` i
     en annan isolate, som widgettester inte väntar på. Paketet avkodas nu
     direkt (`workspace_content.dart`).
+  **Ändring efter test (2026-12-09, beslut av användaren): Problem och
+  Möjlighet i alla områden.** Tidigare gav bara Problem i Vårt uppspel och
+  Möjlighet i Djupled på kanten frågor; övriga blev bara en markering.
+  Exempelpaketet 0.4.1 har en regel (`r.<typ>.<område>`, prioritet 90) för
+  varje markerbart område och typ, 14 i allt. Markeringen tar fram
+  frågorna om just det, före blockordningen. De nya reglerna har 3 frågor
+  var: med 5 gick matchtestet i liggande telefon över 75 s (76 s), med 3
+  landar det på 64–72 s. Markeringar påverkar fortfarande inte
+  lösningarnas procent; fasta situationer registreras bara.
 - 4d. Avveckla gamla filer, gamla tabeller efter godkännande.
 
 ## 12. Risker och begränsningar

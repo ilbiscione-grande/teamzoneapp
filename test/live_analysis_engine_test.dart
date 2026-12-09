@@ -216,6 +216,31 @@ void main() {
     expect(space.result.next!.question.id, 'q.space.cause');
   });
 
+  // Package 0.4.1 (2026-12-09, the user's wish): a Problem or Möjlighet in
+  // any area brings questions, not just a chip.
+  test('every area brings questions for Problem and Möjlighet', () {
+    for (final area in content.areas.where((area) => area.flaggable)) {
+      for (final type in ['problem', 'opportunity']) {
+        final m = match();
+        m.flags.add(EngineFlag(type, area.id));
+        final next = m.result.next!;
+        expect(
+          next.why,
+          isNotEmpty,
+          reason: '$type in ${area.id} gives a reason',
+        );
+        final rule = content.rules.singleWhere(
+          (rule) => rule.id == 'r.$type.${area.id}',
+        );
+        expect(
+          rule.questions,
+          contains(next.question.id),
+          reason: '$type in ${area.id} puts its own question first',
+        );
+      }
+    }
+  });
+
   test('a block suggests at most its count', () {
     final m = match()
       ..answer('q.build_up.type', ['short'])
