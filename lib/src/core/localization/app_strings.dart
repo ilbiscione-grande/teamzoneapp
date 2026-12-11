@@ -2759,6 +2759,9 @@ class AppStrings {
     'Mottagaren skapar sitt konto direkt från länken i mejlet.':
         'The recipient creates their account straight from the link in the e-mail.',
     'Visa en kod att dela själv': 'Show a code to share yourself',
+    'Ledaren tas bort ur laget och förlorar sin behörighet här. Historiken bevaras.':
+        'The leader is removed from the team and loses their access here. History is kept.',
+    'Ledaren är borttagen ur laget.': 'The leader has been removed from the team.',
     'Det finns redan ett konto med adressen. Logga in med det.':
         'An account already uses the address. Sign in with it.',
     'Inbjudan är accepterad.': 'The invitation is accepted.',

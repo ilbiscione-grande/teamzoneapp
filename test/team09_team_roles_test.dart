@@ -996,6 +996,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a leader is removed from the team under Åtgärder', (
+    tester,
+  ) async {
+    final roster = _Roster(
+      roles: [
+        const TeamRole(
+          personId: 'me',
+          name: 'Hanna Huvudtränare',
+          role: 'leader',
+          isSelf: true,
+          permissions: _all,
+        ),
+        const TeamRole(
+          personId: 'mats',
+          name: 'Mats Lagledare',
+          role: 'leader',
+          permissions: _standard,
+        ),
+      ],
+    )..grantable = _all;
+    await _openRoster(tester, roster);
+    await tester.tap(find.byKey(const ValueKey('roster-leader-mats')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('edit-member')));
+    await tester.pumpAndSettle();
+    final remove = find.byKey(const ValueKey('roster-leader-archive'));
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('roster-leader-archive-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(roster.calls.last, ('mats', 'leader', null));
+    expect(find.text('Ledaren är borttagen ur laget.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('drawer profile opens your own team profile', (tester) async {
     final roster = _Roster(
       roles: [

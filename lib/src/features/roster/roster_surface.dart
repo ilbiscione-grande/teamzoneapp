@@ -3051,8 +3051,31 @@ class _RosterPersonFormSheetState extends State<_RosterPersonFormSheet> {
           ),
         ),
       // Leaders are in the team through their role, not a home-team
-      // assignment, so moving, representation and archiving do not apply.
-      if (person.homeMember) ..._playerActionTiles(context, person),
+      // assignment, so moving, representation and archiving do not apply;
+      // their leader role is removed instead (2026-12-11). Never one's own.
+      if (person.homeMember)
+        ..._playerActionTiles(context, person)
+      else if (!person.isSelf)
+        ListTile(
+          key: const ValueKey('roster-leader-archive'),
+          leading: const Icon(Icons.archive_outlined),
+          title: Text(strings.feature('Avsluta i laget')),
+          subtitle: Text(
+            strings.feature(
+              'Ledaren tas bort ur laget och förlorar sin behörighet här. Historiken bevaras.',
+            ),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _removeLeaderFromDetails(
+            context: context,
+            contextValue: widget.contextValue,
+            roster: widget.roster,
+            person: person,
+            onRemoved: () {
+              if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+            },
+          ),
+        ),
     ];
   }
 
@@ -3882,6 +3905,68 @@ class _RosterPersonDetailsPageState extends State<_RosterPersonDetailsPage> {
                 child: Text(strings.feature('Tillbaka till truppen')),
               ),
             ),
+    );
+  }
+}
+
+// A leader's role in the team ends (api.remove_team_role); the person and
+// their history stay in the club.
+Future<void> _removeLeaderFromDetails({
+  required BuildContext context,
+  required TeamZoneContext contextValue,
+  required RosterServices roster,
+  required RosterPersonDetails person,
+  required VoidCallback onRemoved,
+}) async {
+  final strings = AppStrings.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    useRootNavigator: true,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(strings.feature('Avsluta i laget')),
+      content: Text(
+        '${person.displayName}: ${strings.feature('Ledaren tas bort ur laget och förlorar sin behörighet här. Historiken bevaras.')}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(strings.feature('Avbryt')),
+        ),
+        FilledButton(
+          key: const ValueKey('roster-leader-archive-confirm'),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(strings.feature('Avsluta i laget')),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  try {
+    await roster.setTeamRole(
+      clubId: contextValue.clubId,
+      teamId: contextValue.teamId!,
+      personId: person.id,
+      fromRole: 'leader',
+      idempotencyKey: _newUuid(),
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(strings.feature('Ledaren är borttagen ur laget.')),
+      ),
+    );
+    onRemoved();
+  } catch (error) {
+    AppErrors.caught('roster_surface._removeLeaderFromDetails', error);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          strings.feature(
+            'Åtgärden kunde inte sparas. Ladda om och försök igen.',
+          ),
+        ),
+      ),
     );
   }
 }
