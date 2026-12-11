@@ -483,3 +483,7 @@ enabled = true
 # Inbjudan via e-post: the leader's session (checked again in the database).
 [functions.invitation-email]
 verify_jwt = true
+
+# Konto direkt från inbjudan: no session yet; the code is the proof.
+[functions.invitation-signup]
+verify_jwt = false

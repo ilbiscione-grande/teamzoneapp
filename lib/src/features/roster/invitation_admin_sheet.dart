@@ -1,8 +1,10 @@
 part of '../../app/teamzone_app.dart';
 
 // Inbjudningar och lagkoder: the leader's sheet for targeted, guardian and
-// team-code invitations. TeamZone mails targeted and guardian invitations
-// itself (invitation-email function); the code can still be copied.
+// team-code invitations. With an address, TeamZone makes, issues and mails
+// the invitation itself (invitation-email, mode issue) and the leader never
+// sees that code, so the recipient creates an account straight from it. The
+// leader can still make a separate code to share by hand.
 
 class _InvitationAdminSheet extends StatefulWidget {
   const _InvitationAdminSheet({
@@ -52,7 +54,9 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
   // Skapa lagkod (team code).
   String _teamCodeRole = 'player';
 
-  // Mailing the created invitation (targeted and guardian).
+  // Mailing the created invitation (targeted and guardian): TeamZone made
+  // and mailed it, and the leader has no code unless they ask for one.
+  bool _mailed = false;
   String? _emailTo;
   InvitationEmailOutcome? _emailOutcome;
   bool _emailSending = false;
@@ -248,6 +252,7 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
     _step = _InviteStep.menu;
     _kind = null;
     _createdToken = null;
+    _mailed = false;
     _emailTo = null;
     _emailOutcome = null;
   });
@@ -260,29 +265,69 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
     _ => null,
   };
 
-  Future<void> _sendEmail() async {
-    final token = _createdToken;
+  // TeamZone makes, issues and mails the invitation. Sending again makes a
+  // new one (the code was never kept).
+  Future<void> _issueMailed() async {
     final email = _emailTo;
-    if (token == null || email == null || _emailSending) return;
-    setState(() => _emailSending = true);
+    final kind = _kind;
+    if (email == null || kind == null || _emailSending) return;
+    setState(() {
+      _emailSending = true;
+      _emailOutcome = null;
+    });
     var outcome = InvitationEmailOutcome.failed;
     try {
       outcome = await widget.roster
-          .sendInvitationEmail(token: token, email: email)
+          .issueMailedInvitation(
+            kind: kind == _InviteKind.guardian ? 'guardian' : 'targeted',
+            personId: kind == _InviteKind.guardian
+                ? _guardianPersonId!
+                : _targetedPersonId!,
+            childPersonId: kind == _InviteKind.guardian
+                ? _guardianChildId
+                : null,
+            email: email,
+          )
           .timeout(const Duration(seconds: 30));
     } catch (error) {
-      AppErrors.caught('invitation_admin_sheet._sendEmail', error);
+      AppErrors.caught('invitation_admin_sheet._issueMailed', error);
     }
     if (!mounted) return;
     setState(() {
       _emailSending = false;
       _emailOutcome = outcome;
     });
-    if (outcome == InvitationEmailOutcome.sent) _refresh();
+    _refresh();
+  }
+
+  // A separate code the leader shares by hand. The recipient then verifies
+  // the address with Supabase as for any sign-up.
+  Future<void> _createShareCode() async {
+    if (_pending) return;
+    setState(() => _pending = true);
+    final token = '${_newUuid()}${_newUuid()}';
+    try {
+      await _issueWithToken(token);
+      if (mounted) setState(() => _createdToken = token);
+      _refresh();
+    } catch (error) {
+      AppErrors.caught('invitation_admin_sheet._createShareCode', error);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppStrings.of(context).feature('Inbjudan kunde inte skapas.'),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pending = false);
+    }
   }
 
   void _backOneStep() => setState(() {
-    if (_createdToken != null) {
+    if (_createdToken != null || _mailed) {
       _backToMenu();
       return;
     }
@@ -322,48 +367,59 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
     setState(() => _step = _InviteStep.confirm);
   }
 
+  Future<void> _issueWithToken(String token) async {
+    switch (_kind!) {
+      case _InviteKind.targeted:
+        await widget.roster.issueTargetedInvitation(
+          personId: _targetedPersonId!,
+          intendedEmail: _targetedEmail.trim(),
+          token: token,
+          expiresAt: DateTime.now().toUtc().add(const Duration(days: 7)),
+          idempotencyKey: _newUuid(),
+        );
+      case _InviteKind.guardian:
+        await widget.roster.issueGuardianInvitation(
+          guardianPersonId: _guardianPersonId!,
+          childPersonId: _guardianChildId!,
+          token: token,
+          expiresAt: DateTime.now().toUtc().add(const Duration(days: 7)),
+          idempotencyKey: _newUuid(),
+        );
+      case _InviteKind.teamCode:
+        await widget.roster.issueTeamCode(
+          clubId: widget.contextValue.clubId,
+          teamId: widget.contextValue.teamId!,
+          requestedRole: _teamCodeRole,
+          token: token,
+          expiresAt: DateTime.now().toUtc().add(const Duration(days: 30)),
+          maxUses: 100,
+          idempotencyKey: _newUuid(),
+        );
+    }
+  }
+
   Future<void> _confirmCreate() async {
     if (_pending || _kind == null) return;
+    final recipient = _mailRecipient;
+    if (recipient != null) {
+      setState(() {
+        _mailed = true;
+        _emailTo = recipient;
+      });
+      await _issueMailed();
+      return;
+    }
     setState(() => _pending = true);
     final token = '${_newUuid()}${_newUuid()}';
     try {
-      switch (_kind!) {
-        case _InviteKind.targeted:
-          await widget.roster.issueTargetedInvitation(
-            personId: _targetedPersonId!,
-            intendedEmail: _targetedEmail.trim(),
-            token: token,
-            expiresAt: DateTime.now().toUtc().add(const Duration(days: 7)),
-            idempotencyKey: _newUuid(),
-          );
-        case _InviteKind.guardian:
-          await widget.roster.issueGuardianInvitation(
-            guardianPersonId: _guardianPersonId!,
-            childPersonId: _guardianChildId!,
-            token: token,
-            expiresAt: DateTime.now().toUtc().add(const Duration(days: 7)),
-            idempotencyKey: _newUuid(),
-          );
-        case _InviteKind.teamCode:
-          await widget.roster.issueTeamCode(
-            clubId: widget.contextValue.clubId,
-            teamId: widget.contextValue.teamId!,
-            requestedRole: _teamCodeRole,
-            token: token,
-            expiresAt: DateTime.now().toUtc().add(const Duration(days: 30)),
-            maxUses: 100,
-            idempotencyKey: _newUuid(),
-          );
-      }
+      await _issueWithToken(token);
       if (!mounted) return;
-      final recipient = _mailRecipient;
       setState(() {
         _createdToken = token;
-        _emailTo = recipient;
+        _emailTo = null;
         _emailOutcome = null;
       });
       _refresh();
-      if (recipient != null) await _sendEmail();
     } catch (error) {
       AppErrors.caught('roster_surface._confirmCreate', error);
 
@@ -905,9 +961,10 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
 
   Widget _buildConfirmStep(BuildContext context) {
     final strings = AppStrings.of(context);
-    if (_createdToken != null) {
-      final mailed = _emailTo != null;
+    if (_createdToken != null || _mailed) {
+      final mailed = _mailed;
       final sent = _emailOutcome == InvitationEmailOutcome.sent;
+      final token = _createdToken;
       final usageHint = switch (_kind!) {
         _InviteKind.teamCode => strings.feature(
           'Dela koden fritt — den kan användas flera gånger fram till '
@@ -928,6 +985,8 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
           _stepHeader(
             sent
                 ? strings.feature('Inbjudan är skickad')
+                : mailed
+                ? strings.feature('Inbjudan')
                 : strings.feature('Koden är skapad'),
           ),
           const SizedBox(height: 8),
@@ -940,23 +999,51 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
                   _emailSending ||
                       _emailOutcome == InvitationEmailOutcome.tooMany
                   ? null
-                  : _sendEmail,
+                  : _issueMailed,
             ),
             const SizedBox(height: 16),
+            if (sent && token == null)
+              Text(
+                strings.feature(
+                  'Mottagaren skapar sitt konto direkt från länken i mejlet.',
+                ),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            if (token == null && !_emailSending) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                key: const ValueKey('invitation-share-code'),
+                onPressed: _pending ? null : _createShareCode,
+                icon: const Icon(Icons.key_outlined),
+                label: Text(strings.feature('Visa en kod att dela själv')),
+              ),
+            ],
           ],
-          SelectableText(_createdToken!),
-          const SizedBox(height: 8),
-          Text(usageHint, style: Theme.of(context).textTheme.bodyMedium),
+          if (token != null) ...[
+            SelectableText(token),
+            const SizedBox(height: 8),
+            Text(
+              mailed
+                  ? strings.feature(
+                      'Dela koden med mottagaren. De klistrar in den under '
+                      'Min zon → Använd kod.',
+                    )
+                  : usageHint,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
           const Spacer(),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton.icon(
-                onPressed: _copyCreatedToken,
-                icon: const Icon(Icons.copy_outlined),
-                label: Text(strings.feature('Kopiera')),
-              ),
-              const SizedBox(width: 8),
+              if (token != null) ...[
+                TextButton.icon(
+                  onPressed: _copyCreatedToken,
+                  icon: const Icon(Icons.copy_outlined),
+                  label: Text(strings.feature('Kopiera')),
+                ),
+                const SizedBox(width: 8),
+              ],
               FilledButton(
                 onPressed: _backToMenu,
                 child: Text(strings.feature('Klar')),

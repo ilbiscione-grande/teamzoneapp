@@ -6,6 +6,7 @@ import {
   invitationSubject,
   invitationText,
   invitationUrl,
+  passwordProblem,
   type InvitationEmail,
 } from "../_shared/invitation_mail.ts";
 
@@ -52,4 +53,12 @@ Deno.test("names cannot inject markup or headers", () => {
   assert(!html.includes("<b>x</b>"));
   assert(!invitationSubject({ ...base, teamName: "A\r\nBcc: y" }).includes("\n"));
   assertEquals(displayName('"Lag" <x>\r\n'), "Lag x");
+});
+
+Deno.test("an account from an invitation needs the app's password rule", () => {
+  assertEquals(passwordProblem("Abcdef1!"), false);
+  assertEquals(passwordProblem("abcdef1!"), true);
+  assertEquals(passwordProblem("Abcdefg!"), true);
+  assertEquals(passwordProblem("Abcdef12"), true);
+  assertEquals(passwordProblem("Ab1!"), true);
 });

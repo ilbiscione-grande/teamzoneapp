@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:teamzone_app/src/app/teamzone_app.dart';
 import 'package:teamzone_app/src/app/product_route_contract.dart';
 import 'package:teamzone_app/src/core/config/app_environment.dart';
+import 'package:teamzone_app/src/core/identity/auth_entry_services.dart';
 import 'package:teamzone_app/src/core/identity/identity_models.dart';
 import 'package:teamzone_app/src/core/identity/identity_services.dart';
 import 'package:teamzone_app/src/core/supabase/supabase_bootstrap.dart';
@@ -223,6 +224,56 @@ void main() {
     await identity.close();
   });
 
+  testWidgets('a mailed invitation creates the account without verification', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.binding.platformDispatcher.defaultRouteNameTestValue =
+        '/invite?token=$token';
+    addTearDown(
+      tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+    );
+    final identity = _InviteIdentity();
+    final roster = _InviteRoster(
+      recipientEmail: 'ny@example.com',
+      accountExists: false,
+      verifiesEmail: true,
+    );
+    final authEntry = _InviteAuthEntry();
+    await tester.pumpWidget(
+      TeamZoneApp(
+        environment: const AppEnvironment(name: 'audit'),
+        locale: const Locale('sv'),
+        services: AppServices(
+          identity: identity,
+          authEntry: authEntry,
+          roster: roster,
+          isConfigured: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await _tapVisible(tester, find.text('Logga in för att fortsätta'));
+    await tester.pump();
+    final fields = find.byType(EditableText);
+    await tester.enterText(fields.at(1), 'Abcdef1!');
+    await tester.enterText(fields.at(2), 'Abcdef1!');
+    await tester.pump();
+    await _tapVisible(tester, find.text('Skapa konto').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(authEntry.invitationTokens, [token]);
+    expect(authEntry.verificationSignUps, 0);
+    // Signed in straight away; the invitation is then accepted.
+    expect(identity.signInEmails, ['ny@example.com']);
+    await tester.pumpAndSettle();
+    expect(roster.claimCalls, 1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await identity.close();
+  });
+
   test('preview reads the recipient and the guardian kind', () {
     final preview = InvitationPreview.fromJson({
       'status': 'valid',
@@ -310,11 +361,13 @@ class _InviteIdentity implements IdentityServices {
       const TeamZoneProfile(id: 'profile', displayName: 'Test', locale: 'sv');
   @override
   Future<List<TeamZoneContext>> getContexts() async => const [];
+  final signInEmails = <String>[];
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {}
+  Future<void> signIn({required String email, required String password}) async {
+    signInEmails.add(email);
+    authenticate();
+  }
+
   int signOutCalls = 0;
   @override
   Future<void> signOut() async {
@@ -325,7 +378,14 @@ class _InviteIdentity implements IdentityServices {
 }
 
 class _InviteRoster extends UnconfiguredRosterServices {
-  _InviteRoster({this.reviewReason, this.recipientEmail, this.accountExists});
+  _InviteRoster({
+    this.reviewReason,
+    this.recipientEmail,
+    this.accountExists,
+    this.verifiesEmail = false,
+  });
+
+  final bool verifiesEmail;
 
   final String? recipientEmail;
   final bool? accountExists;
@@ -380,6 +440,7 @@ class _InviteRoster extends UnconfiguredRosterServices {
         expiresAt: DateTime(2030, 12, 31),
         recipientEmail: recipientEmail,
         accountExists: accountExists,
+        verifiesEmail: verifiesEmail,
       );
 
   @override
@@ -424,4 +485,28 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
+}
+
+class _InviteAuthEntry extends UnconfiguredAuthEntryServices {
+  final invitationTokens = <String>[];
+  int verificationSignUps = 0;
+
+  @override
+  Future<InvitationSignUpResult> signUpFromInvitation({
+    required String token,
+    required String password,
+  }) async {
+    invitationTokens.add(token);
+    return InvitationSignUpResult.created;
+  }
+
+  @override
+  Future<PasswordSignUpResult> signUpWithPassword({
+    required String email,
+    required String password,
+    bool invited = false,
+  }) async {
+    verificationSignUps++;
+    return const PasswordSignUpResult(verificationRequired: true);
+  }
 }

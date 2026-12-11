@@ -182,6 +182,16 @@ abstract interface class RosterServices {
     required String token,
     required String email,
   });
+
+  /// TeamZone makes, issues and mails the invitation; the leader never sees
+  /// the code. [kind] is targeted ([personId] is the person) or guardian
+  /// ([personId] the guardian, [childPersonId] the child).
+  Future<InvitationEmailOutcome> issueMailedInvitation({
+    required String kind,
+    required String personId,
+    String? childPersonId,
+    required String email,
+  });
   Future<String> issueTeamCode({
     required String clubId,
     required String teamId,
@@ -576,6 +586,13 @@ class UnconfiguredRosterServices implements RosterServices {
   @override
   Future<InvitationEmailOutcome> sendInvitationEmail({
     required String token,
+    required String email,
+  }) async => InvitationEmailOutcome.failed;
+  @override
+  Future<InvitationEmailOutcome> issueMailedInvitation({
+    required String kind,
+    required String personId,
+    String? childPersonId,
     required String email,
   }) async => InvitationEmailOutcome.failed;
   @override
@@ -1452,6 +1469,20 @@ class SupabaseRosterServices implements RosterServices {
     required String token,
     required String email,
   }) => sendInvitationEmailWith(_client, token: token, email: email);
+
+  @override
+  Future<InvitationEmailOutcome> issueMailedInvitation({
+    required String kind,
+    required String personId,
+    String? childPersonId,
+    required String email,
+  }) => issueMailedInvitationWith(
+    _client,
+    kind: kind,
+    personId: personId,
+    childPersonId: childPersonId,
+    email: email,
+  );
   @override
   Future<String> issueTeamCode({
     required String clubId,

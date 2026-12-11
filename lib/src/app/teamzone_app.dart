@@ -573,6 +573,12 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
                 _invitationSignInFor?.recipientEmail != null &&
                 _invitationSignInFor?.accountExists == false,
             invited: invitationToken != null && _showInvitationSignIn,
+            invitationToken:
+                invitationToken != null &&
+                    _showInvitationSignIn &&
+                    _invitationSignInFor?.verifiesEmail == true
+                ? invitationToken
+                : null,
           );
 
     final appKey = ValueKey(

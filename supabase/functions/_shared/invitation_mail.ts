@@ -106,3 +106,14 @@ ${email.kind === "targeted" ? `<p style="font-size:14px;line-height:1.5;color:#5
 <p style="font-size:13px;color:#7b8794;margin:0">Väntade du dig inte det här mejlet kan du bortse från det.</p>
 </div></body></html>`;
 }
+
+// The app's and Supabase Auth's rule (lower_upper_letters_digits_symbols,
+// at least 8): an account made by invitation-signup meets the same bar.
+const passwordSymbols = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
+export function passwordProblem(password: string): boolean {
+  return password.length < 8 ||
+    !/[a-z]/.test(password) ||
+    !/[A-Z]/.test(password) ||
+    !/[0-9]/.test(password) ||
+    !password.split("").some((char) => passwordSymbols.includes(char));
+}

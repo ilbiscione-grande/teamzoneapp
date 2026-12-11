@@ -263,6 +263,19 @@ class _EntryFake implements AuthEntryServices {
     if (failReset) throw StateError('private detail');
   }
 
+  int invitationSignUpCalls = 0;
+  InvitationSignUpResult invitationSignUpResult =
+      InvitationSignUpResult.created;
+
+  @override
+  Future<InvitationSignUpResult> signUpFromInvitation({
+    required String token,
+    required String password,
+  }) async {
+    invitationSignUpCalls += 1;
+    return invitationSignUpResult;
+  }
+
   @override
   Future<PasswordSignUpResult> signUpWithPassword({
     required String email,

@@ -486,6 +486,7 @@ class InvitationPreview {
     this.childName,
     this.recipientEmail,
     this.accountExists,
+    this.verifiesEmail = false,
   });
 
   final InvitationPreviewStatus status;
@@ -503,6 +504,10 @@ class InvitationPreview {
   /// Null when the server does not know the address.
   final String? recipientEmail;
   final bool? accountExists;
+
+  /// Only TeamZone knew the code and mailed it to [recipientEmail]: an
+  /// account for that address is created without a verification e-mail.
+  final bool verifiesEmail;
 
   bool get isGuardian => kind == 'guardian';
 
@@ -523,6 +528,7 @@ class InvitationPreview {
       childName: json['child_name'] as String?,
       recipientEmail: json['recipient_email'] as String?,
       accountExists: json['account_exists'] as bool?,
+      verifiesEmail: json['verifies_email'] == true,
     );
   }
 }

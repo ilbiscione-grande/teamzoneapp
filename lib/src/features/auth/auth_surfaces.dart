@@ -10,6 +10,7 @@ class _SignInScreen extends StatefulWidget {
     this.initialEmail,
     this.startCreatingAccount = false,
     this.invited = false,
+    this.invitationToken,
   });
 
   final IdentityServices identity;
@@ -25,6 +26,10 @@ class _SignInScreen extends StatefulWidget {
 
   /// Created from an invitation: the verification e-mail says so.
   final bool invited;
+
+  /// The code of a mailed invitation only TeamZone knew: an account for
+  /// [initialEmail] is then created without a verification e-mail.
+  final String? invitationToken;
 
   @override
   State<_SignInScreen> createState() => _SignInScreenState();
@@ -129,6 +134,43 @@ class _SignInScreenState extends State<_SignInScreen> {
     });
     try {
       await _prepareSessionPersistence();
+      // From a mailed invitation, for its address: no verification e-mail.
+      final token = widget.invitationToken;
+      final initialEmail = widget.initialEmail?.trim().toLowerCase();
+      if (token != null &&
+          initialEmail != null &&
+          _email.text.trim().toLowerCase() == initialEmail) {
+        final outcome = await _run(
+          () => widget.authEntry.signUpFromInvitation(
+            token: token,
+            password: _password.text,
+          ),
+        );
+        if (!mounted || outcome == null) return;
+        switch (outcome) {
+          case InvitationSignUpResult.created:
+            await _signIn();
+            return;
+          case InvitationSignUpResult.accountExists:
+            _changeMode(_AuthStartMode.signIn);
+            setState(
+              () => _message = AppStrings.of(context).feature(
+                'Det finns redan ett konto med adressen. Logga in med det.',
+              ),
+            );
+            return;
+          case InvitationSignUpResult.weakPassword:
+            setState(
+              () => _error = AppStrings.of(context).feature(
+                'Lösenordet måste innehålla liten och stor bokstav, siffra och specialtecken, till exempel ! ? # %.',
+              ),
+            );
+            return;
+          case InvitationSignUpResult.invalid:
+            // The code no longer allows it: the usual sign-up below.
+            break;
+        }
+      }
       final result = await _run(
         () => widget.authEntry.signUpWithPassword(
           email: _email.text.trim(),

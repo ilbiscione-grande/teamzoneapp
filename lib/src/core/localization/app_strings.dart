@@ -2756,6 +2756,11 @@ class AppStrings {
     'Inbjudan skickades till en annan e-postadress än den du är inloggad med. Logga ut och logga in, eller skapa ett konto, med adressen som inbjudan skickades till. Öppna sedan länken i mejlet igen.':
         'The invitation was sent to another e-mail address than the one you are signed in with. Sign out and sign in, or create an account, with the address the invitation was sent to. Then open the link in the e-mail again.',
     'Logga ut och byt konto': 'Sign out and switch account',
+    'Mottagaren skapar sitt konto direkt från länken i mejlet.':
+        'The recipient creates their account straight from the link in the e-mail.',
+    'Visa en kod att dela själv': 'Show a code to share yourself',
+    'Det finns redan ett konto med adressen. Logga in med det.':
+        'An account already uses the address. Sign in with it.',
     'Inbjudan är accepterad.': 'The invitation is accepted.',
     'Inbjudan skickades till en annan e-postadress än den du är inloggad med.':
         'The invitation was sent to another e-mail address than the one you are signed in with.',

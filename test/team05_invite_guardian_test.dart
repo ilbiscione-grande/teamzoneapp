@@ -195,12 +195,22 @@ void main() {
       );
       await tester.tap(find.text('Skapa och skicka'));
       await tester.pumpAndSettle();
-      expect(roster.targetedInviteCalls, 1);
-      expect(roster.invitedPersonIds, ['leader']);
-      expect(roster.mailed, hasLength(1));
-      expect(roster.mailed.single, endsWith(' test@example.com'));
+      // TeamZone makes and mails the code: the leader does not see it.
+      expect(roster.issuedMailed, ['targeted leader test@example.com']);
+      expect(roster.targetedInviteCalls, 0);
       expect(find.text('Inbjudan är skickad'), findsOneWidget);
       expect(find.text('Mejlad till test@example.com.'), findsOneWidget);
+      expect(
+        find.text('Mottagaren skapar sitt konto direkt från länken i mejlet.'),
+        findsOneWidget,
+      );
+      expect(find.text('Kopiera'), findsNothing);
+      // A separate code to share by hand, only when asked for.
+      await tester.tap(find.byKey(const ValueKey('invitation-share-code')));
+      await tester.pumpAndSettle();
+      expect(roster.targetedInviteCalls, 1);
+      expect(roster.invitedPersonIds, ['leader']);
+      expect(find.text('Kopiera'), findsOneWidget);
     },
   );
 
@@ -224,6 +234,37 @@ void main() {
       expect(sql, contains("'acting_as_guardian_person_id'"));
       expect(sql, contains('club_person_id=relation.guardian_person_id'));
       expect(sql, contains('revoke all on function'));
+    },
+  );
+
+  test(
+    'an account straight from an invitation only for codes TeamZone mailed',
+    () {
+      final sql = File(
+        'supabase/migrations/20270603090000_invitation_signup.sql',
+      ).readAsStringSync().toLowerCase();
+      expect(
+        sql,
+        contains('add column verifies_email boolean not null default false'),
+      );
+      final target = sql
+          .split('create function api.invitation_signup_target')[1]
+          .split(
+            'create or replace function internal.preview_roster_invitation',
+          )[0];
+      expect(target, contains('invite.verifies_email'));
+      expect(target, contains("invite.state = 'issued'"));
+      // Service role only: a leader cannot mark their own code as mailed.
+      final grants = sql.split('revoke all on function')[1];
+      expect(grants, contains('api.issue_mailed_invitation'));
+      expect(grants, contains('from public, anon, authenticated'));
+      expect(grants, contains('to service_role'));
+      final edge = File(
+        'supabase/functions/invitation-signup/index.ts',
+      ).readAsStringSync();
+      expect(edge, contains('email_confirm: true'));
+      expect(edge, contains('invitation_signup_target'));
+      expect(edge, isNot(contains('console.log')));
     },
   );
 
@@ -458,6 +499,18 @@ class _Roster extends UnconfiguredRosterServices {
   }
 
   final mailed = <String>[];
+  final issuedMailed = <String>[];
+
+  @override
+  Future<InvitationEmailOutcome> issueMailedInvitation({
+    required String kind,
+    required String personId,
+    String? childPersonId,
+    required String email,
+  }) async {
+    issuedMailed.add('$kind $personId $email');
+    return InvitationEmailOutcome.sent;
+  }
 
   @override
   Future<String?> invitationContactEmail({

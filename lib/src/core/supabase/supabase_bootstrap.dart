@@ -322,6 +322,35 @@ class SupabaseIdentityServices
   }
 
   @override
+  Future<InvitationSignUpResult> signUpFromInvitation({
+    required String token,
+    required String password,
+  }) async {
+    try {
+      final response = await _client.functions.invoke(
+        'invitation-signup',
+        body: {'token': token, 'password': password},
+      );
+      final value = response.data;
+      if (response.status == 200 &&
+          value is Map &&
+          value['status'] == 'created') {
+        return InvitationSignUpResult.created;
+      }
+      throw const AuthException('Sign-up failed.');
+    } on FunctionException catch (error) {
+      final details = error.details;
+      final status = details is Map ? details['status'] : null;
+      return switch (status) {
+        'account_exists' => InvitationSignUpResult.accountExists,
+        'weak_password' => InvitationSignUpResult.weakPassword,
+        'invalid' => InvitationSignUpResult.invalid,
+        _ => throw const AuthException('Sign-up failed.'),
+      };
+    }
+  }
+
+  @override
   Future<void> requestEmailChallenge({
     required String email,
     required EmailChallengePurpose purpose,

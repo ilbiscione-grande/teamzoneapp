@@ -15,11 +15,14 @@ import {
   invitationUrl,
 } from "../_shared/invitation_mail.ts";
 
-// Inbjudan via e-post (migration 20270529090000): the app sends the code it
-// just created and the address; this mails the invitation link. The leader's
-// own session makes the checks (api.prepare_invitation_email: the right to
-// invite, the address belongs to the invitation, send limits). The code and
-// the address are never stored or logged.
+// Inbjudan via e-post (migration 20270529090000). Two modes:
+// - issue (20270603090000): the app sends who and the address; this makes the
+//   code, issues the invitation as the signed-in leader and mails it. The
+//   leader never sees the code, so an account made from it needs no
+//   verification e-mail (invitation-signup).
+// - the app sends a code it made itself (club register, older apps).
+// The checks run as the leader (the right to invite, the address belongs to
+// the invitation, send limits). The code and the address are never logged.
 
 const allowedOrigins = webOrigins(
   Deno.env.get("TEAMZONE_EXTRA_WEB_ORIGINS"),
@@ -80,9 +83,21 @@ Deno.serve(async (request) => {
   } catch {
     input = null;
   }
-  const token = typeof input?.token === "string" ? input.token.trim() : "";
+  const issuing = input?.mode === "issue";
   const recipient = typeof input?.email === "string" ? input.email.trim().toLowerCase() : "";
-  if (token.length < 32 || token.length > 512 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const kind = input?.kind === "guardian" ? "guardian" : "targeted";
+  const personId = typeof input?.person_id === "string" ? input.person_id : "";
+  const childId = typeof input?.child_person_id === "string" ? input.child_person_id : null;
+  // A new code: two random UUIDs, like the ones the app makes.
+  const token = issuing
+    ? `${crypto.randomUUID()}${crypto.randomUUID()}`
+    : typeof input?.token === "string" ? input.token.trim() : "";
+  if (
+    token.length < 32 || token.length > 512 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient) ||
+    (issuing && (!uuidPattern.test(personId) ||
+      (kind === "guardian" ? childId === null || !uuidPattern.test(childId) : childId !== null)))
+  ) {
     return respond({ status: "invalid" }, 400);
   }
 
@@ -90,10 +105,30 @@ Deno.serve(async (request) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: prepared, error } = await userClient.schema("api").rpc("prepare_invitation_email", {
-    raw_token: token,
-    recipient_email: recipient,
-  });
+  const service = createClient(url, serviceSecret, { auth: { persistSession: false } });
+  let prepared: unknown = null;
+  let error: { code?: string } | null = null;
+  if (issuing) {
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData?.user) return respond({ status: "not_signed_in" }, 401);
+    const result = await service.schema("api").rpc("issue_mailed_invitation", {
+      actor_profile_id: userData.user.id,
+      invite_kind: kind,
+      target_person_id: personId,
+      child_person_id: childId,
+      recipient_email: recipient,
+      raw_token: token,
+    });
+    prepared = result.data;
+    error = result.error;
+  } else {
+    const result = await userClient.schema("api").rpc("prepare_invitation_email", {
+      raw_token: token,
+      recipient_email: recipient,
+    });
+    prepared = result.data;
+    error = result.error;
+  }
   if (error || !prepared || typeof prepared !== "object") {
     const status = error?.code === "PT429" ? "too_many" : error?.code === "42501" ? "not_found" : "failed";
     sanitizedLog("invitation.email.refused", "warning", requestId, {
@@ -153,7 +188,6 @@ Deno.serve(async (request) => {
     errorCode = "provider_network_error";
   }
 
-  const service = createClient(url, serviceSecret, { auth: { persistSession: false } });
   await service.schema("api").rpc("finish_invitation_email", {
     target_email_id: emailId,
     sent: providerId !== null,

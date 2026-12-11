@@ -4,6 +4,9 @@ enum AuthEntryEvent { passwordRecovery }
 
 enum EmailChallengePurpose { signIn, signUp }
 
+/// Konto direkt från inbjudan (invitation-signup).
+enum InvitationSignUpResult { created, accountExists, invalid, weakPassword }
+
 class PasswordSignUpResult {
   const PasswordSignUpResult({required this.verificationRequired});
 
@@ -34,6 +37,13 @@ abstract interface class AuthEntryServices {
     required String code,
   });
 
+  /// Creates an already verified account for the address a mailed
+  /// invitation went to; [token] is its code. The caller then signs in.
+  Future<InvitationSignUpResult> signUpFromInvitation({
+    required String token,
+    required String password,
+  });
+
   Future<void> requestPasswordReset({required String email});
 
   Future<void> updatePassword({required String password});
@@ -58,6 +68,12 @@ class UnconfiguredAuthEntryServices implements AuthEntryServices {
   @override
   Future<void> requestPasswordReset({required String email}) async =>
       _unavailable;
+
+  @override
+  Future<InvitationSignUpResult> signUpFromInvitation({
+    required String token,
+    required String password,
+  }) async => _unavailable;
 
   @override
   Future<PasswordSignUpResult> signUpWithPassword({
