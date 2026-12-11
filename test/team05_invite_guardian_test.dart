@@ -134,7 +134,7 @@ void main() {
   });
 
   testWidgets(
-    'targeted invite keeps invalid email visible and submits valid email',
+    'targeted invite prefills the registered email, validates it and mails it',
     (tester) async {
       final roster = _Roster();
       await tester.pumpWidget(_app(roster));
@@ -157,7 +157,22 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('team-settings-invitations')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Bjud in ny spelare'));
+      await tester.tap(find.text('Bjud in spelare eller ledare'));
+      await tester.pumpAndSettle();
+      // The person's registered e-mail is filled in.
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('invitation-targeted-email')),
+            )
+            .controller!
+            .text,
+        'registrerad@example.com',
+      );
+      // A leader without an account is listed too and can be picked.
+      await tester.tap(find.text('Testperson'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ass Tränare · Ledare').last);
       await tester.pumpAndSettle();
       await tester.enterText(
         _textFieldWithLabel('Mottagarens e-post'),
@@ -166,7 +181,7 @@ void main() {
       await tester.tap(find.text('Nästa'));
       await tester.pumpAndSettle();
       expect(find.text('Ange en giltig e-postadress.'), findsOneWidget);
-      expect(find.text('Bjud in ny spelare'), findsOneWidget);
+      expect(find.text('Bjud in spelare eller ledare'), findsOneWidget);
       expect(roster.targetedInviteCalls, 0);
       await tester.enterText(
         _textFieldWithLabel('Mottagarens e-post'),
@@ -174,10 +189,18 @@ void main() {
       );
       await tester.tap(find.text('Nästa'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Bekräfta och skapa'));
+      expect(
+        find.text('TeamZone mejlar inbjudan till test@example.com.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Skapa och skicka'));
       await tester.pumpAndSettle();
       expect(roster.targetedInviteCalls, 1);
-      expect(find.text('Koden är skapad'), findsOneWidget);
+      expect(roster.invitedPersonIds, ['leader']);
+      expect(roster.mailed, hasLength(1));
+      expect(roster.mailed.single, endsWith(' test@example.com'));
+      expect(find.text('Inbjudan är skickad'), findsOneWidget);
+      expect(find.text('Mejlad till test@example.com.'), findsOneWidget);
     },
   );
 
@@ -203,6 +226,37 @@ void main() {
       expect(sql, contains('revoke all on function'));
     },
   );
+
+  test('invitation e-mails check the right, the address and the limits', () {
+    final sql = File(
+      'supabase/migrations/20270529090000_invitation_emails.sql',
+    ).readAsStringSync().toLowerCase();
+    final prepare = sql
+        .split('create function api.prepare_invitation_email')[1]
+        .split('create function api.finish_invitation_email')[0];
+    expect(
+      prepare,
+      contains(
+        "invite.intended_email_hash = extensions.digest(recipient, 'sha256')",
+      ),
+    );
+    expect(prepare, contains('internal.actor_may_invite_person'));
+    expect(prepare, contains('internal.actor_may_invite_guardian'));
+    expect(prepare, contains('internal.person_registered_email'));
+    expect(prepare, contains("errcode = 'pt429'"));
+    // The code and the address are never stored.
+    final table = sql
+        .split('create table internal.invitation_emails')[1]
+        .split(');')[0];
+    expect(table, isNot(contains('token')));
+    expect(table, isNot(contains('email text')));
+    expect(
+      sql,
+      contains(
+        'grant execute on function api.finish_invitation_email(uuid, boolean, text, text) to service_role',
+      ),
+    );
+  });
 
   test('expired invitations cannot expose a revoke action', () {
     final item = InvitationAdminItem(
@@ -377,13 +431,47 @@ class _Roster extends UnconfiguredRosterServices {
     required String idempotencyKey,
   }) async {
     targetedInviteCalls++;
+    invitedPersonIds.add(personId);
     return 'invite';
   }
+
+  final invitedPersonIds = <String>[];
+
+  @override
+  Future<List<RosterPersonSummary>> listInvitableTeamLeaders({
+    required String clubId,
+    required String teamId,
+  }) async => const [
+    RosterPersonSummary(
+      id: 'leader',
+      displayName: 'Ass Tränare',
+      safeguardingRequired: false,
+      teamId: 'team',
+      assignmentState: 'active',
+    ),
+  ];
 
   @override
   Future<String> revealTeamCode({required String codeId}) async {
     revealCodeCalls++;
     return 'r' * 64;
+  }
+
+  final mailed = <String>[];
+
+  @override
+  Future<String?> invitationContactEmail({
+    required String personId,
+    String? childPersonId,
+  }) async => 'registrerad@example.com';
+
+  @override
+  Future<InvitationEmailOutcome> sendInvitationEmail({
+    required String token,
+    required String email,
+  }) async {
+    mailed.add('$token $email');
+    return InvitationEmailOutcome.sent;
   }
 }
 

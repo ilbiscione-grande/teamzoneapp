@@ -479,3 +479,7 @@ enabled = true
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# Inbjudan via e-post: the leader's session (checked again in the database).
+[functions.invitation-email]
+verify_jwt = true

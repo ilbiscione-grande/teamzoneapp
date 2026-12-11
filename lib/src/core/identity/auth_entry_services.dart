@@ -13,14 +13,20 @@ class PasswordSignUpResult {
 abstract interface class AuthEntryServices {
   Stream<AuthEntryEvent> get entryEvents;
 
+  // [invited] is set when the account is created from an invitation: the
+  // verification e-mail says so. Only a flag, never text, since anyone can
+  // call sign-up and the e-mail goes out from TeamZone.
+
   Future<PasswordSignUpResult> signUpWithPassword({
     required String email,
     required String password,
+    bool invited = false,
   });
 
   Future<void> requestEmailChallenge({
     required String email,
     required EmailChallengePurpose purpose,
+    bool invited = false,
   });
 
   Future<void> verifyEmailChallenge({
@@ -46,6 +52,7 @@ class UnconfiguredAuthEntryServices implements AuthEntryServices {
   Future<void> requestEmailChallenge({
     required String email,
     required EmailChallengePurpose purpose,
+    bool invited = false,
   }) async => _unavailable;
 
   @override
@@ -56,6 +63,7 @@ class UnconfiguredAuthEntryServices implements AuthEntryServices {
   Future<PasswordSignUpResult> signUpWithPassword({
     required String email,
     required String password,
+    bool invited = false,
   }) async => _unavailable;
 
   @override

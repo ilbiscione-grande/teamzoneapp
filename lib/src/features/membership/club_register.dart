@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/features/roster/roster_models.dart'
+    show InvitationEmailOutcome;
 
 // Medlemsregister (docs/implementation/club-members-and-fees.md, step 1):
 // everyone active in the club, their teams and guardians, and who is a
@@ -216,6 +218,12 @@ abstract interface class ClubRegisterServices {
   /// An invitation code for the person to connect their account.
   Future<String> issueClubPersonInvitation({
     required String personId,
+    required String email,
+  });
+
+  /// Lets TeamZone mail the invitation code just issued to [email].
+  Future<InvitationEmailOutcome> sendClubPersonInvitationEmail({
+    required String token,
     required String email,
   });
 

@@ -66,7 +66,7 @@ Future<String> createClubPersonWith(
 }
 
 /// Issues a 14-day invitation code meant for [email]; returns the code to
-/// hand over. The person enters it under Inställningar → Använd kod.
+/// hand over. The person enters it under Min zon → Använd kod (TeamZone also mails it).
 Future<String> issueClubPersonInvitationWith(
   SupabaseClient client, {
   required String personId,

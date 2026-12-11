@@ -5,6 +5,9 @@ import 'package:teamzone_app/src/features/membership/club_fees.dart';
 import 'package:teamzone_app/src/features/membership/club_register.dart';
 import 'package:teamzone_app/src/features/membership/club_register_add.dart';
 import 'package:teamzone_app/src/features/membership/membership_models.dart';
+import 'package:teamzone_app/src/features/roster/invitation_email.dart';
+import 'package:teamzone_app/src/features/roster/roster_models.dart'
+    show InvitationEmailOutcome;
 import 'package:teamzone_app/src/features/support/support_admin_services.dart';
 import 'package:teamzone_app/src/features/support/support_approvals.dart';
 import 'package:teamzone_app/src/features/support/support_club_actions.dart';
@@ -628,6 +631,12 @@ class SupabaseMembershipServices
     required String email,
   }) =>
       issueClubPersonInvitationWith(_client, personId: personId, email: email);
+
+  @override
+  Future<InvitationEmailOutcome> sendClubPersonInvitationEmail({
+    required String token,
+    required String email,
+  }) => sendInvitationEmailWith(_client, token: token, email: email);
 
   @override
   Future<void> setClubRole({

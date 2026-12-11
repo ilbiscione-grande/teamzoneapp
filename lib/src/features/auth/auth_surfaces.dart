@@ -7,6 +7,9 @@ class _SignInScreen extends StatefulWidget {
     required this.environment,
     required this.isConfigured,
     required this.sessionEnded,
+    this.initialEmail,
+    this.startCreatingAccount = false,
+    this.invited = false,
   });
 
   final IdentityServices identity;
@@ -14,6 +17,14 @@ class _SignInScreen extends StatefulWidget {
   final AppEnvironment environment;
   final bool isConfigured;
   final bool sessionEnded;
+
+  /// From an invitation: the address it was sent to, and whether that
+  /// address has no account yet (create account) or has one (sign in).
+  final String? initialEmail;
+  final bool startCreatingAccount;
+
+  /// Created from an invitation: the verification e-mail says so.
+  final bool invited;
 
   @override
   State<_SignInScreen> createState() => _SignInScreenState();
@@ -47,6 +58,8 @@ class _SignInScreenState extends State<_SignInScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialEmail != null) _email.text = widget.initialEmail!;
+    if (widget.startCreatingAccount) _mode = _AuthStartMode.createAccount;
     _email.addListener(_submission.markDirty);
     _password.addListener(_submission.markDirty);
     _confirmPassword.addListener(_submission.markDirty);
@@ -120,6 +133,7 @@ class _SignInScreenState extends State<_SignInScreen> {
         () => widget.authEntry.signUpWithPassword(
           email: _email.text.trim(),
           password: _password.text,
+          invited: widget.invited,
         ),
       );
       if (result != null && mounted) {
@@ -163,6 +177,7 @@ class _SignInScreenState extends State<_SignInScreen> {
           purpose: _mode == _AuthStartMode.signIn
               ? EmailChallengePurpose.signIn
               : EmailChallengePurpose.signUp,
+          invited: widget.invited,
         ),
       );
       _challenge.markSent();
@@ -954,6 +969,30 @@ class _WaitingRoomState extends State<_WaitingRoom> {
     try {
       await widget.roster.claim(token: token, idempotencyKey: _newUuid());
       widget.onClaimed();
+      return;
+    } catch (_) {
+      // Not a club register invitation: it may be a team invitation.
+    }
+    try {
+      // A player or leader invitation, whose code is also in its e-mail.
+      final result = await widget.roster.claimInvitation(
+        token: token,
+        idempotencyKey: _newUuid(),
+      );
+      if (result.status == InvitationClaimStatus.claimed) {
+        widget.onClaimed();
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          _messageIsError = true;
+          _message = AppStrings.of(context).feature(
+            result.reviewReason == 'recipient_mismatch'
+                ? 'Inbjudan skickades till en annan e-postadress än den du är inloggad med.'
+                : 'Personen i inbjudan är redan kopplad till ett annat konto. Kontakta lagets ledare om det är fel.',
+          );
+        });
+      }
       return;
     } catch (_) {
       // Not a personal invitation: it may be a team code (2026-11-11).

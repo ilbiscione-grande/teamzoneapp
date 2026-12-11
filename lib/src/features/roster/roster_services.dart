@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/features/roster/invitation_email.dart';
 import 'package:teamzone_app/src/features/roster/roster_models.dart';
 import 'package:teamzone_app/src/features/roster/team_statistics_models.dart';
 
@@ -158,6 +159,28 @@ abstract interface class RosterServices {
     required String token,
     required DateTime expiresAt,
     required String idempotencyKey,
+  });
+
+  /// The team's leaders who have no account yet. A person added as a leader
+  /// only is not in the squad list, but can be invited like a player.
+  Future<List<RosterPersonSummary>> listInvitableTeamLeaders({
+    required String clubId,
+    required String teamId,
+  });
+
+  /// The person's registered e-mail, for prefilling an invitation. For a
+  /// guardian, [childPersonId] is the child the invitation is for. Null when
+  /// nothing is registered.
+  Future<String?> invitationContactEmail({
+    required String personId,
+    String? childPersonId,
+  });
+
+  /// Lets TeamZone mail a just-created targeted or guardian invitation to
+  /// [email]. The code is sent once and never stored.
+  Future<InvitationEmailOutcome> sendInvitationEmail({
+    required String token,
+    required String email,
   });
   Future<String> issueTeamCode({
     required String clubId,
@@ -540,6 +563,21 @@ class UnconfiguredRosterServices implements RosterServices {
     required DateTime expiresAt,
     required String idempotencyKey,
   }) => Future.error(StateError('Supabase is not configured.'));
+  @override
+  Future<List<RosterPersonSummary>> listInvitableTeamLeaders({
+    required String clubId,
+    required String teamId,
+  }) async => const [];
+  @override
+  Future<String?> invitationContactEmail({
+    required String personId,
+    String? childPersonId,
+  }) async => null;
+  @override
+  Future<InvitationEmailOutcome> sendInvitationEmail({
+    required String token,
+    required String email,
+  }) async => InvitationEmailOutcome.failed;
   @override
   Future<String> issueTeamCode({
     required String clubId,
@@ -1367,6 +1405,53 @@ class SupabaseRosterServices implements RosterServices {
     'expires_at': expiresAt.toUtc().toIso8601String(),
     'idempotency_key': idempotencyKey,
   });
+  @override
+  Future<List<RosterPersonSummary>> listInvitableTeamLeaders({
+    required String clubId,
+    required String teamId,
+  }) async {
+    final value = await _client
+        .schema('api')
+        .rpc<Object?>(
+          'list_invitable_team_leaders',
+          params: {'target_club_id': clubId, 'target_team_id': teamId},
+        );
+    if (value is! List) return const [];
+    return [
+      for (final row in value.whereType<Map>())
+        if (row['club_person_id'] is String && row['display_name'] is String)
+          RosterPersonSummary(
+            id: row['club_person_id'] as String,
+            displayName: row['display_name'] as String,
+            safeguardingRequired: false,
+            teamId: teamId,
+            assignmentState: 'active',
+          ),
+    ];
+  }
+
+  @override
+  Future<String?> invitationContactEmail({
+    required String personId,
+    String? childPersonId,
+  }) async {
+    final value = await _client
+        .schema('api')
+        .rpc<Object?>(
+          'invitation_contact_email',
+          params: {
+            'target_club_person_id': personId,
+            'child_club_person_id': childPersonId,
+          },
+        );
+    return value is String && value.trim().isNotEmpty ? value.trim() : null;
+  }
+
+  @override
+  Future<InvitationEmailOutcome> sendInvitationEmail({
+    required String token,
+    required String email,
+  }) => sendInvitationEmailWith(_client, token: token, email: email);
   @override
   Future<String> issueTeamCode({
     required String clubId,

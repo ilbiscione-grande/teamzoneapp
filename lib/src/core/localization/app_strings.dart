@@ -2511,11 +2511,11 @@ class AppStrings {
     'Ledargrupper': 'Leader groups',
     'Dina möten': 'Your meetings',
     'är tillagd.': 'has been added.',
-    'Skicka inbjudningskoden till personen. När hen har skapat ett konto med samma e-postadress klistrar hen in koden under Inställningar → Använd kod. Koden gäller i 14 dagar.':
-        'Send the invitation code to the person. Once they have an account with the same e-mail address, they paste the code under Settings → Use code. The code is valid for 14 days.',
+    'Kommer mejlet inte fram kan du skicka koden själv. När personen har skapat ett konto med samma e-postadress anger hen koden under Min zon → Använd kod. Koden gäller i 14 dagar.':
+        'If the e-mail does not arrive, you can send the code yourself. Once the person has an account with the same e-mail address, they enter the code under My zone → Use code. The code is valid for 14 days.',
     'E-post (valfritt)': 'E-mail (optional)',
-    'Med e-post får du en inbjudningskod att skicka, så att personen kan koppla sitt konto.':
-        'With an e-mail address you get an invitation code to send, so the person can connect their account.',
+    'Med e-post mejlar TeamZone en inbjudan, så att personen kan koppla sitt konto.':
+        'With an e-mail address TeamZone mails an invitation, so the person can connect their account.',
     'I klubben': 'In the club',
     'Styrelseposten registreras sedan under Uppdrag → Styrelse.':
         'The board office is then registered under Roles → Board.',
@@ -2751,6 +2751,17 @@ class AppStrings {
     'Länken är ogiltig, återkallad eller har gått ut.':
         'The link is invalid, revoked, or has expired.',
     'Manuell granskning krävs': 'Manual review is required',
+    'Inbjudan gäller en annan e-postadress':
+        'The invitation is for another e-mail address',
+    'Inbjudan skickades till en annan e-postadress än den du är inloggad med. Logga ut och logga in, eller skapa ett konto, med adressen som inbjudan skickades till. Öppna sedan länken i mejlet igen.':
+        'The invitation was sent to another e-mail address than the one you are signed in with. Sign out and sign in, or create an account, with the address the invitation was sent to. Then open the link in the e-mail again.',
+    'Logga ut och byt konto': 'Sign out and switch account',
+    'Inbjudan är accepterad.': 'The invitation is accepted.',
+    'Inbjudan skickades till en annan e-postadress än den du är inloggad med.':
+        'The invitation was sent to another e-mail address than the one you are signed in with.',
+    'Personen har redan ett konto': 'The person already has an account',
+    'Personen i inbjudan är redan kopplad till ett annat konto. Kontakta lagets ledare om det är fel.':
+        'The person in the invitation is already linked to another account. Contact the team leaders if this is wrong.',
     'Vi kunde inte koppla inbjudan automatiskt. TeamZone visar inga kontouppgifter medan ärendet granskas.':
         'We could not link the invitation automatically. TeamZone shows no account details while the case is reviewed.',
     'Klart': 'Done',
@@ -3029,7 +3040,7 @@ class AppStrings {
     'Tillbaka': 'Back',
     'Nästa': 'Next',
     'Bekräfta och skapa': 'Confirm and create',
-    'Bjud in ny spelare': 'Invite new player',
+    'Bjud in spelare eller ledare': 'Invite player or leader',
     'Koppla vårdnadshavare': 'Link guardian',
     'Aktiva inbjudningar och koder': 'Active invitations and codes',
     'Vem gäller inbjudan?': 'Who is this invitation for?',
@@ -3037,21 +3048,22 @@ class AppStrings {
             'innan något skapas.':
         'Choose what to create. The next step explains what happens '
         'before anything is created.',
-    'Skicka en personlig länk till en vald rosterpost via e-post.':
-        'Send a personal link to a chosen roster entry by email.',
+    'TeamZone mejlar en personlig länk till en spelare eller ledare i laget.':
+        'TeamZone e-mails a personal link to a player or leader in the team.',
     'En delbar kod som flera kan använda för att ansöka om en roll.':
         'A shareable code several people can use to apply for a role.',
     'En riktad inbjudan skickas till en specifik person via e-post och '
             'kopplas till en vald rosterpost. Mottagaren öppnar länken, '
             'verifierar sin e-post och kontot binds automatiskt till rätt '
             'person i laget. Länken fungerar en gång och är giltig i 7 dagar. '
-            'TeamZone skickar inte länken automatiskt — du delar den själv.':
+            'TeamZone mejlar länken till adressen nedan, som hämtas från '
+            'personens registrerade e-post.':
         'A targeted invitation is sent to a specific person by email and '
         'linked to a chosen roster entry. The recipient opens the link, '
         'verifies their email, and the account is bound to the right '
         'person in the team automatically. The link works once and is '
-        'valid for 7 days. TeamZone does not send the link '
-        'automatically — you share it yourself.',
+        'valid for 7 days. TeamZone e-mails the link to the address '
+        'below, taken from the person\'s registered e-mail.',
     'Inga barn i truppen är markerade som i behov av '
             'vårdnadshavarkoppling än. Öppna barnets personuppgifter och slå '
             'på "Behöver vårdnadshavarkoppling" innan du fortsätter här.':
@@ -3080,9 +3092,27 @@ class AppStrings {
         'Share the code freely — it can be used several times until it '
         'expires.',
     'Dela koden med mottagaren. De klistrar in den under '
-            'Inställningar → Använd kod.':
+            'Min zon → Använd kod.':
         'Share the code with the recipient. They paste it under '
-        'Settings → Use code.',
+        'My zone → Use code.',
+    'Kommer mejlet inte fram kan du dela koden själv. Mottagaren '
+            'anger den under Min zon → Använd kod.':
+        'If the e-mail does not arrive, you can share the code yourself. '
+        'The recipient enters it under My zone → Use code.',
+    'Mejlad': 'E-mailed',
+    'Skicka igen': 'Send again',
+    'Ingen e-post är registrerad för vårdnadshavaren. Du får en kod att dela själv.':
+        'No e-mail is registered for the guardian. You get a code to share yourself.',
+    'Inbjudan mejlas till': 'The invitation is e-mailed to',
+    'Inbjudan är skickad': 'The invitation is sent',
+    'TeamZone mejlar inbjudan till': 'TeamZone e-mails the invitation to',
+    'Skapa och skicka': 'Create and send',
+    'Skickar till': 'Sending to',
+    'Mejlad till': 'E-mailed to',
+    'Inbjudan har redan mejlats flera gånger. Dela koden själv.':
+        'The invitation has already been e-mailed several times. Share the code yourself.',
+    'Mejlet kunde inte skickas. Försök igen eller dela koden själv.':
+        'The e-mail could not be sent. Try again or share the code yourself.',
     'Du bjuder in': 'You are inviting',
     'att gå med som': 'to join as',
     'Du kopplar': 'You are linking',

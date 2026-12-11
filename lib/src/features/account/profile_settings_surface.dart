@@ -5,9 +5,9 @@ part of '../../app/teamzone_app.dart';
 /// guardian invite and a general team code are issued as the same opaque
 /// two-UUID token shape, so rather than making the user pick a type up
 /// front (an easy way to trigger the same generic "invalid" error a valid
-/// code would give if claimed as the wrong kind), team code is tried first
-/// and guardian invite second; the neutral failure only shows if neither
-/// server command claims the token.
+/// code would give if claimed as the wrong kind), a personal invitation is
+/// tried first, then team code, then guardian invite; the neutral failure
+/// only shows if no server command claims the token.
 Future<void> _showUseCodeDialog(
   BuildContext context, {
   required RosterServices roster,
@@ -44,6 +44,37 @@ Future<void> _showUseCodeDialog(
   // crash. The controller and its TextField are torn down together once
   // the transition completes; nothing else holds a reference to it.
   if (token == null || token.isEmpty || !context.mounted) return;
+  // A personal invitation (a player or leader in a team) first: its code is
+  // also in the invitation e-mail.
+  InvitationClaimResult? personal;
+  try {
+    personal = await roster.claimInvitation(
+      token: token,
+      idempotencyKey: _newUuid(),
+    );
+  } catch (_) {
+    // Not a personal invitation: try the other kinds below.
+  }
+  if (personal != null) {
+    if (personal.status == InvitationClaimStatus.claimed) {
+      await onClaimed?.call();
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          strings.feature(
+            personal.status == InvitationClaimStatus.claimed
+                ? 'Inbjudan är accepterad.'
+                : personal.reviewReason == 'recipient_mismatch'
+                ? 'Inbjudan skickades till en annan e-postadress än den du är inloggad med.'
+                : 'Personen i inbjudan är redan kopplad till ett annat konto. Kontakta lagets ledare om det är fel.',
+          ),
+        ),
+      ),
+    );
+    return;
+  }
   var claimedAsTeamCode = false;
   try {
     try {

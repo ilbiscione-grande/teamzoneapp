@@ -252,6 +252,7 @@ class _EntryFake implements AuthEntryServices {
   Future<void> requestEmailChallenge({
     required String email,
     required EmailChallengePurpose purpose,
+    bool invited = false,
   }) async {
     lastEmail = email;
     lastPurpose = purpose;
@@ -266,6 +267,7 @@ class _EntryFake implements AuthEntryServices {
   Future<PasswordSignUpResult> signUpWithPassword({
     required String email,
     required String password,
+    bool invited = false,
   }) async {
     signUpCalls += 1;
     lastEmail = email;

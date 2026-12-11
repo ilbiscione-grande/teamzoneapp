@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:teamzone_app/src/app/teamzone_app.dart';
 import 'package:teamzone_app/src/app/product_route_contract.dart';
 import 'package:teamzone_app/src/core/config/app_environment.dart';
@@ -72,6 +73,7 @@ void main() {
   testWidgets('invite resumes after auth and binds through v2 claim', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     tester.binding.platformDispatcher.defaultRouteNameTestValue =
         '/invite?token=$token';
     addTearDown(
@@ -102,14 +104,154 @@ void main() {
     identity.authenticate();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Acceptera inbjudan'), findsOneWidget);
-    await _tapVisible(tester, find.text('Acceptera inbjudan'));
+    // Signed in from the invitation: it is accepted by itself.
     await tester.pumpAndSettle();
     expect(roster.claimCalls, 1);
     expect(find.textContaining('Ditt konto är klart'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await identity.close();
+  });
+
+  testWidgets('an invitation for another address says so and signs out', (
+    tester,
+  ) async {
+    tester.binding.platformDispatcher.defaultRouteNameTestValue =
+        '/invite?token=$token';
+    addTearDown(
+      tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+    );
+    SharedPreferences.setMockInitialValues({});
+    final identity = _InviteIdentity()..status = SessionStatus.authenticated;
+    final roster = _InviteRoster(reviewReason: 'recipient_mismatch');
+    await tester.pumpWidget(
+      TeamZoneApp(
+        environment: const AppEnvironment(name: 'audit'),
+        locale: const Locale('sv'),
+        services: AppServices(
+          identity: identity,
+          roster: roster,
+          isConfigured: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await _tapVisible(tester, find.text('Acceptera inbjudan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Inbjudan gäller en annan e-postadress'), findsOneWidget);
+    expect(find.text('Manuell granskning krävs'), findsNothing);
+
+    await _tapVisible(tester, find.text('Logga ut och byt konto'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(identity.signOutCalls, 1);
+    // The invitation stays open for the right account.
+    expect(find.text('Logga in för att fortsätta'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await identity.close();
+  });
+
+  testWidgets('an invitation kept through verification is accepted', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'teamzone.pending_invitation': token,
+    });
+    final identity = _InviteIdentity()..status = SessionStatus.authenticated;
+    final roster = _InviteRoster();
+    await tester.pumpWidget(
+      TeamZoneApp(
+        environment: const AppEnvironment(name: 'audit'),
+        locale: const Locale('sv'),
+        services: AppServices(
+          identity: identity,
+          roster: roster,
+          isConfigured: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(roster.claimCalls, 1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('teamzone.pending_invitation'), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await identity.close();
+  });
+
+  testWidgets('sign-in from an invitation knows the address', (tester) async {
+    tester.binding.platformDispatcher.defaultRouteNameTestValue =
+        '/invite?token=$token';
+    addTearDown(
+      tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+    );
+    final identity = _InviteIdentity();
+    final roster = _InviteRoster(
+      recipientEmail: 'ny@example.com',
+      accountExists: false,
+    );
+    await tester.pumpWidget(
+      TeamZoneApp(
+        environment: const AppEnvironment(name: 'audit'),
+        locale: const Locale('sv'),
+        services: AppServices(
+          identity: identity,
+          roster: roster,
+          isConfigured: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await _tapVisible(tester, find.text('Logga in för att fortsätta'));
+    await tester.pump();
+    // No account uses the address: create account, with it filled in.
+    expect(find.text('Skapa konto med'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is EditableText &&
+            widget.controller.text == 'ny@example.com',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await identity.close();
+  });
+
+  test('preview reads the recipient and the guardian kind', () {
+    final preview = InvitationPreview.fromJson({
+      'status': 'valid',
+      'kind': 'guardian',
+      'child_name': 'Ada',
+      'recipient_email': 'a@example.com',
+      'account_exists': true,
+    });
+    expect(preview.isGuardian, isTrue);
+    expect(preview.childName, 'Ada');
+    expect(preview.recipientEmail, 'a@example.com');
+    expect(preview.accountExists, isTrue);
+    expect(InvitationPreview.fromJson({'status': 'valid'}).isGuardian, isFalse);
+  });
+
+  test('claim review answers say why', () {
+    final sql = File(
+      'supabase/migrations/20270601090000_invitation_claim_review_reason.sql',
+    ).readAsStringSync();
+    expect(sql, contains("'reason','recipient_mismatch'"));
+    expect(sql, contains("'reason','person_already_linked'"));
+    expect(
+      InvitationClaimResult.fromJson({
+        'status': 'review_required',
+        'review_id': 'r',
+        'reason': 'recipient_mismatch',
+      }).reviewReason,
+      'recipient_mismatch',
+    );
   });
 
   test('migration freezes scoped preview, lock, replay and review boundary', () {
@@ -173,11 +315,24 @@ class _InviteIdentity implements IdentityServices {
     required String email,
     required String password,
   }) async {}
+  int signOutCalls = 0;
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    signOutCalls++;
+    status = SessionStatus.unauthenticated;
+    _changes.add(status);
+  }
 }
 
 class _InviteRoster extends UnconfiguredRosterServices {
+  _InviteRoster({this.reviewReason, this.recipientEmail, this.accountExists});
+
+  final String? recipientEmail;
+  final bool? accountExists;
+
+  /// Set: the claim needs review for this reason.
+  final String? reviewReason;
+
   @override
   Future<String> createPerson({
     required String clubId,
@@ -223,6 +378,8 @@ class _InviteRoster extends UnconfiguredRosterServices {
         personName: 'Ada',
         rolePackage: 'leader',
         expiresAt: DateTime(2030, 12, 31),
+        recipientEmail: recipientEmail,
+        accountExists: accountExists,
       );
 
   @override
@@ -231,6 +388,13 @@ class _InviteRoster extends UnconfiguredRosterServices {
     required String idempotencyKey,
   }) async {
     claimCalls++;
+    if (reviewReason != null) {
+      return InvitationClaimResult(
+        status: InvitationClaimStatus.reviewRequired,
+        reviewId: 'review',
+        reviewReason: reviewReason,
+      );
+    }
     return const InvitationClaimResult(
       status: InvitationClaimStatus.claimed,
       clubPersonId: 'person',

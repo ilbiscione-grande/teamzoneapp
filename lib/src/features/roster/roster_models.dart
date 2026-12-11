@@ -248,10 +248,14 @@ class InvitationAdminItem {
     required this.state,
     this.expiresAt,
     required this.revision,
+    this.emailedAt,
   });
   final String id, kind, subjectName, state;
   final DateTime? expiresAt;
   final int revision;
+
+  /// When TeamZone last mailed the invitation; null when it never did.
+  final DateTime? emailedAt;
   bool get isExpired =>
       state == 'issued' &&
       expiresAt != null &&
@@ -273,8 +277,12 @@ class InvitationAdminItem {
         state: json['state'] as String,
         expiresAt: DateTime.tryParse(json['expires_at'] as String? ?? ''),
         revision: (json['revision'] as num).toInt(),
+        emailedAt: DateTime.tryParse(json['emailed_at'] as String? ?? ''),
       );
 }
+
+/// How mailing an invitation went.
+enum InvitationEmailOutcome { sent, tooMany, failed }
 
 class PlayEligibilitySummary {
   const PlayEligibilitySummary({
@@ -474,11 +482,29 @@ class InvitationPreview {
     this.personName,
     this.rolePackage,
     this.expiresAt,
+    this.kind = 'targeted',
+    this.childName,
+    this.recipientEmail,
+    this.accountExists,
   });
 
   final InvitationPreviewStatus status;
   final String? clubName, teamName, personName, rolePackage;
   final DateTime? expiresAt;
+
+  /// targeted (a person in the team) or guardian (a child's guardian).
+  final String kind;
+
+  /// The child, for a guardian invitation.
+  final String? childName;
+
+  /// The address the invitation was sent to, and whether an account already
+  /// uses it: sign-in opens with it filled in, as sign in or create account.
+  /// Null when the server does not know the address.
+  final String? recipientEmail;
+  final bool? accountExists;
+
+  bool get isGuardian => kind == 'guardian';
 
   bool get isValid => status == InvitationPreviewStatus.valid;
 
@@ -493,6 +519,10 @@ class InvitationPreview {
       personName: json['person_name'] as String?,
       rolePackage: json['role_package'] as String?,
       expiresAt: DateTime.tryParse(json['expires_at'] as String? ?? ''),
+      kind: json['kind'] == 'guardian' ? 'guardian' : 'targeted',
+      childName: json['child_name'] as String?,
+      recipientEmail: json['recipient_email'] as String?,
+      accountExists: json['account_exists'] as bool?,
     );
   }
 }
@@ -504,10 +534,16 @@ class InvitationClaimResult {
     required this.status,
     this.clubPersonId,
     this.reviewId,
+    this.reviewReason,
   });
 
   final InvitationClaimStatus status;
   final String? clubPersonId, reviewId;
+
+  /// Why a claim needs review: recipient_mismatch (the invitation was sent
+  /// to another address than the signed-in account) or
+  /// person_already_linked. Null from older servers.
+  final String? reviewReason;
 
   factory InvitationClaimResult.fromJson(Map<String, dynamic> json) {
     return switch (json['status']) {
@@ -518,6 +554,7 @@ class InvitationClaimResult {
       'review_required' => InvitationClaimResult(
         status: InvitationClaimStatus.reviewRequired,
         reviewId: json['review_id'] as String?,
+        reviewReason: json['reason'] as String?,
       ),
       _ => throw const FormatException('Invitation claim response is invalid.'),
     };

@@ -3,8 +3,8 @@ part of '../../app/teamzone_app.dart';
 // Lägg till person (2026-11-13): the member register adds someone new to
 // the club without an application or a team roster: a board member or
 // functionary, a club member, or a leader in one or more teams with a
-// title. With an e-mail address the app hands over an invitation code so
-// they can connect their account.
+// title. With an e-mail address TeamZone mails an invitation so they can
+// connect their account; the code is shown too, to share if the mail fails.
 
 /// Opens the form; true when someone was added.
 Future<bool> _openClubRegisterAddPerson(
@@ -46,6 +46,31 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
   /// After saving with an e-mail address: the code to hand over.
   String? _code;
   String? _addedName;
+
+  // Mailing the code (invitation-email function).
+  String? _mailedTo;
+  InvitationEmailOutcome? _emailOutcome;
+  bool _emailSending = false;
+
+  Future<void> _sendEmail() async {
+    final code = _code;
+    final email = _mailedTo;
+    if (code == null || email == null || _emailSending) return;
+    setState(() => _emailSending = true);
+    var outcome = InvitationEmailOutcome.failed;
+    try {
+      outcome = await widget.services
+          .sendClubPersonInvitationEmail(token: code, email: email)
+          .timeout(const Duration(seconds: 30));
+    } catch (error) {
+      AppErrors.caught('club_register_add._sendEmail', error);
+    }
+    if (!mounted) return;
+    setState(() {
+      _emailSending = false;
+      _emailOutcome = outcome;
+    });
+  }
 
   @override
   void dispose() {
@@ -99,8 +124,10 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
       setState(() {
         _code = code;
         _addedName = _name.text.trim();
+        _mailedTo = email;
         _saving = false;
       });
+      await _sendEmail();
     } catch (error) {
       final code = error is ClubPersonCreateException ? error.code : null;
       if (code == null) AppErrors.caught('club_register_add._save', error);
@@ -161,12 +188,23 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 12),
+                    _InvitationEmailStatus(
+                      email: _mailedTo ?? '',
+                      sending: _emailSending,
+                      outcome: _emailOutcome,
+                      onRetry:
+                          _emailSending ||
+                              _emailOutcome == InvitationEmailOutcome.tooMany
+                          ? null
+                          : _sendEmail,
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       strings.feature(
-                        'Skicka inbjudningskoden till personen. När hen har '
-                        'skapat ett konto med samma e-postadress klistrar hen '
-                        'in koden under Inställningar → Använd kod. Koden '
-                        'gäller i 14 dagar.',
+                        'Kommer mejlet inte fram kan du skicka koden själv. '
+                        'När personen har skapat ett konto med samma '
+                        'e-postadress anger hen koden under Min zon → Använd '
+                        'kod. Koden gäller i 14 dagar.',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -210,8 +248,8 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
                       decoration: InputDecoration(
                         labelText: strings.feature('E-post (valfritt)'),
                         helperText: strings.feature(
-                          'Med e-post får du en inbjudningskod att skicka, så '
-                          'att personen kan koppla sitt konto.',
+                          'Med e-post mejlar TeamZone en inbjudan, så att '
+                          'personen kan koppla sitt konto.',
                         ),
                         helperMaxLines: 2,
                       ),

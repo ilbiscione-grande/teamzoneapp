@@ -359,14 +359,15 @@ void main() {
         'kopplas till en vald rosterpost. Mottagaren öppnar länken, '
         'verifierar sin e-post och kontot binds automatiskt till rätt '
         'person i laget. Länken fungerar en gång och är giltig i 7 dagar. '
-        'TeamZone skickar inte länken automatiskt — du delar den själv.',
+        'TeamZone mejlar länken till adressen nedan, som hämtas från '
+        'personens registrerade e-post.',
       ),
       'A targeted invitation is sent to a specific person by email and '
       'linked to a chosen roster entry. The recipient opens the link, '
       'verifies their email, and the account is bound to the right '
       'person in the team automatically. The link works once and is '
-      'valid for 7 days. TeamZone does not send the link '
-      'automatically — you share it yourself.',
+      'valid for 7 days. TeamZone e-mails the link to the address '
+      "below, taken from the person's registered e-mail.",
     );
     expect(
       strings.feature(
@@ -414,10 +415,10 @@ void main() {
     expect(
       strings.feature(
         'Dela koden med mottagaren. De klistrar in den under '
-        'Inställningar → Använd kod.',
+        'Min zon → Använd kod.',
       ),
       'Share the code with the recipient. They paste it under '
-      'Settings → Use code.',
+      'My zone → Use code.',
     );
   });
 }

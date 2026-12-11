@@ -11,6 +11,8 @@ import 'package:teamzone_app/src/features/membership/membership_models.dart';
 import 'package:teamzone_app/src/features/membership/membership_services.dart';
 import 'package:teamzone_app/src/features/overview/overview_models.dart';
 import 'package:teamzone_app/src/features/overview/overview_services.dart';
+import 'package:teamzone_app/src/features/roster/roster_models.dart'
+    show InvitationEmailOutcome;
 
 // Klubb: the club administrator's work in one place (UX review, lucka 5).
 void main() {
@@ -480,6 +482,9 @@ void main() {
       'Karin Ek karin@example.com club_functionary  null',
     ]);
     expect(find.text('code-for-new-person'), findsOneWidget);
+    // TeamZone mails the code itself.
+    expect(membership.mailed, ['code-for-new-person karin@example.com']);
+    expect(find.text('Mejlad till karin@example.com.'), findsOneWidget);
     await _tapVisible(
       tester,
       find.byKey(const ValueKey('club-register-add-done')),
@@ -776,6 +781,17 @@ class _Membership extends UnconfiguredMembershipServices
     required String personId,
     required String email,
   }) async => 'code-for-$personId';
+
+  final mailed = <String>[];
+
+  @override
+  Future<InvitationEmailOutcome> sendClubPersonInvitationEmail({
+    required String token,
+    required String email,
+  }) async {
+    mailed.add('$token $email');
+    return InvitationEmailOutcome.sent;
+  }
 
   @override
   Future<void> setClubRole({

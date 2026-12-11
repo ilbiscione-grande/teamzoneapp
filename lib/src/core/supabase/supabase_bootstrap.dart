@@ -308,11 +308,13 @@ class SupabaseIdentityServices
   Future<PasswordSignUpResult> signUpWithPassword({
     required String email,
     required String password,
+    bool invited = false,
   }) async {
     final response = await _client.auth.signUp(
       email: email,
       password: password,
       emailRedirectTo: _authRedirect,
+      data: invited ? const {'invited': true} : null,
     );
     final verified = response.user?.emailConfirmedAt != null;
     if (!verified && response.session != null) await _client.auth.signOut();
@@ -323,10 +325,14 @@ class SupabaseIdentityServices
   Future<void> requestEmailChallenge({
     required String email,
     required EmailChallengePurpose purpose,
+    bool invited = false,
   }) => _client.auth.signInWithOtp(
     email: email,
     emailRedirectTo: _authRedirect,
     shouldCreateUser: purpose == EmailChallengePurpose.signUp,
+    data: purpose == EmailChallengePurpose.signUp && invited
+        ? const {'invited': true}
+        : null,
   );
 
   @override

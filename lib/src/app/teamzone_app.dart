@@ -202,6 +202,7 @@ part '../features/roster/team_settings_tab.dart';
 part '../features/roster/leader_permissions.dart';
 part '../features/roster/team_person_details.dart';
 part '../features/roster/intake_surface.dart';
+part '../features/roster/invitation_admin_sheet.dart';
 part '../features/match/match_result_card.dart';
 part '../features/match/written_report_card.dart';
 part '../features/messaging/inbox_surface.dart';
@@ -363,6 +364,16 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
   bool _sessionEnded = false;
   String? _pendingInvitationToken;
   bool _showInvitationSignIn = false;
+  // Who the invitation is for, so sign-in opens with the address filled in
+  // and as create account when no account uses it.
+  InvitationPreview? _invitationSignInFor;
+  // The invitation is accepted by itself once signed in: the person started
+  // signing in or creating an account from it, possibly in another tab
+  // opened by the verification e-mail.
+  bool _resumeInvitation = false;
+  // Session status the automatic accept was last given for: once per sign-in.
+  SessionStatus? _autoClaimGivenFor;
+  static const _pendingInvitationKey = 'teamzone.pending_invitation';
   AppColorTheme _colorTheme = AppColorTheme.green;
   ThemeMode _themeMode = ThemeMode.system;
   FifthSlot? _fifthSlot;
@@ -390,6 +401,7 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
     if (kIsWeb) {
       _pendingInvitationToken ??= invitationTokenFromUri(Uri.base);
     }
+    if (_pendingInvitationToken == null) unawaited(_restoreInvitation());
     _sessionSubscription = widget.services.identity.sessionChanges.listen((
       status,
     ) {
@@ -401,6 +413,7 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
           _sessionEnded = true;
         }
         _sessionStatus = status;
+        if (status != SessionStatus.authenticated) _autoClaimGivenFor = null;
         if (status == SessionStatus.authenticated) _sessionEnded = false;
         if (status == SessionStatus.authenticated) {
           _showInvitationSignIn = false;
@@ -509,9 +522,26 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
             token: invitationToken,
             authenticated: _sessionStatus == SessionStatus.authenticated,
             roster: widget.services.roster,
-            onAuthenticate: () => setState(() => _showInvitationSignIn = true),
-            onComplete: () => setState(() => _pendingInvitationToken = null),
-            onCancel: () => setState(() => _pendingInvitationToken = null),
+            takeAutoClaim: () {
+              if (!_resumeInvitation ||
+                  _sessionStatus != SessionStatus.authenticated ||
+                  _autoClaimGivenFor == SessionStatus.authenticated) {
+                return false;
+              }
+              _autoClaimGivenFor = SessionStatus.authenticated;
+              return true;
+            },
+            onAuthenticate: (preview) {
+              unawaited(_keepInvitation(invitationToken));
+              setState(() {
+                _showInvitationSignIn = true;
+                _invitationSignInFor = preview;
+                _resumeInvitation = true;
+              });
+            },
+            onComplete: _endInvitation,
+            onCancel: _endInvitation,
+            onSignOut: _signOut,
           )
         : _sessionStatus == SessionStatus.authenticated
         ? _LegalBootstrap(
@@ -534,6 +564,15 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
             environment: widget.environment,
             isConfigured: widget.services.isConfigured,
             sessionEnded: _sessionEnded,
+            initialEmail: invitationToken != null && _showInvitationSignIn
+                ? _invitationSignInFor?.recipientEmail
+                : null,
+            startCreatingAccount:
+                invitationToken != null &&
+                _showInvitationSignIn &&
+                _invitationSignInFor?.recipientEmail != null &&
+                _invitationSignInFor?.accountExists == false,
+            invited: invitationToken != null && _showInvitationSignIn,
           );
 
     final appKey = ValueKey(
@@ -592,6 +631,47 @@ class _TeamZoneAppState extends State<TeamZoneApp> {
           child: materialApp,
         ),
       ),
+    );
+  }
+
+  // The invitation survives the trip through the verification e-mail.
+  Future<void> _keepInvitation(String token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pendingInvitationKey, token);
+    } catch (error) {
+      AppErrors.caught('teamzone_app._keepInvitation', error);
+    }
+  }
+
+  Future<void> _restoreInvitation() async {
+    String? token;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      token = prefs.getString(_pendingInvitationKey);
+    } catch (error) {
+      AppErrors.caught('teamzone_app._restoreInvitation', error);
+    }
+    if (token == null || !mounted || _pendingInvitationToken != null) return;
+    setState(() {
+      _pendingInvitationToken = token;
+      _resumeInvitation = true;
+    });
+  }
+
+  void _endInvitation() {
+    setState(() {
+      _pendingInvitationToken = null;
+      _resumeInvitation = false;
+      _invitationSignInFor = null;
+    });
+    unawaited(
+      SharedPreferences.getInstance()
+          .then((prefs) => prefs.remove(_pendingInvitationKey))
+          .catchError((Object error) {
+            AppErrors.caught('teamzone_app._endInvitation', error);
+            return false;
+          }),
     );
   }
 
