@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:teamzone_app/src/features/roster/roster_models.dart';
 
 // Lägg till person (2026-11-13): the member register adds someone new to
 // the club directly, a board member, functionary, club member or leader,
@@ -73,7 +74,7 @@ Future<String> issueClubPersonInvitationWith(
   required String email,
 }) async {
   final token = '${newClubRegisterUuid()}${newClubRegisterUuid()}';
-  await client
+  final inviteId = await client
       .schema('api')
       .rpc<Object?>(
         'issue_roster_invitation_v2',
@@ -89,6 +90,21 @@ Future<String> issueClubPersonInvitationWith(
         },
       )
       .timeout(const Duration(seconds: 20));
+  // Sexteckenskod: the code to share is the six-character one.
+  if (inviteId is String) {
+    try {
+      final short = await client
+          .schema('api')
+          .rpc<Object?>(
+            'invitation_short_code',
+            params: {'target_invite_id': inviteId},
+          )
+          .timeout(const Duration(seconds: 20));
+      if (short is String && isShortInvitationCode(short)) return short;
+    } catch (_) {
+      // The long code still works.
+    }
+  }
   return token;
 }
 

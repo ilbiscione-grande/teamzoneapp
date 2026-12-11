@@ -20,7 +20,7 @@ const base: InvitationEmail = {
   inviterName: "Thomas",
   expiresAt: "2026-12-18T10:00:00Z",
   link: invitationUrl("https://test.teamzoneapp.se", token),
-  token,
+  code: "K7MX4R",
 };
 
 Deno.test("the link opens the right app with the code", () => {
@@ -37,7 +37,10 @@ Deno.test("a player invitation names the team, inviter, date and same address", 
   assertStringIncludes(text, base.link);
   assertStringIncludes(text, "18 december 2026");
   assertStringIncludes(text, "Använd den här e-postadressen");
-  assertStringIncludes(text, token);
+  // The long code is only in the link; people type the short one.
+  assertStringIncludes(text, "K7MX4R");
+  assertEquals(text.split(token).length, 2);
+  assertStringIncludes(invitationHtml(base), "K7MX4R");
 });
 
 Deno.test("a guardian invitation names the child", () => {

@@ -152,7 +152,8 @@ Deno.serve(async (request) => {
     inviterName: typeof item.inviter_name === "string" ? item.inviter_name : null,
     expiresAt: String(item.expires_at ?? ""),
     link: invitationUrl(appBaseUrl(url), token),
-    token,
+    // The six-character code; the long one only if it has none.
+    code: typeof item.short_code === "string" ? item.short_code : token,
   };
 
   let providerId: string | null = null;

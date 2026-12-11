@@ -24,7 +24,8 @@ export type InvitationEmail = {
   inviterName: string | null;
   expiresAt: string;
   link: string;
-  token: string;
+  /** What people type under Min zon → Använd kod: the six-character code. */
+  code: string;
 };
 
 /** A display name may not carry quotes or angle brackets into the header. */
@@ -80,7 +81,7 @@ export function invitationText(email: InvitationEmail): string {
     until ? `Länken gäller en gång, till och med ${until}.` : "Länken gäller en gång.",
     "",
     "Fungerar inte länken? Öppna TeamZone, gå till Min zon → Använd kod och ange:",
-    email.token,
+    email.code,
     "",
     "Väntade du dig inte det här mejlet kan du bortse från det.",
     "",
@@ -102,7 +103,7 @@ export function invitationHtml(email: InvitationEmail): string {
 <p style="margin:0 0 24px"><a href="${escape(email.link)}" style="display:inline-block;background:#1565c0;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">${escape(oneLine(button))}</a></p>
 ${email.kind === "targeted" ? `<p style="font-size:14px;line-height:1.5;color:#52606d;margin:0 0 8px">${sameAddress}</p>\n` : ""}<p style="font-size:14px;line-height:1.5;color:#52606d;margin:0 0 16px">${until ? `Länken gäller en gång, till och med ${escape(until)}.` : "Länken gäller en gång."}</p>
 <p style="font-size:14px;line-height:1.5;color:#52606d;margin:0 0 4px">Fungerar inte länken? Öppna TeamZone, gå till Min zon → Använd kod och ange:</p>
-<p style="font-size:13px;font-family:monospace;word-break:break-all;background:#f4f6f8;padding:8px;border-radius:6px;margin:0 0 20px">${escape(email.token)}</p>
+<p style="font-size:20px;font-weight:bold;letter-spacing:4px;font-family:monospace;word-break:break-all;background:#f4f6f8;padding:10px;border-radius:6px;margin:0 0 20px">${escape(email.code)}</p>
 <p style="font-size:13px;color:#7b8794;margin:0">Väntade du dig inte det här mejlet kan du bortse från det.</p>
 </div></body></html>`;
 }

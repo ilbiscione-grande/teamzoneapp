@@ -307,8 +307,8 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
     setState(() => _pending = true);
     final token = '${_newUuid()}${_newUuid()}';
     try {
-      await _issueWithToken(token);
-      if (mounted) setState(() => _createdToken = token);
+      final shown = await _issueWithToken(token);
+      if (mounted) setState(() => _createdToken = shown);
       _refresh();
     } catch (error) {
       AppErrors.caught('invitation_admin_sheet._createShareCode', error);
@@ -367,10 +367,13 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
     setState(() => _step = _InviteStep.confirm);
   }
 
-  Future<void> _issueWithToken(String token) async {
+  // Issues with a long code and returns the six-character code to show
+  // (Sexteckenskod); the long code only if the short one cannot be read.
+  Future<String> _issueWithToken(String token) async {
+    final String inviteId;
     switch (_kind!) {
       case _InviteKind.targeted:
-        await widget.roster.issueTargetedInvitation(
+        inviteId = await widget.roster.issueTargetedInvitation(
           personId: _targetedPersonId!,
           intendedEmail: _targetedEmail.trim(),
           token: token,
@@ -378,7 +381,7 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
           idempotencyKey: _newUuid(),
         );
       case _InviteKind.guardian:
-        await widget.roster.issueGuardianInvitation(
+        inviteId = await widget.roster.issueGuardianInvitation(
           guardianPersonId: _guardianPersonId!,
           childPersonId: _guardianChildId!,
           token: token,
@@ -386,7 +389,7 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
           idempotencyKey: _newUuid(),
         );
       case _InviteKind.teamCode:
-        await widget.roster.issueTeamCode(
+        inviteId = await widget.roster.issueTeamCode(
           clubId: widget.contextValue.clubId,
           teamId: widget.contextValue.teamId!,
           requestedRole: _teamCodeRole,
@@ -395,6 +398,12 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
           maxUses: 100,
           idempotencyKey: _newUuid(),
         );
+    }
+    try {
+      return await widget.roster.invitationShortCode(inviteId: inviteId);
+    } catch (error) {
+      AppErrors.caught('invitation_admin_sheet._issueWithToken', error);
+      return token;
     }
   }
 
@@ -412,10 +421,10 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
     setState(() => _pending = true);
     final token = '${_newUuid()}${_newUuid()}';
     try {
-      await _issueWithToken(token);
+      final shown = await _issueWithToken(token);
       if (!mounted) return;
       setState(() {
-        _createdToken = token;
+        _createdToken = shown;
         _emailTo = null;
         _emailOutcome = null;
       });
@@ -785,11 +794,18 @@ class _InvitationAdminSheetState extends State<_InvitationAdminSheet> {
                   .map(
                     (person) => DropdownMenuItem(
                       value: person.id,
-                      child: Text(
-                        _leaderIds.contains(person.id)
-                            ? '${person.displayName} · ${strings.feature('Ledare')}'
-                            : person.displayName,
-                      ),
+                      // The invitation is for the person: the account gets
+                      // every role they have in the team.
+                      child: Text(switch ((
+                        _leaderIds.contains(person.id),
+                        _activePeople.any((p) => p.id == person.id),
+                      )) {
+                        (true, true) =>
+                          '${person.displayName} · ${strings.feature('Spelare och ledare')}',
+                        (true, false) =>
+                          '${person.displayName} · ${strings.feature('Ledare')}',
+                        _ => person.displayName,
+                      }),
                     ),
                   )
                   .toList(),

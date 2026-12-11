@@ -1007,7 +1007,17 @@ class _WaitingRoomState extends State<_WaitingRoom> {
       _pending = true;
       _message = null;
     });
-    final token = _token.text.trim();
+    final checked = await _checkShortCode(widget.roster, _token.text.trim());
+    if (!mounted) return;
+    if (checked.$2 != null) {
+      setState(() {
+        _pending = false;
+        _messageIsError = true;
+        _message = AppStrings.of(context).feature(checked.$2!);
+      });
+      return;
+    }
+    final token = checked.$1;
     try {
       await widget.roster.claim(token: token, idempotencyKey: _newUuid());
       widget.onClaimed();
@@ -1078,9 +1088,19 @@ class _WaitingRoomState extends State<_WaitingRoom> {
       _pending = true;
       _message = null;
     });
+    final checked = await _checkShortCode(widget.roster, _token.text.trim());
+    if (!mounted) return;
+    if (checked.$2 != null) {
+      setState(() {
+        _pending = false;
+        _messageIsError = true;
+        _message = AppStrings.of(context).feature(checked.$2!);
+      });
+      return;
+    }
     try {
       await widget.roster.acceptGuardianInvite(
-        token: _token.text.trim(),
+        token: checked.$1,
         idempotencyKey: _newUuid(),
       );
       widget.onClaimed();

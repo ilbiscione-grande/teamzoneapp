@@ -7,6 +7,7 @@ import 'package:teamzone_app/src/core/identity/identity_services.dart';
 import 'package:teamzone_app/src/core/supabase/supabase_bootstrap.dart';
 import 'package:teamzone_app/src/features/membership/membership_models.dart';
 import 'package:teamzone_app/src/features/membership/membership_services.dart';
+import 'package:teamzone_app/src/features/roster/roster_models.dart';
 import 'package:teamzone_app/src/features/roster/roster_services.dart';
 
 // A new user without a team pastes a team code in "Har du fått en
@@ -16,11 +17,13 @@ void main() {
   Future<_Roster> pasteCode(
     WidgetTester tester, {
     required bool teamCodeValid,
+    String code = 'lagkod-123',
+    InvitationCodeCheck check = InvitationCodeCheck.valid,
   }) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final roster = _Roster(teamCodeValid: teamCodeValid);
+    final roster = _Roster(teamCodeValid: teamCodeValid, check: check);
     await tester.pumpWidget(
       TeamZoneApp(
         environment: const AppEnvironment(name: 'audit'),
@@ -34,7 +37,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('waiting-room')), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'lagkod-123');
+    await tester.enterText(find.byType(TextField).first, code);
     await tester.tap(find.text('Acceptera inbjudan'));
     await tester.pumpAndSettle();
     return roster;
@@ -50,6 +53,49 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Inbjudan är ogiltig eller har gått ut.'), findsNothing);
+  });
+
+  testWidgets('a six-character code is checked first, then redeemed', (
+    tester,
+  ) async {
+    final roster = await pasteCode(
+      tester,
+      teamCodeValid: true,
+      code: 'k7mx-4r',
+    );
+    expect(roster.calls, ['check k7mx-4r', 'claim K7MX4R', 'team code K7MX4R']);
+  });
+
+  testWidgets('a wrong six-character code is not tried as an invitation', (
+    tester,
+  ) async {
+    final roster = await pasteCode(
+      tester,
+      teamCodeValid: true,
+      code: 'K7MX4R',
+      check: InvitationCodeCheck.invalid,
+    );
+    expect(roster.calls, ['check K7MX4R']);
+    expect(
+      find.text(
+        'Koden finns inte eller har gått ut. Kontrollera den och försök igen.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('too many wrong codes are refused', (tester) async {
+    final roster = await pasteCode(
+      tester,
+      teamCodeValid: true,
+      code: 'K7MX4R',
+      check: InvitationCodeCheck.tooMany,
+    );
+    expect(roster.calls, ['check K7MX4R']);
+    expect(
+      find.text('För många felaktiga koder. Vänta en stund och försök igen.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a code that is neither still says it is invalid', (
@@ -237,9 +283,19 @@ class _NewUser implements IdentityServices {
 }
 
 class _Roster extends UnconfiguredRosterServices {
-  _Roster({required this.teamCodeValid});
+  _Roster({
+    required this.teamCodeValid,
+    this.check = InvitationCodeCheck.valid,
+  });
   final bool teamCodeValid;
+  final InvitationCodeCheck check;
   final calls = <String>[];
+
+  @override
+  Future<InvitationCodeCheck> checkInvitationCode(String code) async {
+    calls.add('check $code');
+    return check;
+  }
 
   @override
   Future<String> claim({

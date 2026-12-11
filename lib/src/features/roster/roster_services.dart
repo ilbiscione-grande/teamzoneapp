@@ -206,6 +206,13 @@ abstract interface class RosterServices {
     required String token,
     required String idempotencyKey,
   });
+
+  /// Checks a six-character code before it is redeemed; wrong codes are
+  /// counted by the server (ten per hour).
+  Future<InvitationCodeCheck> checkInvitationCode(String code);
+
+  /// The six-character code of an invitation or team code the leader may see.
+  Future<String> invitationShortCode({required String inviteId});
   Future<List<InvitationAdminItem>> listInvitationAdmin({
     required String clubId,
     required String teamId,
@@ -607,6 +614,12 @@ class UnconfiguredRosterServices implements RosterServices {
   }) => Future.error(StateError('Supabase is not configured.'));
   @override
   Future<String> revealTeamCode({required String codeId}) =>
+      Future.error(StateError('Supabase is not configured.'));
+  @override
+  Future<InvitationCodeCheck> checkInvitationCode(String code) async =>
+      InvitationCodeCheck.invalid;
+  @override
+  Future<String> invitationShortCode({required String inviteId}) =>
       Future.error(StateError('Supabase is not configured.'));
   @override
   Future<String> claimTeamCode({
@@ -1506,8 +1519,41 @@ class SupabaseRosterServices implements RosterServices {
     final value = await _client
         .schema('api')
         .rpc<Object?>('reveal_team_join_code', params: {'code_id': codeId});
-    if (value is! String || value.length < 32) {
+    // The six-character code; older codes without one show the long code.
+    if (value is! String || value.length < 6) {
       throw const FormatException('Team code response is invalid.');
+    }
+    return value;
+  }
+
+  @override
+  Future<InvitationCodeCheck> checkInvitationCode(String code) async {
+    try {
+      final value = await _client
+          .schema('api')
+          .rpc<Object?>(
+            'resolve_invitation_code',
+            params: {'raw_code': normalizedInvitationCode(code)},
+          );
+      return value is Map && value['status'] == 'valid'
+          ? InvitationCodeCheck.valid
+          : InvitationCodeCheck.invalid;
+    } on PostgrestException catch (error) {
+      if (error.code == 'PT429') return InvitationCodeCheck.tooMany;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<String> invitationShortCode({required String inviteId}) async {
+    final value = await _client
+        .schema('api')
+        .rpc<Object?>(
+          'invitation_short_code',
+          params: {'target_invite_id': inviteId},
+        );
+    if (value is! String || !isShortInvitationCode(value)) {
+      throw const FormatException('Short code response is invalid.');
     }
     return value;
   }

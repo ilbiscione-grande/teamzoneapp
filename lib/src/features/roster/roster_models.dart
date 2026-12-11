@@ -772,6 +772,17 @@ class LeaderCandidate {
       );
 }
 
+/// Sexteckenskod (2026-12-11): the short code people type, A–Z and 2–9
+/// without I, O, 0 and 1. Spaces and dashes are ignored.
+String normalizedInvitationCode(String code) =>
+    code.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
+
+bool isShortInvitationCode(String code) =>
+    RegExp(r'^[A-HJ-NP-Z2-9]{6}$').hasMatch(normalizedInvitationCode(code));
+
+/// The server's check of a short code before it is redeemed.
+enum InvitationCodeCheck { valid, invalid, tooMany }
+
 /// A role command the server refused for a known reason
 /// (`own_leader_role`, `home_in_other_team`, `stale_role`).
 class TeamRoleException implements Exception {

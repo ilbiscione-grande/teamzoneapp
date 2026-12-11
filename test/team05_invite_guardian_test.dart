@@ -211,6 +211,8 @@ void main() {
       expect(roster.targetedInviteCalls, 1);
       expect(roster.invitedPersonIds, ['leader']);
       expect(find.text('Kopiera'), findsOneWidget);
+      // The code to share is the six-character one.
+      expect(find.text('K7MX4R'), findsOneWidget);
     },
   );
 
@@ -236,6 +238,22 @@ void main() {
       expect(sql, contains('revoke all on function'));
     },
   );
+
+  test('leaders hear when an invitation is accepted, never who', () {
+    final sql = File(
+      'supabase/migrations/20270605090000_invitation_accepted_push.sql',
+    ).readAsStringSync().replaceAll('\r\n', '\n');
+    expect(sql, contains('after update of state on core.roster_invites'));
+    expect(sql, contains('after update of state on core.guardian_invites'));
+    // Not the person who joined, and once per invitation and leader.
+    expect(sql, contains('link.profile_id is distinct from new.consumed_by'));
+    expect(sql, contains("md5('invitation.accepted:'||new.id)"));
+    final push = sql
+        .split("elsif outbox.event_type = ''roster.invitation.accepted.v1''")[1]
+        .split("elsif outbox.event_type = ''club.application.received.v1''")[0];
+    expect(push, isNot(contains('display_name')));
+    expect(push, contains('team.name'));
+  });
 
   test(
     'an account straight from an invitation only for codes TeamZone mailed',
@@ -500,6 +518,10 @@ class _Roster extends UnconfiguredRosterServices {
 
   final mailed = <String>[];
   final issuedMailed = <String>[];
+
+  @override
+  Future<String> invitationShortCode({required String inviteId}) async =>
+      'K7MX4R';
 
   @override
   Future<InvitationEmailOutcome> issueMailedInvitation({

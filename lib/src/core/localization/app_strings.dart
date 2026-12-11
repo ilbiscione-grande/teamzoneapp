@@ -2759,6 +2759,10 @@ class AppStrings {
     'Mottagaren skapar sitt konto direkt från länken i mejlet.':
         'The recipient creates their account straight from the link in the e-mail.',
     'Visa en kod att dela själv': 'Show a code to share yourself',
+    'För många felaktiga koder. Vänta en stund och försök igen.':
+        'Too many wrong codes. Wait a while and try again.',
+    'Koden finns inte eller har gått ut. Kontrollera den och försök igen.':
+        'The code does not exist or has expired. Check it and try again.',
     'Ledaren tas bort ur laget och förlorar sin behörighet här. Historiken bevaras.':
         'The leader is removed from the team and loses their access here. History is kept.',
     'Ledaren är borttagen ur laget.': 'The leader has been removed from the team.',

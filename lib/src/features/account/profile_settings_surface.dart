@@ -1,5 +1,32 @@
 part of '../../app/teamzone_app.dart';
 
+/// Sexteckenskod: a six-character code is checked by the server first (wrong
+/// codes are counted) and then redeemed as usual. Returns the code to redeem,
+/// or the Swedish reason it was refused. Long codes pass unchanged.
+Future<(String, String?)> _checkShortCode(
+  RosterServices roster,
+  String token,
+) async {
+  if (!isShortInvitationCode(token)) return (token, null);
+  var check = InvitationCodeCheck.invalid;
+  try {
+    check = await roster.checkInvitationCode(token);
+  } catch (error) {
+    AppErrors.caught('profile_settings_surface._checkShortCode', error);
+  }
+  return switch (check) {
+    InvitationCodeCheck.valid => (normalizedInvitationCode(token), null),
+    InvitationCodeCheck.tooMany => (
+      token,
+      'För många felaktiga koder. Vänta en stund och försök igen.',
+    ),
+    InvitationCodeCheck.invalid => (
+      token,
+      'Koden finns inte eller har gått ut. Kontrollera den och försök igen.',
+    ),
+  };
+}
+
 /// Prompts for and claims an invite or team-code token, shared by every
 /// place in the app that lets someone add a new team connection. Both a
 /// guardian invite and a general team code are issued as the same opaque
@@ -44,12 +71,21 @@ Future<void> _showUseCodeDialog(
   // crash. The controller and its TextField are torn down together once
   // the transition completes; nothing else holds a reference to it.
   if (token == null || token.isEmpty || !context.mounted) return;
+  final checked = await _checkShortCode(roster, token);
+  if (!context.mounted) return;
+  if (checked.$2 != null) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(strings.feature(checked.$2!))));
+    return;
+  }
+  final code = checked.$1;
   // A personal invitation (a player or leader in a team) first: its code is
   // also in the invitation e-mail.
   InvitationClaimResult? personal;
   try {
     personal = await roster.claimInvitation(
-      token: token,
+      token: code,
       idempotencyKey: _newUuid(),
     );
   } catch (_) {
@@ -78,13 +114,13 @@ Future<void> _showUseCodeDialog(
   var claimedAsTeamCode = false;
   try {
     try {
-      await roster.claimTeamCode(token: token, idempotencyKey: _newUuid());
+      await roster.claimTeamCode(token: code, idempotencyKey: _newUuid());
       claimedAsTeamCode = true;
     } catch (error) {
       AppErrors.caught('profile_settings_surface._showUseCodeDialog', error);
 
       await roster.acceptGuardianInvite(
-        token: token,
+        token: code,
         idempotencyKey: _newUuid(),
       );
     }
