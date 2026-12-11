@@ -43,24 +43,29 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
   String? _error;
   final _idempotencyKey = newClubRegisterUuid();
 
-  /// After saving with an e-mail address: the code to hand over.
+  /// After saving with an e-mail address: TeamZone mailed the invitation.
+  /// [_code] only when the leader asked for a code to share by hand.
   String? _code;
   String? _addedName;
+  String? _personId;
 
-  // Mailing the code (invitation-email function).
+  // Mailing the invitation (invitation-email, mode issue).
   String? _mailedTo;
   InvitationEmailOutcome? _emailOutcome;
   bool _emailSending = false;
 
   Future<void> _sendEmail() async {
-    final code = _code;
+    final personId = _personId;
     final email = _mailedTo;
-    if (code == null || email == null || _emailSending) return;
-    setState(() => _emailSending = true);
+    if (personId == null || email == null || _emailSending) return;
+    setState(() {
+      _emailSending = true;
+      _emailOutcome = null;
+    });
     var outcome = InvitationEmailOutcome.failed;
     try {
       outcome = await widget.services
-          .sendClubPersonInvitationEmail(token: code, email: email)
+          .mailClubPersonInvitation(personId: personId, email: email)
           .timeout(const Duration(seconds: 30));
     } catch (error) {
       AppErrors.caught('club_register_add._sendEmail', error);
@@ -69,6 +74,29 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
     setState(() {
       _emailSending = false;
       _emailOutcome = outcome;
+    });
+  }
+
+  // A separate code the leader shares by hand; the person then verifies the
+  // address as for any sign-up.
+  Future<void> _createShareCode() async {
+    final personId = _personId;
+    final email = _mailedTo;
+    if (personId == null || email == null || _saving) return;
+    setState(() => _saving = true);
+    String? code;
+    try {
+      code = await widget.services.issueClubPersonInvitation(
+        personId: personId,
+        email: email,
+      );
+    } catch (error) {
+      AppErrors.caught('club_register_add._createShareCode', error);
+    }
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _code = code;
     });
   }
 
@@ -105,24 +133,8 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
         Navigator.of(context).pop(true);
         return;
       }
-      String? code;
-      try {
-        code = await widget.services.issueClubPersonInvitation(
-          personId: personId,
-          email: email,
-        );
-      } catch (error) {
-        // The person is added; only the code failed. It can be made later
-        // from the team roster.
-        AppErrors.caught('club_register_add._invite', error);
-      }
-      if (!mounted) return;
-      if (code == null) {
-        Navigator.of(context).pop(true);
-        return;
-      }
       setState(() {
-        _code = code;
+        _personId = personId;
         _addedName = _name.text.trim();
         _mailedTo = email;
         _saving = false;
@@ -159,12 +171,13 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final code = _code;
+    final added = _personId != null;
     return Scaffold(
       key: const ValueKey('club-register-add'),
       appBar: AppBar(
         title: Text(strings.feature('Lägg till person')),
         actions: [
-          if (code == null)
+          if (!added)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilledButton(
@@ -178,7 +191,7 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: code != null
+          child: added
               ? ListView(
                   key: const ValueKey('club-register-add-code'),
                   padding: const EdgeInsets.all(16),
@@ -199,26 +212,48 @@ class _ClubRegisterAddPersonState extends State<_ClubRegisterAddPerson> {
                           : _sendEmail,
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      strings.feature(
-                        'Kommer mejlet inte fram kan du skicka koden själv. '
-                        'När personen har skapat ett konto med samma '
-                        'e-postadress anger hen koden under Min zon → Använd '
-                        'kod. Koden gäller i 14 dagar.',
+                    if (code == null) ...[
+                      if (_emailOutcome == InvitationEmailOutcome.sent)
+                        Text(
+                          strings.feature(
+                            'Mottagaren skapar sitt konto direkt från länken i mejlet.',
+                          ),
+                        ),
+                      if (!_emailSending)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            key: const ValueKey('club-register-add-share-code'),
+                            onPressed: _saving ? null : _createShareCode,
+                            icon: const Icon(Icons.key_outlined),
+                            label: Text(
+                              strings.feature('Visa en kod att dela själv'),
+                            ),
+                          ),
+                        ),
+                    ] else ...[
+                      Text(
+                        strings.feature(
+                          'Kommer mejlet inte fram kan du skicka koden själv. '
+                          'När personen har skapat ett konto med samma '
+                          'e-postadress anger hen koden under Min zon → Använd '
+                          'kod. Koden gäller i 14 dagar.',
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    SelectableText(code),
+                      const SizedBox(height: 12),
+                      SelectableText(code),
+                    ],
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
                       children: [
-                        OutlinedButton.icon(
-                          key: const ValueKey('club-register-add-copy'),
-                          onPressed: _copyCode,
-                          icon: const Icon(Icons.copy_outlined),
-                          label: Text(strings.feature('Kopiera')),
-                        ),
+                        if (code != null)
+                          OutlinedButton.icon(
+                            key: const ValueKey('club-register-add-copy'),
+                            onPressed: _copyCode,
+                            icon: const Icon(Icons.copy_outlined),
+                            label: Text(strings.feature('Kopiera')),
+                          ),
                         FilledButton(
                           key: const ValueKey('club-register-add-done'),
                           onPressed: () => Navigator.of(context).pop(true),

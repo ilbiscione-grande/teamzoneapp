@@ -481,10 +481,16 @@ void main() {
     expect(membership.created, [
       'Karin Ek karin@example.com club_functionary  null',
     ]);
-    expect(find.text('code-for-new-person'), findsOneWidget);
-    // TeamZone mails the code itself.
-    expect(membership.mailed, ['code-for-new-person karin@example.com']);
+    // TeamZone makes and mails the invitation: no code on screen.
+    expect(membership.mailed, ['new-person karin@example.com']);
     expect(find.text('Mejlad till karin@example.com.'), findsOneWidget);
+    expect(find.text('code-for-new-person'), findsNothing);
+    await _tapVisible(
+      tester,
+      find.byKey(const ValueKey('club-register-add-share-code')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('code-for-new-person'), findsOneWidget);
     await _tapVisible(
       tester,
       find.byKey(const ValueKey('club-register-add-done')),
@@ -785,11 +791,11 @@ class _Membership extends UnconfiguredMembershipServices
   final mailed = <String>[];
 
   @override
-  Future<InvitationEmailOutcome> sendClubPersonInvitationEmail({
-    required String token,
+  Future<InvitationEmailOutcome> mailClubPersonInvitation({
+    required String personId,
     required String email,
   }) async {
-    mailed.add('$token $email');
+    mailed.add('$personId $email');
     return InvitationEmailOutcome.sent;
   }
 

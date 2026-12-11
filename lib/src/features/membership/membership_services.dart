@@ -633,10 +633,15 @@ class SupabaseMembershipServices
       issueClubPersonInvitationWith(_client, personId: personId, email: email);
 
   @override
-  Future<InvitationEmailOutcome> sendClubPersonInvitationEmail({
-    required String token,
+  Future<InvitationEmailOutcome> mailClubPersonInvitation({
+    required String personId,
     required String email,
-  }) => sendInvitationEmailWith(_client, token: token, email: email);
+  }) => issueMailedInvitationWith(
+    _client,
+    kind: 'targeted',
+    personId: personId,
+    email: email,
+  );
 
   @override
   Future<void> setClubRole({

@@ -221,9 +221,11 @@ abstract interface class ClubRegisterServices {
     required String email,
   });
 
-  /// Lets TeamZone mail the invitation code just issued to [email].
-  Future<InvitationEmailOutcome> sendClubPersonInvitationEmail({
-    required String token,
+  /// TeamZone makes, issues and mails the person's invitation to [email];
+  /// nobody else sees the code, so the person creates an account straight
+  /// from the mail without a verification e-mail.
+  Future<InvitationEmailOutcome> mailClubPersonInvitation({
+    required String personId,
     required String email,
   });
 
