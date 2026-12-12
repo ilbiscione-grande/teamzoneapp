@@ -220,18 +220,21 @@ void main() {
     expect(kind(server, 'answer').single['detail']['values'], ['1-2']);
   });
 
-  // 2026-12-09: three block names side by side were cut off on a phone.
-  testWidgets('a phone names the chosen block, numbers the others', (
+  // 2026-12-12: the block is a small menu in the top row, not a row of
+  // tabs of its own.
+  testWidgets('the top row names the block; its menu lists them all', (
     tester,
   ) async {
     await open(tester, FakeAnalysisServer());
-    String text(String block) =>
-        tester.widget<Text>(find.byKey(Key('live2-block-$block'))).data!;
-    expect(text('b1'), startsWith('Grundbilden'));
-    expect(text('b2'), '2');
+    String chosen() =>
+        tester.widget<Text>(find.byKey(const Key('live2-block-chosen'))).data!;
+    expect(chosen(), startsWith('Grundbilden'));
+    expect(find.byKey(const Key('live2-blocks')), findsOneWidget);
+    expect(find.text('Synkat'), findsNothing);
+    await tap(tester, 'live2-blocks');
+    expect(find.byKey(const Key('live2-block-b1')), findsOneWidget);
     await tap(tester, 'live2-block-b2');
-    expect(text('b2'), startsWith('Beteenden'));
-    expect(text('b1'), startsWith('1'));
+    expect(chosen(), startsWith('Beteenden'));
   });
 
   testWidgets('Oklart is an answer of its own', (tester) async {

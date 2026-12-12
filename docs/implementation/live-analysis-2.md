@@ -285,6 +285,18 @@ En arbetsyta i Analys (Live-växeln Rapportering | Analys finns kvar).
   - "Det räcker för det här blocket" är en rad med länken Fler frågor.
   - Klockan: från minut 150 visas "Klockan går fortfarande" i stället för
     minuten (en match som aldrig avslutats i Rapportering visade 361').
+- **Toppen på två rader 2026-12-12** (användaren: fortfarande för mycket
+  plottrig information överst; förslaget godkänt):
+  - Rad 1: resultat och minut ("0–0 · 23'", halvleken står inte längre ut;
+    från minut 150 "Klockan går"), blocket som en liten meny
+    ("Fördjupning 8/8 ▾") i stället för en flikrad, matchbildsikonen och
+    synken som ikon. Ordet syns bara vid Offline.
+  - Rad 2: besluten som chips med bara kommandot. Ikonen visar läget, ordet
+    (Aktiv, Vald, Sparad) står i tooltip.
+  - Raden "Klart för blocket – titta på matchen" är borta. Fler frågor och
+    öppna Problem/Möjlighet står på rubrikraden "Lösningar · …". Utan
+    lösningar visas raden ändå, utan ordet Lösningar.
+  - Gäller alla storlekar (kod: workspace_top.dart).
 
 ## 10. Migreringsstrategi
 

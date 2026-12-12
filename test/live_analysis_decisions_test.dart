@@ -139,7 +139,14 @@ void main() {
     await inSheet(tester, 'resp.close_inside', 'live2-save');
     final saved = decisions(server).single;
     expect(saved['status'], 'suggested');
-    expect(find.textContaining('STÄNG INSIDAN · Sparad'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('live2-active')),
+        matching: find.text('STÄNG INSIDAN'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Sparad'), findsOneWidget);
     expect(find.byKey(const Key('live2-own')), findsNothing);
   });
 
@@ -161,7 +168,14 @@ void main() {
       expect(context['standing'], 'firstChoice');
 
       final chip = find.byKey(Key('live2-decision-${chosen['id']}'));
-      expect(find.textContaining('STÄNG INSIDAN · Vald'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('live2-active')),
+          matching: find.text('STÄNG INSIDAN'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Vald'), findsOneWidget);
       await tap(tester, chip);
       await tap(tester, find.byKey(const Key('live2-next-step')));
       expect(chosen['status'], 'communicated');
@@ -238,6 +252,7 @@ void main() {
     final own = decisions(server).single;
     expect(own['definition_key'], 'own');
     expect((own['detail'] as Map)['own'], isTrue);
-    expect(find.textContaining('LÅG · Vald'), findsOneWidget);
+    expect(find.text('LÅG'), findsOneWidget);
+    expect(find.byTooltip('Vald'), findsOneWidget);
   });
 }

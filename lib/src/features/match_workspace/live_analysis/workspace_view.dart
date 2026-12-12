@@ -14,17 +14,15 @@ import 'package:teamzone_app/src/features/match/match_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_answers.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_question.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_solutions.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_top.dart';
 
 class LiveAnalysisWorkspace extends StatefulWidget {
   const LiveAnalysisWorkspace({
@@ -167,14 +165,12 @@ class _Workspace extends StatelessWidget {
           LiveSolutions(controller: controller),
           OwnInstructionButton(controller: controller),
           LiveAnswers(controller: controller, alwaysOpen: true),
-          _Flags(controller: controller),
           _Ahead(controller: controller),
         ];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Header(controller: controller),
-            _Blocks(controller: controller),
+            LiveTopBar(controller: controller),
             ActiveInstructions(controller: controller),
             Expanded(
               child: wide
@@ -199,7 +195,6 @@ class _Workspace extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       children: [
                         question,
-                        _Flags(controller: controller),
                         LiveSolutions(controller: controller),
                         OwnInstructionButton(controller: controller),
                         const SizedBox(height: 16),
@@ -215,180 +210,6 @@ class _Workspace extends StatelessWidget {
   }
 }
 
-/// Past this minute no match is still on: the clock was left running.
-const overdueMinute = 150;
-
-class _Header extends StatelessWidget {
-  const _Header({required this.controller});
-  final LiveWorkspaceController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final swedish = AppStrings.of(context).isSwedish;
-    final match = controller.match;
-    final overdue = (match.minute ?? 0) >= overdueMinute;
-    final (icon, text) = switch (controller.sync.state) {
-      AnalysisSyncState.synced => (
-        Icons.cloud_done_outlined,
-        swedish ? 'Synkat' : 'Synced',
-      ),
-      AnalysisSyncState.pending => (Icons.cloud_upload_outlined, '…'),
-      AnalysisSyncState.offline => (
-        Icons.cloud_off_outlined,
-        swedish ? 'Offline' : 'Offline',
-      ),
-    };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Row(
-        children: [
-          // Narrow phones: the score and minute shrink, never overflow.
-          Expanded(
-            child: Text(
-              [
-                '${match.us}–${match.them}',
-                // A match never ended in Rapportering keeps counting
-                // (2026-12-09: 361'): say so instead of the minute.
-                if (overdue)
-                  swedish ? 'Klockan går fortfarande' : 'The clock still runs'
-                else if (match.minute != null)
-                  "${match.minute! + 1}'",
-                if (match.period != null && !overdue)
-                  swedish
-                      ? '${match.period}:a halvlek'
-                      : 'Half ${match.period}',
-              ].join(' · '),
-              key: const Key('live2-header'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-          // Step 4a: the half-time picture with the three messages.
-          IconButton(
-            key: const Key('live2-picture'),
-            tooltip: swedish ? 'Matchbild och budskap' : 'Match picture',
-            icon: const Icon(Icons.summarize_outlined),
-            onPressed: () => unawaited(
-              showMatchPicture(
-                context,
-                controller,
-                PictureScope.halfTime(match.period ?? 1),
-              ),
-            ),
-          ),
-          Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 4),
-          Text(text, style: theme.textTheme.bodySmall),
-        ],
-      ),
-    );
-  }
-}
-
-/// The blocks, with how far each has come; a tap goes there. On a phone
-/// the chosen one has its name and the others their number (2026-12-09:
-/// three names side by side were all cut off).
-class _Blocks extends StatelessWidget {
-  const _Blocks({required this.controller});
-  final LiveWorkspaceController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final swedish = AppStrings.of(context).isSwedish;
-    final progress = {
-      for (final item in controller.result.progress) item.block.id: item,
-    };
-    final blocks = controller.content.blocks;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 600;
-        return Padding(
-          key: const Key('live2-blocks'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            children: [
-              for (final (index, block) in blocks.indexed) ...[
-                if (index > 0) const SizedBox(width: 6),
-                _tab(
-                  theme,
-                  index,
-                  block,
-                  progress[block.id],
-                  narrow: narrow,
-                  swedish: swedish,
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _tab(
-    ThemeData theme,
-    int index,
-    ContentBlock block,
-    BlockProgress? progress, {
-    required bool narrow,
-    required bool swedish,
-  }) {
-    final selected = block.id == controller.block;
-    final done =
-        progress != null &&
-        progress.relevant > 0 &&
-        progress.answered >= progress.relevant;
-    final full = _blockText(block, progress, swedish);
-    final text = selected || !narrow ? full : '${index + 1}${done ? ' ✓' : ''}';
-    final scheme = theme.colorScheme;
-    return Expanded(
-      flex: narrow && selected ? 4 : 1,
-      child: Tooltip(
-        message: full,
-        child: Material(
-          color: selected ? scheme.secondaryContainer : Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => controller.chooseBlock(block.id),
-            child: SizedBox(
-              height: 36,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    text,
-                    key: Key('live2-block-${block.id}'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: selected
-                          ? scheme.onSecondaryContainer
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _blockText(ContentBlock block, BlockProgress? progress, bool sv) {
-    final label = block.label.of(swedish: sv);
-    if (progress == null || progress.relevant == 0) return label;
-    return '$label ${progress.answered}/${progress.relevant}';
-  }
-}
-
 class _QuestionPane extends StatelessWidget {
   const _QuestionPane({required this.controller});
   final LiveWorkspaceController controller;
@@ -397,35 +218,10 @@ class _QuestionPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final swedish = AppStrings.of(context).isSwedish;
     final question = controller.current;
+    // The block's share is asked: "Fler frågor" sits above the solutions
+    // (2026-12-12), so nothing here.
     if (question == null && controller.shareTaken) {
-      // The block's share is asked (step 4c): rest, more is one tap away.
-      // One line, so the solutions come up (2026-12-09).
-      return Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Row(
-          key: const Key('live2-share-taken'),
-          children: [
-            Icon(
-              Icons.visibility_outlined,
-              size: 20,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                swedish
-                    ? 'Klart för blocket – titta på matchen.'
-                    : 'Block done – watch the match.',
-              ),
-            ),
-            TextButton(
-              key: const Key('live2-more'),
-              onPressed: controller.askMore,
-              child: Text(swedish ? 'Fler frågor' : 'More questions'),
-            ),
-          ],
-        ),
-      );
+      return const SizedBox(height: 4);
     }
     if (question == null) {
       return Padding(
@@ -452,44 +248,6 @@ class _QuestionPane extends StatelessWidget {
         enabled: controller.canEdit,
         onAnswer: (values) => unawaited(controller.answer(question, values)),
         onSkip: () => controller.skip(question),
-      ),
-    );
-  }
-}
-
-/// Open Problem/Möjlighet; the tick marks one dealt with.
-class _Flags extends StatelessWidget {
-  const _Flags({required this.controller});
-  final LiveWorkspaceController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final swedish = AppStrings.of(context).isSwedish;
-    final flags = controller.flags;
-    if (flags.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final flag in flags)
-            InputChip(
-              key: Key('live2-flag-${flag.id}'),
-              avatar: Icon(
-                flag.detail['type'] == 'problem'
-                    ? Icons.report_problem_outlined
-                    : Icons.lightbulb_outline,
-                size: 18,
-              ),
-              label: Text(flag.label(swedish: swedish)),
-              deleteIcon: const Icon(Icons.check, size: 18),
-              deleteButtonTooltipMessage: swedish ? 'Klart' : 'Dealt with',
-              onDeleted: controller.canEdit
-                  ? () => unawaited(controller.resolve(flag))
-                  : null,
-            ),
-        ],
       ),
     );
   }

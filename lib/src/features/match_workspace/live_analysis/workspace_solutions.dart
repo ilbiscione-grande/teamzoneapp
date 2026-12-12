@@ -21,6 +21,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspac
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_experience.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_solution_checks.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_top.dart';
 
 const _standingText = {
   SolutionStanding.firstChoice: ContentLabel('Förstahand', 'First choice'),
@@ -62,25 +63,38 @@ class _LiveSolutionsState extends State<LiveSolutions> {
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
     if (solutions.isEmpty) {
+      // Open flags and "Fler frågor" show even with no solution under them.
+      final heading = SolutionsHeading.needed(controller)
+          ? SolutionsHeading(controller: controller, label: false)
+          : null;
       // Nothing more to ask here and still nothing fits: say so, rather
       // than leave the coach waiting for a suggestion.
       if (controller.current != null || controller.answers.isEmpty) {
-        return const SizedBox.shrink();
+        return heading == null
+            ? const SizedBox.shrink()
+            : Padding(padding: const EdgeInsets.only(top: 8), child: heading);
       }
       return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Text(
-          swedish
-              ? 'Ingen lösning i innehållspaketet passar svaren än. Ändra '
-                    'ett svar, markera Problem/Möjlighet eller skriv en egen '
-                    'instruktion.'
-              : 'No solution in the content package fits the answers yet. '
-                    'Change an answer, mark a Problem/Opportunity or write '
-                    'your own instruction.',
-          key: const Key('live2-no-solutions'),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?heading,
+            const SizedBox(height: 4),
+            Text(
+              swedish
+                  ? 'Ingen lösning i innehållspaketet passar svaren än. Ändra '
+                        'ett svar, markera Problem/Möjlighet eller skriv en egen '
+                        'instruktion.'
+                  : 'No solution in the content package fits the answers yet. '
+                        'Change an answer, mark a Problem/Opportunity or write '
+                        'your own instruction.',
+              key: const Key('live2-no-solutions'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -92,14 +106,10 @@ class _LiveSolutionsState extends State<LiveSolutions> {
         key: const Key('live2-solutions'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // "Lösningar", the open flags they answer and "Fler frågor".
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              swedish ? 'Lösningar' : 'Solutions',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            child: SolutionsHeading(controller: controller),
           ),
           for (final solution in shown)
             _SolutionCard(controller: controller, solution: solution),
