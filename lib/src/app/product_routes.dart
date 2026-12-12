@@ -23,17 +23,16 @@ _Destination _destinationFor(String path) =>
     _destinations.firstWhere((item) => item.path == path);
 
 // The phone bottom bar keeps Home in the visual center. Four buttons are the
-// same for everyone; the fifth, "Mer", opens the destinations the role and
-// capabilities give (see _moreActionsFor). The drawer/sidebar on tablet,
-// desktop and inside the mobile navigation drawer follows reading order
-// (Home first) and lists workspaces and admin areas as their own rows.
-const _morePath = 'teamzone:more';
+// same for everyone; the fifth, "Meny" (UI-06, step 7), opens the same
+// navigation panel as the desktop sidebar: Tränarzonen, Klubben and Min zon
+// by role, in the same order. The panel follows reading order (Home first).
+const _menuPath = 'teamzone:menu';
 const _bottomNavOrder = [
   ProductRouteContract.team,
   ProductRouteContract.calendar,
   ProductRouteContract.home,
   ProductRouteContract.inbox,
-  _morePath,
+  _menuPath,
 ];
 
 const _drawerMainOrder = [

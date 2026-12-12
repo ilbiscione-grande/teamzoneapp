@@ -286,9 +286,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('bottom-nav-more')));
+      await tester.tap(find.byKey(const Key('bottom-nav-menu')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Coach zone'));
+      // Meny opens the panel; the + on Tränarzonen opens its page.
+      await tester.tap(find.byKey(const Key('drawer-workspaces-add')));
       await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const Key('workspace-module-module.team_development')),

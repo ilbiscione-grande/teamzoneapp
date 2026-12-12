@@ -1585,6 +1585,8 @@ class _ProductShellState extends State<_ProductShell> {
                 : LayoutBuilder(
                     builder: (context, constraints) {
                       const order = _bottomNavOrder;
+                      // A department of the menu (Tränarzonen, Klubben, Min
+                      // zon …) selects Meny.
                       final more = _moreActions(context);
                       final inMore = more.any(
                         (action) =>
@@ -1595,15 +1597,11 @@ class _ProductShellState extends State<_ProductShell> {
                       );
                       final navigationBar = NavigationBar(
                         selectedIndex: inMore
-                            ? order.indexOf(_morePath)
+                            ? order.indexOf(_menuPath)
                             : _indexForBottomNav(location, order),
                         onDestinationSelected: (index) =>
-                            order[index] == _morePath
-                            ? _showMoreMenu(
-                                context: context,
-                                actions: more,
-                                onOpen: _openAction,
-                              )
+                            order[index] == _menuPath
+                            ? _scaffoldKey.currentState?.openDrawer()
                             : _router.go(order[index]),
                         labelBehavior:
                             MediaQuery.textScalerOf(context).scale(1) >= 1.5
@@ -1613,16 +1611,16 @@ class _ProductShellState extends State<_ProductShell> {
                         destinations: [
                           for (final path in order)
                             NavigationDestination(
-                              key: path == _morePath
-                                  ? const Key('bottom-nav-more')
+                              key: path == _menuPath
+                                  ? const Key('bottom-nav-menu')
                                   : null,
                               icon: Icon(
-                                path == _morePath
-                                    ? Icons.more_horiz
+                                path == _menuPath
+                                    ? Icons.menu
                                     : _destinationFor(path).icon,
                               ),
-                              label: path == _morePath
-                                  ? strings.feature('Mer')
+                              label: path == _menuPath
+                                  ? strings.feature('Meny')
                                   : strings.destination(path),
                             ),
                         ],
@@ -2232,62 +2230,6 @@ List<_QuickAction> _moreActionsFor(
   ];
 }
 
-/// The "Mer" sheet: the fifth button's destinations as a grid.
-Future<void> _showMoreMenu({
-  required BuildContext context,
-  required List<_QuickAction> actions,
-  required ValueChanged<String> onOpen,
-}) => showModalBottomSheet<void>(
-  context: context,
-  useSafeArea: true,
-  isScrollControlled: true,
-  showDragHandle: true,
-  builder: (sheetContext) {
-    final theme = Theme.of(sheetContext);
-    return SafeArea(
-      child: SingleChildScrollView(
-        key: const Key('more-menu'),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              AppStrings.of(sheetContext).feature('Mer'),
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 480 ? 4 : 3;
-                final width =
-                    (constraints.maxWidth - 8 * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final action in actions)
-                      SizedBox(
-                        width: width,
-                        child: _QuickActionTile(
-                          action: action,
-                          onTap: () {
-                            Navigator.of(sheetContext).pop();
-                            onOpen(action.route);
-                          },
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  },
-);
-
 List<_QuickAction> _quickActionsFor(
   BuildContext context,
   TeamZoneContext contextValue, {
@@ -2373,8 +2315,8 @@ List<_QuickAction> _quickActionsFor(
       label: strings.feature('Öppna inkorgen'),
       route: ProductRouteContract.inbox,
     ),
-    // Everything under "Mer" too: workspaces, statistics, club areas, the
-    // public page, the profile and the settings.
+    // The menu's departments too: Tränarzonen, Klubben, the public page and
+    // Min zon – each function's own home (UI step 7).
     ..._moreActionsFor(
       context,
       contextValue,

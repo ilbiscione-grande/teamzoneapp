@@ -37,9 +37,10 @@ void main() {
     expect(find.byKey(const ValueKey('waiting-room')), findsNothing);
     // The member's app: the club's Home and the usual tabs.
     expect(find.text('Hem'), findsWidgets);
-    expect(find.text('Mer'), findsWidgets);
+    expect(find.text('Meny'), findsWidgets);
 
-    await tester.tap(find.text('Mer').last);
+    // Meny opens the navigation panel; Min zon is in its footer.
+    await tester.tap(find.byKey(const Key('bottom-nav-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Min zon').last);
     await tester.pumpAndSettle();

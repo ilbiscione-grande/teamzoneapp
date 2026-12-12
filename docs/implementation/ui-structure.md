@@ -252,6 +252,13 @@ Data raderas först efter kontroll på live och produktägarens ja.
    upp) är oförändrat till steg 7. **Inte byggt:** Mina barn och Min
    utveckling i Min zon (behöver egen data).
 7. **Telefonens Meny** (UI-06).
+   **Byggt 2026-12-12:** femte knappen heter Meny (ikon ☰) och öppnar samma
+   panel som sidomenyn på dator: Huvudmeny, Tränarzonen (paket, Tacticsboard,
+   Turneringar), Klubben och Min zon i foten. Mer-rutnätet är borttaget.
+   Meny markeras när man står i en avdelning som inte har egen knapp.
+   Genvägar-arket (svep upp på Hem) är kvar och leder bara till funktionernas
+   hem. Femte-knappsvalet i inställningarna (`FifthSlot`) används inte längre
+   av nedre raden och kan städas bort senare.
 
 Steg 3–4 delar `roster_surface.dart` (7 300 rader) och `inbox_surface.dart`
 (4 500 rader) efter ansvar på vägen, enligt regeln om små filer.

@@ -196,34 +196,32 @@ void main() {
         destination.label,
     ];
 
-    Future<List<String>> moreLabels(WidgetTester tester) async {
-      await tester.tap(find.byKey(const Key('bottom-nav-more')));
+    // UI-06 (step 7): Meny opens the same panel as the desktop sidebar.
+    Future<List<String>> menuLabels(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('bottom-nav-menu')));
       await tester.pumpAndSettle();
       final labels = [
         for (final text in tester.widgetList<Text>(
-          find.descendant(
-            of: find.byKey(const Key('more-menu')),
-            matching: find.byType(Text),
-          ),
+          find.descendant(of: find.byType(Drawer), matching: find.byType(Text)),
         ))
           text.data ?? '',
       ];
       return labels;
     }
 
-    testWidgets('the fifth button is Mer for everyone', (tester) async {
+    testWidgets('the fifth button is Meny for everyone', (tester) async {
       await pumpPhone(tester, context0(role: 'player'));
-      expect(labels(tester), ['Laget', 'Kalender', 'Hem', 'Inkorg', 'Mer']);
+      expect(labels(tester), ['Laget', 'Kalender', 'Hem', 'Inkorg', 'Meny']);
     });
 
     testWidgets('a player gets Min zon, not Utveckling', (tester) async {
       await pumpPhone(tester, context0(role: 'player'));
-      final more = await moreLabels(tester);
+      final more = await menuLabels(tester);
       // Min zon holds the profile and Inställningar (UI-03).
       expect(more, contains('Min zon'));
       expect(more, isNot(contains('Inställningar')));
       expect(more, isNot(contains('Utveckling')));
-      expect(more, isNot(contains('Tränarzonen')));
+      expect(more, isNot(contains('TRÄNARZONEN')));
       expect(more, isNot(contains('Lagstatistik')));
     });
 
@@ -234,13 +232,33 @@ void main() {
         tester,
         context0(role: 'leader', capabilities: {'event.manage'}),
       );
-      final more = await moreLabels(tester);
-      expect(more, contains('Tränarzonen'));
+      final more = await menuLabels(tester);
+      expect(more, contains('TRÄNARZONEN'));
       // UI-01: one home per function; statistics is Laget → Statistik.
       expect(more, isNot(contains('Lagstatistik')));
-      // UI-02: Turneringar lives in Tränarzonen, not in Mer.
-      expect(more, isNot(contains('Turneringar')));
-      await tester.tap(find.text('Tränarzonen'));
+      // UI-02: Turneringar and Tacticsboard sit under Tränarzonen.
+      expect(more, isNot(contains('VERKTYG')));
+      final panel = find.descendant(
+        of: find.byKey(const Key('app-navigation-panel-list')),
+        matching: find.byType(Scrollable),
+      );
+      for (final key in [
+        'drawer-tool-tacticsboard',
+        'drawer-tool-tournaments',
+      ]) {
+        await tester.scrollUntilVisible(
+          find.byKey(Key(key)),
+          100,
+          scrollable: panel,
+        );
+        expect(find.byKey(Key(key)), findsOneWidget);
+      }
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('drawer-workspaces-add')),
+        -100,
+        scrollable: panel,
+      );
+      await tester.tap(find.byKey(const Key('drawer-workspaces-add')));
       await tester.pumpAndSettle();
       expect(find.text('Paket'), findsOneWidget);
       // Utveckling gave way to Säsongsplanering (2026-12-12).
@@ -259,10 +277,10 @@ void main() {
         find.byKey(const Key('workspace-tool-tournaments')),
         findsOneWidget,
       );
-      expect(labels(tester).last, 'Mer');
+      expect(labels(tester).last, 'Meny');
     });
 
-    testWidgets('a club treasurer finds Klubben under Mer', (tester) async {
+    testWidgets('a club treasurer finds Klubben in Meny', (tester) async {
       await pumpPhone(
         tester,
         context0(
@@ -272,7 +290,7 @@ void main() {
         ),
       );
       // UI-05: Ekonomi is a section of Klubben, not a row of its own.
-      final more = await moreLabels(tester);
+      final more = await menuLabels(tester);
       expect(more, contains('Klubben'));
       expect(more, isNot(contains('Ekonomi')));
     });

@@ -3257,7 +3257,7 @@ class AppStrings {
     'Materialansvarig': 'Equipment manager',
     'Medicinskt ansvarig': 'Medical staff',
     'Kassör': 'Treasurer',
-    'Mer': 'More',
+    'Meny': 'Menu',
     'Boka': 'Book',
     'Bokat.': "Booked.",
     'Förfrågan är skickad för godkännande.':
