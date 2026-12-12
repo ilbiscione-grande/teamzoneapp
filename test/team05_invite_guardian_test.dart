@@ -281,6 +281,17 @@ void main() {
     );
   });
 
+  test('tapping the invitation push opens the new person\'s profile', () {
+    final sql = File(
+      'supabase/migrations/20270607090000_invitation_accepted_push_profile.sql',
+    ).readAsStringSync().replaceAll('\r\n', '\n');
+    expect(
+      sql,
+      contains("''/team/member/''||lower(outbox.payload_ref->>''person_id'')"),
+    );
+    expect(sql, contains("else ''/team'' end"));
+  });
+
   test(
     'an account straight from an invitation only for codes TeamZone mailed',
     () {

@@ -100,6 +100,11 @@ void main() {
     expect(PushRoutes.safe('https://evil.example'), isNull);
     expect(PushRoutes.safe('/calendar/event/../../settings'), isNull);
     expect(PushRoutes.safe(42), isNull);
+    // A used invitation opens the new person's profile in the team.
+    const member = '/team/member/70000000-0000-4000-8000-000000000001';
+    expect(PushRoutes.safe(member), member);
+    expect(PushRoutes.safe('/team/member/me'), isNull);
+    expect(PushRoutes.safe('/team'), isNull);
     // "Kan inte…" opens the participants with the decline for that callup.
     const callupId = '60000000-0000-4000-8000-000000000001';
     final decline = PushRoutes.decline(event, callupId);
