@@ -455,7 +455,7 @@ class _NavPanelTeamSwitcher extends StatelessWidget {
   }
 }
 
-/// The workspace modules the drawer lists under Arbetsytor: key, icon and
+/// The packages the drawer lists under Tränarzonen: key, icon and
 /// Swedish title. Spelarutveckling is listed only for leaders with
 /// Känsliga spelaruppgifter (player.sensitive).
 const _drawerWorkspaceModules = [
@@ -528,10 +528,9 @@ class _AppNavigationPanel extends StatelessWidget {
         contextValue.rolePackage == 'leader' ||
         contextValue.rolePackages.contains('leader');
     final canClub = _canOpenClub(contextValue, contexts);
+    // Tränarzonen holds Turneringar (UI-02); publishing lives in Klubben →
+    // Kommunikation or Laget → Inställningar (UI-01).
     final canTournaments = isLeader && contextValue.can('event.manage');
-    // Publishing lives in Klubben → Kommunikation for the club's
-    // communicators and in Laget → Inställningar for a team's (UI-01).
-    final hasTools = canTournaments;
     // A short window gets a tighter footer, so the menu rows keep room.
     final compact = MediaQuery.sizeOf(context).height < 760;
     final divider = Divider(
@@ -582,7 +581,7 @@ class _AppNavigationPanel extends StatelessWidget {
                     selected: currentLocation.startsWith(path),
                     onTap: () => _go(path),
                   ),
-                // Arbetsytor is a heading over the workspaces themselves.
+                // Tränarzonen is a heading over the packages and the tools.
                 if (isLeader) ...[
                   divider,
                   _NavPanelSection(
@@ -590,7 +589,7 @@ class _AppNavigationPanel extends StatelessWidget {
                     // The workspaces page lists every module and its status.
                     action: IconButton(
                       key: const Key('drawer-workspaces-add'),
-                      tooltip: strings.feature('Fler moduler'),
+                      tooltip: strings.feature('Alla paket'),
                       icon: const Icon(Icons.add, size: 20),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _go(ProductRouteContract.workspaces),
@@ -607,6 +606,19 @@ class _AppNavigationPanel extends StatelessWidget {
                           '${ProductRouteContract.workspaces}?module=$key',
                         ),
                       ),
+                  _NavPanelRow(
+                    key: const Key('drawer-tool-tacticsboard'),
+                    icon: Icons.draw_outlined,
+                    label: 'Tacticsboard',
+                    onTap: () => _go(_tacticsboardUrl),
+                  ),
+                  if (canTournaments)
+                    _NavPanelRow(
+                      key: const Key('drawer-tool-tournaments'),
+                      icon: Icons.emoji_events_outlined,
+                      label: strings.feature('Turneringar'),
+                      onTap: () => _go(_tournamentsRoute),
+                    ),
                   // Lagstatistik lives in Laget → Statistik only (UI-01).
                 ],
                 // Klubben (UI-05): one row for every club role; its sections
@@ -635,17 +647,6 @@ class _AppNavigationPanel extends StatelessWidget {
                     },
                   ),
                 ],
-                if (hasTools) ...[
-                  divider,
-                  _NavPanelSection(strings.feature('Verktyg')),
-                ],
-                if (canTournaments)
-                  _NavPanelRow(
-                    key: const Key('drawer-tool-tournaments'),
-                    icon: Icons.emoji_events_outlined,
-                    label: strings.feature('Turneringar'),
-                    onTap: () => _go(_tournamentsRoute),
-                  ),
               ],
             ),
           ),

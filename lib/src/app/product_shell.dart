@@ -769,7 +769,8 @@ class _ProductShellState extends State<_ProductShell> {
                   calendar: widget.calendar,
                   roster: widget.roster,
                   match: widget.match,
-                  onNavigate: _router.go,
+                  // Its tools open Webtools or the tournaments page.
+                  onNavigate: _openAction,
                 )
               : _OverviewSurface(
                   destination: destination,
@@ -2168,8 +2169,11 @@ const _clubTeamRequestsRoute = '/team?action=team-requests';
 
 const _tournamentsRoute = 'teamzone:tournaments';
 
+/// Tacticsboard in Webtools, opened in the browser from Tränarzonen.
+const _tacticsboardUrl = '$webtoolsOrigin/tacticsboard';
+
 /// What the fifth button "Mer" holds, by role and capability. Leaders find
-/// Utveckling and Statistik under Arbetsytor.
+/// the packages, Tacticsboard and Turneringar in Tränarzonen (UI-02).
 List<_QuickAction> _moreActionsFor(
   BuildContext context,
   TeamZoneContext contextValue, {
@@ -2181,8 +2185,7 @@ List<_QuickAction> _moreActionsFor(
       contextValue.rolePackage == 'leader' ||
       contextValue.rolePackages.contains('leader');
   return [
-    // Utveckling is reached through Arbetsytor until the workspaces open
-    // for more roles.
+    // Tränarzonen: the packages and the tools Tacticsboard and Turneringar.
     if (leader)
       (
         icon: _destinationFor(ProductRouteContract.workspaces).icon,
@@ -2196,13 +2199,6 @@ List<_QuickAction> _moreActionsFor(
         icon: Icons.domain_outlined,
         label: strings.feature('Klubben'),
         route: ProductRouteContract.club,
-      ),
-    // Webtools: tournaments for the teams a leader runs.
-    if (leader && contextValue.can('event.manage'))
-      (
-        icon: Icons.emoji_events_outlined,
-        label: strings.feature('Turneringar'),
-        route: _tournamentsRoute,
       ),
     // Publishing: Klubben → Kommunikation, or Laget → Inställningar.
     if (publicUrl != null)

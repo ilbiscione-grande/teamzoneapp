@@ -1,9 +1,10 @@
 part of '../../app/teamzone_app.dart';
 
-/// Arbetsytor: the leaders' hub for the modules (decision package 11):
-/// Match, Säsongsplanering, Träning and Spelarutveckling. It opens what already
-/// exists and lists the modules with the club's access to them, from the
-/// server; a module still being built says so rather than pretending.
+/// Tränarzonen (UI-02, was Arbetsytor): the leaders' home for the packages
+/// (decision package 11) – Match, Säsongsplanering, Träning and
+/// Spelarutveckling, the club's own first – and the tools Tacticsboard and
+/// Turneringar. It opens what already exists and shows the club's access to
+/// each package, from the server; one still being built says so.
 class _WorkspacesSurface extends StatefulWidget {
   const _WorkspacesSurface({
     required this.contextValue,
@@ -142,6 +143,13 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
     _ => 'Ingår inte',
   };
 
+  /// Bought or open packages first, then read-only, then the rest.
+  static int _rank(ModuleInfo module) => switch (module.access) {
+    'write' => 0,
+    'read_only' => 1,
+    _ => 2,
+  };
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
@@ -154,14 +162,10 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 4),
-        Text(
-          strings.feature(
-            'Ledarnas verktyg samlade på ett ställe. Fler arbetsytor kommer.',
-          ),
-        ),
+        Text(strings.feature('Lagets paket och ledarnas verktyg.')),
         const SizedBox(height: 24),
-        Text(strings.feature('Moduler'), style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
+        Text(strings.feature('Paket'), style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
         FutureBuilder<TeamModules>(
           future: _modules,
           builder: (context, snapshot) {
@@ -169,45 +173,80 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
               return Text(strings.feature('Modulerna kunde inte hämtas.'));
             }
             if (!snapshot.hasData) return const LinearProgressIndicator();
-            // The app's own modules; a web tool's link shows where it is used.
+            // The app's own packages; Tacticsboard is a tool below.
             final modules = [
               for (final module in snapshot.data!.modules)
                 if (module.key.startsWith('module.')) module,
-            ];
+            ]..sort((a, b) => _rank(a).compareTo(_rank(b)));
             return Column(
               children: [
                 for (final module in modules)
-                  ListTile(
-                    key: Key('workspace-module-${module.key}'),
-                    enabled: _opener(module) != null,
-                    onTap: _opener(module),
-                    leading: Icon(_icons[module.key] ?? Icons.widgets_outlined),
-                    title: Text(strings.moduleTitle(module.key, module.title)),
-                    // The status sits under the text, not as a trailing chip
-                    // that a narrow tile cannot hold.
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _opener(module) != null
-                              ? strings.moduleDescription(
-                                  module.key,
-                                  module.description,
-                                )
-                              : '${strings.moduleDescription(module.key, module.description)}. ${strings.feature('Byggs nu.')}',
-                        ),
-                        const SizedBox(height: 4),
-                        Chip(
-                          label: Text(strings.feature(_status(module))),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ],
+                  Card(
+                    child: ListTile(
+                      key: Key('workspace-module-${module.key}'),
+                      enabled: _opener(module) != null,
+                      onTap: _opener(module),
+                      leading: Icon(
+                        _icons[module.key] ?? Icons.widgets_outlined,
+                      ),
+                      title: Text(
+                        strings.moduleTitle(module.key, module.title),
+                      ),
+                      // The status sits under the text, not as a trailing
+                      // chip that a narrow tile cannot hold.
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _opener(module) != null
+                                ? strings.moduleDescription(
+                                    module.key,
+                                    module.description,
+                                  )
+                                : '${strings.moduleDescription(module.key, module.description)}. ${strings.feature('Byggs nu.')}',
+                          ),
+                          const SizedBox(height: 4),
+                          Chip(
+                            label: Text(strings.feature(_status(module))),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
             );
           },
         ),
+        const SizedBox(height: 24),
+        Text(strings.feature('Verktyg'), style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        // Tacticsboard lives in Webtools; the same account signs in there.
+        Card(
+          child: ListTile(
+            key: const Key('workspace-tool-tacticsboard'),
+            leading: const Icon(Icons.draw_outlined),
+            title: const Text('Tacticsboard'),
+            subtitle: Text(
+              strings.feature('Rita övningar och taktik. Öppnas i webben.'),
+            ),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => widget.onNavigate(_tacticsboardUrl),
+          ),
+        ),
+        if (widget.contextValue.can('event.manage'))
+          Card(
+            child: ListTile(
+              key: const Key('workspace-tool-tournaments'),
+              leading: const Icon(Icons.emoji_events_outlined),
+              title: Text(strings.feature('Turneringar')),
+              subtitle: Text(
+                strings.feature('Lagets turneringar och att hitta nya.'),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => widget.onNavigate(_tournamentsRoute),
+            ),
+          ),
       ],
     );
   }

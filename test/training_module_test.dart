@@ -78,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bottom-nav-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Arbetsytor'));
+    await tester.tap(find.text('Tränarzonen'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('workspace-module-module.training')));
     await tester.pumpAndSettle();
@@ -390,7 +390,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bottom-nav-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Arbetsytor'));
+    await tester.tap(find.text('Tränarzonen'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('workspace-module-module.training')));
     await tester.pumpAndSettle();
@@ -449,7 +449,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('bottom-nav-more')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Workspaces'));
+      await tester.tap(find.text('Coach zone'));
       await tester.pumpAndSettle();
       expect(find.text('Training'), findsOneWidget);
       await tester.tap(
@@ -547,7 +547,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bottom-nav-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Arbetsytor'));
+    await tester.tap(find.text('Tränarzonen'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('workspace-module-module.training')));
     await tester.pumpAndSettle();
@@ -678,7 +678,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bottom-nav-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Arbetsytor'));
+    await tester.tap(find.text('Tränarzonen'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('workspace-module-module.training')));
     await tester.pumpAndSettle();
@@ -803,7 +803,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bottom-nav-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Arbetsytor'));
+    await tester.tap(find.text('Tränarzonen'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('workspace-module-module.training')));
     await tester.pumpAndSettle();

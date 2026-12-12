@@ -69,7 +69,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Statistik moved to Laget; the Arbetsytor heading is tested below.
+    // Statistik moved to Laget; the Tränarzonen heading is tested below.
     for (final label in ['Hem', 'Laget', 'Kalender', 'Inkorg']) {
       await tester.scrollUntilVisible(
         find.text(label),
@@ -123,14 +123,15 @@ void main() {
       of: find.byKey(const Key('app-navigation-panel-list')),
       matching: find.byType(Scrollable),
     );
-    // Arbetsytor is a heading, not a row of its own.
-    expect(find.text('ARBETSYTOR'), findsOneWidget);
+    // Tränarzonen is a heading, not a row of its own.
+    expect(find.text('TRÄNARZONEN'), findsOneWidget);
     for (final key in [
       'drawer-workspace-match_workspace',
       'drawer-workspace-training',
       'drawer-workspace-team_development',
-      'drawer-tool-club',
+      'drawer-tool-tacticsboard',
       'drawer-tool-tournaments',
+      'drawer-tool-club',
     ]) {
       await tester.scrollUntilVisible(
         find.byKey(Key(key)),
@@ -163,7 +164,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('drawer-workspaces-add')));
     await tester.pumpAndSettle();
-    expect(find.text('Moduler'), findsOneWidget);
+    expect(find.text('Paket'), findsOneWidget);
   });
 
   testWidgets('a player has no workspaces or tools in the drawer', (
@@ -195,7 +196,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('ARBETSYTOR'), findsNothing);
+    expect(find.text('TRÄNARZONEN'), findsNothing);
     expect(
       find.byKey(const Key('drawer-workspace-match_workspace')),
       findsNothing,

@@ -1484,8 +1484,6 @@ class AppStrings {
     'Matchplanen kunde inte sparas.': 'The match plan could not be saved.',
     'Matchplanen är sparad.': 'Match plan saved.',
     'Minut (frivilligt)': 'Minute (optional)',
-    'Moduler': 'Modules',
-    'Fler moduler': 'More modules',
     'Modulerna kunde inte hämtas.': 'Modules could not be loaded.',
     'Mot': 'Against',
     'Någon annan har ändrat matchplanen. Den senaste versionen visas nu.':
@@ -1717,7 +1715,7 @@ class AppStrings {
         'Your role is not allowed to see these details.',
     'Åtgärden kunde inte sparas. Ladda om och försök igen.':
         'The action could not be saved. Reload and try again.',
-    // Laget → Statistik, the fifth bottom-bar button and Arbetsytor.
+    // Laget → Statistik, the fifth bottom-bar button and Tränarzonen.
     'Lagstatistik': 'Team statistics',
     'Turneringar': 'Tournaments',
     'Tröjnummer': 'Shirt number',
@@ -1788,8 +1786,14 @@ class AppStrings {
         'The teams can see the event and get the same recipients. Change their rights later under Share event.',
     'Eventet skapades men kunde inte delas. Dela det från eventet.':
         'The event was created but could not be shared. Share it from the event.',
-    'Ledarnas verktyg samlade på ett ställe. Fler arbetsytor kommer.':
-        "The leaders' tools in one place. More workspaces are coming.",
+    'Lagets paket och ledarnas verktyg.':
+        "The team's packages and the leaders' tools.",
+    'Paket': 'Packages',
+    'Alla paket': 'All packages',
+    'Rita övningar och taktik. Öppnas i webben.':
+        'Draw drills and tactics. Opens on the web.',
+    'Lagets turneringar och att hitta nya.':
+        "The team's tournaments and finding new ones.",
     'Planerade arbetsytor': 'Planned workspaces',
     'Planering': 'Planning',
     'Träningsplanering och övningsbank': 'Training planning and drill library',
@@ -4025,7 +4029,7 @@ class AppStrings {
     '/calendar' => isSwedish ? 'Kalender' : 'Calendar',
     '/inbox' => isSwedish ? 'Inkorg' : 'Inbox',
     '/statistics' => isSwedish ? 'Statistik' : 'Statistics',
-    '/workspaces' => isSwedish ? 'Arbetsytor' : 'Workspaces',
+    '/workspaces' => isSwedish ? 'Tränarzonen' : 'Coach zone',
     '/settings' => isSwedish ? 'Inställningar' : 'Settings',
     '/economy' => isSwedish ? 'Ekonomi' : 'Economy',
     '/board' => isSwedish ? 'Styrelse' : 'Board',

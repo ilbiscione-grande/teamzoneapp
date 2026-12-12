@@ -42,7 +42,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('bottom-nav-more')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Workspaces'));
+      await tester.tap(find.text('Coach zone'));
       await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const Key('workspace-module-module.match_workspace')),
@@ -131,7 +131,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bottom-nav-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Arbetsytor'));
+    await tester.tap(find.text('Tränarzonen'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('workspace-module-module.match_workspace')),

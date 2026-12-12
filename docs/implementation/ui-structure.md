@@ -228,6 +228,16 @@ Data raderas först efter kontroll på live och produktägarens ja.
    Verktyg och Mer, och Inställningar (app och konto) har ingen flik Publika
    sidor. Översiktens ruta för förfrågningar ligger kvar som att göra-rad.
 5. **Tränarzonen** ersätter Arbetsytor; Utveckling-sidan tas bort (UI-04, 4.1).
+   **Byggt 2026-12-12:** Utveckling borttagen (b1dc98c): sidan, menyraderna
+   och femte-knappsvalet; `/development` öppnar Säsongsplanering. Migration
+   20270609090000 tog bort sidans funktioner, `core.development_actions` och
+   gamla planer utan säsong (inget från Säsongsplanering hängde på dem).
+   Arbetsytor heter Tränarzonen i meny, Mer och på sidan (`/workspaces`
+   behålls). Sidan visar Paket som kort, köpta och öppna först, sedan
+   skrivskyddade och sist de som inte ingår, och under Verktyg Tacticsboard
+   (öppnas i Webtools) och Turneringar (`event.manage`). Menyns avsnitt
+   Verktyg är borta; Tacticsboard och Turneringar ligger under Tränarzonen,
+   och Turneringar finns inte längre i Mer.
 6. **Hem per roll** – att göra-rader som pekar till funktionernas hem.
 7. **Telefonens Meny** (UI-06).
 

@@ -223,11 +223,11 @@ void main() {
       expect(more, contains('Min zon'));
       expect(more, isNot(contains('Inställningar')));
       expect(more, isNot(contains('Utveckling')));
-      expect(more, isNot(contains('Arbetsytor')));
+      expect(more, isNot(contains('Tränarzonen')));
       expect(more, isNot(contains('Lagstatistik')));
     });
 
-    testWidgets('leaders get Arbetsytor; Lagstatistik lives only in Laget', (
+    testWidgets('leaders get Tränarzonen; Lagstatistik lives only in Laget', (
       tester,
     ) async {
       await pumpPhone(
@@ -235,15 +235,30 @@ void main() {
         context0(role: 'leader', capabilities: {'event.manage'}),
       );
       final more = await moreLabels(tester);
-      expect(more, contains('Arbetsytor'));
+      expect(more, contains('Tränarzonen'));
       // UI-01: one home per function; statistics is Laget → Statistik.
       expect(more, isNot(contains('Lagstatistik')));
-      await tester.tap(find.text('Arbetsytor'));
+      // UI-02: Turneringar lives in Tränarzonen, not in Mer.
+      expect(more, isNot(contains('Turneringar')));
+      await tester.tap(find.text('Tränarzonen'));
       await tester.pumpAndSettle();
-      expect(find.text('Moduler'), findsOneWidget);
+      expect(find.text('Paket'), findsOneWidget);
       // Utveckling gave way to Säsongsplanering (2026-12-12).
       expect(find.byKey(const Key('workspace-development')), findsNothing);
       expect(find.byKey(const Key('workspace-statistics')), findsNothing);
+      // The tools moved in from Verktyg.
+      expect(
+        find.byKey(const Key('workspace-tool-tacticsboard')),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('workspace-tool-tournaments')),
+        100,
+      );
+      expect(
+        find.byKey(const Key('workspace-tool-tournaments')),
+        findsOneWidget,
+      );
       expect(labels(tester).last, 'Mer');
     });
 
