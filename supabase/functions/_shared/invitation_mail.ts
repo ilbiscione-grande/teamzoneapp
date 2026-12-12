@@ -26,6 +26,8 @@ export type InvitationEmail = {
   link: string;
   /** What people type under Min zon → Använd kod: the six-character code. */
   code: string;
+  /** A reminder from the squad list: the subject says so. */
+  reminder?: boolean;
 };
 
 /** A display name may not carry quotes or angle brackets into the header. */
@@ -52,6 +54,10 @@ export function swedishDate(iso: string): string {
 }
 
 export function invitationSubject(email: InvitationEmail): string {
+  return (email.reminder ? "Påminnelse: " : "") + subjectText(email);
+}
+
+function subjectText(email: InvitationEmail): string {
   return email.kind === "guardian"
     ? `Koppla dig som vårdnadshavare i ${oneLine(email.teamName ?? email.clubName)}`
     : `Du är inbjuden till ${oneLine(email.teamName ?? email.clubName)} i TeamZone`;

@@ -213,6 +213,16 @@ abstract interface class RosterServices {
 
   /// The six-character code of an invitation or team code the leader may see.
   Future<String> invitationShortCode({required String inviteId});
+
+  /// Accounts and waiting invitations of the team's people, for leaders
+  /// who may invite there.
+  Future<List<RosterMemberAccess>> listTeamMemberAccess({
+    required String clubId,
+    required String teamId,
+  });
+
+  /// Mails a reminder for a waiting invitation, 24 hours after the last.
+  Future<InvitationEmailOutcome> remindInvitation({required String inviteId});
   Future<List<InvitationAdminItem>> listInvitationAdmin({
     required String clubId,
     required String teamId,
@@ -618,6 +628,17 @@ class UnconfiguredRosterServices implements RosterServices {
   @override
   Future<InvitationCodeCheck> checkInvitationCode(String code) async =>
       InvitationCodeCheck.invalid;
+  @override
+  Future<List<RosterMemberAccess>> listTeamMemberAccess({
+    required String clubId,
+    required String teamId,
+  }) async => const [];
+
+  @override
+  Future<InvitationEmailOutcome> remindInvitation({
+    required String inviteId,
+  }) async => InvitationEmailOutcome.failed;
+
   @override
   Future<String> invitationShortCode({required String inviteId}) =>
       Future.error(StateError('Supabase is not configured.'));
@@ -1543,6 +1564,30 @@ class SupabaseRosterServices implements RosterServices {
       rethrow;
     }
   }
+
+  @override
+  Future<List<RosterMemberAccess>> listTeamMemberAccess({
+    required String clubId,
+    required String teamId,
+  }) async {
+    final value = await _client
+        .schema('api')
+        .rpc<Object?>(
+          'list_team_member_access',
+          params: {'target_club_id': clubId, 'target_team_id': teamId},
+        );
+    if (value is! List) {
+      throw const FormatException('Member access response is invalid.');
+    }
+    return value
+        .whereType<Map<String, dynamic>>()
+        .map(RosterMemberAccess.fromJson)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<InvitationEmailOutcome> remindInvitation({required String inviteId}) =>
+      remindInvitationWith(_client, inviteId: inviteId);
 
   @override
   Future<String> invitationShortCode({required String inviteId}) async {

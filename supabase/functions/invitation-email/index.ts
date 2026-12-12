@@ -20,6 +20,8 @@ import {
 //   code, issues the invitation as the signed-in leader and mails it. The
 //   leader never sees the code, so an account made from it needs no
 //   verification e-mail (invitation-signup).
+// - remind (20270608090000): the app sends a waiting invitation; this mails
+//   a new code to the same address, at the earliest 24 hours after the last.
 // - the app sends a code it made itself (club register, older apps).
 // The checks run as the leader (the right to invite, the address belongs to
 // the invitation, send limits). The code and the address are never logged.
@@ -83,8 +85,10 @@ Deno.serve(async (request) => {
   } catch {
     input = null;
   }
-  const issuing = input?.mode === "issue";
-  const recipient = typeof input?.email === "string" ? input.email.trim().toLowerCase() : "";
+  const reminding = input?.mode === "remind";
+  const issuing = input?.mode === "issue" || reminding;
+  const previousInviteId = typeof input?.invite_id === "string" ? input.invite_id : "";
+  let recipient = typeof input?.email === "string" ? input.email.trim().toLowerCase() : "";
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const kind = input?.kind === "guardian" ? "guardian" : "targeted";
   const personId = typeof input?.person_id === "string" ? input.person_id : "";
@@ -94,8 +98,11 @@ Deno.serve(async (request) => {
     ? `${crypto.randomUUID()}${crypto.randomUUID()}`
     : typeof input?.token === "string" ? input.token.trim() : "";
   if (
-    token.length < 32 || token.length > 512 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient) ||
-    (issuing && (!uuidPattern.test(personId) ||
+    token.length < 32 || token.length > 512 ||
+    (reminding
+      ? !uuidPattern.test(previousInviteId)
+      : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) ||
+    (issuing && !reminding && (!uuidPattern.test(personId) ||
       (kind === "guardian" ? childId === null || !uuidPattern.test(childId) : childId !== null)))
   ) {
     return respond({ status: "invalid" }, 400);
@@ -111,14 +118,20 @@ Deno.serve(async (request) => {
   if (issuing) {
     const { data: userData, error: userError } = await userClient.auth.getUser();
     if (userError || !userData?.user) return respond({ status: "not_signed_in" }, 401);
-    const result = await service.schema("api").rpc("issue_mailed_invitation", {
-      actor_profile_id: userData.user.id,
-      invite_kind: kind,
-      target_person_id: personId,
-      child_person_id: childId,
-      recipient_email: recipient,
-      raw_token: token,
-    });
+    const result = reminding
+      ? await service.schema("api").rpc("issue_reminder_invitation", {
+        actor_profile_id: userData.user.id,
+        previous_invite_id: previousInviteId,
+        raw_token: token,
+      })
+      : await service.schema("api").rpc("issue_mailed_invitation", {
+        actor_profile_id: userData.user.id,
+        invite_kind: kind,
+        target_person_id: personId,
+        child_person_id: childId,
+        recipient_email: recipient,
+        raw_token: token,
+      });
     prepared = result.data;
     error = result.error;
   } else {
@@ -130,16 +143,29 @@ Deno.serve(async (request) => {
     error = result.error;
   }
   if (error || !prepared || typeof prepared !== "object") {
-    const status = error?.code === "PT429" ? "too_many" : error?.code === "42501" ? "not_found" : "failed";
+    const status = error?.code === "PT429"
+      ? "too_many"
+      : error?.code === "42501"
+      ? "not_found"
+      : (error as { message?: string } | null)?.message === "too_soon"
+      ? "too_soon"
+      : "failed";
     sanitizedLog("invitation.email.refused", "warning", requestId, {
       component: "invitation_email",
       operation: "prepare",
       error_type: error?.code ?? "invalid",
     });
-    return respond({ status }, status === "too_many" ? 429 : status === "not_found" ? 404 : 500);
+    return respond(
+      { status },
+      status === "too_many" ? 429 : status === "not_found" ? 404 : status === "too_soon" ? 409 : 500,
+    );
   }
 
   const item = prepared as Record<string, unknown>;
+  if (reminding) {
+    recipient = typeof item.recipient_email === "string" ? item.recipient_email.trim().toLowerCase() : "";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return respond({ status: "failed" }, 500);
+  }
   const emailId = String(item.email_id);
   const clubName = String(item.club_name ?? "");
   const teamName = typeof item.team_name === "string" ? item.team_name : null;
@@ -154,6 +180,7 @@ Deno.serve(async (request) => {
     link: invitationUrl(appBaseUrl(url), token),
     // The six-character code; the long one only if it has none.
     code: typeof item.short_code === "string" ? item.short_code : token,
+    reminder: reminding,
   };
 
   let providerId: string | null = null;

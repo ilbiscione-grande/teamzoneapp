@@ -72,6 +72,44 @@ class _RosterSurfaceState extends State<_RosterSurface> {
   late Future<TeamRoles> _teamRoles = _loadTeamRoles();
   late Future<Map<String, String>> _avatars = _loadAvatars();
 
+  /// Accounts and waiting invitations, for leaders who may invite.
+  Map<String, RosterMemberAccess> _access = const {};
+
+  Future<void> _loadAccess() async {
+    final teamId = widget.contextValue.teamId;
+    final mayInvite =
+        widget.contextValue.can('club.admin') ||
+        widget.contextValue.can('team.roster.manage');
+    if (teamId == null || !mayInvite) {
+      if (_access.isNotEmpty && mounted) setState(() => _access = const {});
+      return;
+    }
+    try {
+      final rows = await widget.roster
+          .listTeamMemberAccess(
+            clubId: widget.contextValue.clubId,
+            teamId: teamId,
+          )
+          .timeout(const Duration(seconds: 15));
+      if (!mounted || widget.contextValue.teamId != teamId) return;
+      setState(() => _access = {for (final row in rows) row.personId: row});
+    } catch (error) {
+      AppErrors.caught('roster_surface._loadAccess', error);
+    }
+  }
+
+  Widget _nameWithAccess(String personId, String name, String label) => Row(
+    children: [
+      Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+      _RosterAccessBadges(
+        access: _access[personId],
+        roster: widget.roster,
+        name: name,
+        onChanged: () => unawaited(_loadAccess()),
+      ),
+    ],
+  );
+
   /// Members' profile pictures; the list falls back to initials without.
   Future<Map<String, String>> _loadAvatars() async {
     final teamId = widget.contextValue.teamId;
@@ -109,6 +147,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
       _teamRoles = _loadTeamRoles();
       _avatars = _loadAvatars();
     });
+    unawaited(_loadAccess());
   }
 
   void _openTeamRoles() => _openTeamRolesSheet(
@@ -130,6 +169,7 @@ class _RosterSurfaceState extends State<_RosterSurface> {
       loader: _reload,
       isEmpty: (people) => people.isEmpty,
     );
+    unawaited(_loadAccess());
     _list = AppListController<RosterPersonSummary>(
       searchText: (person) => [
         person.displayName,
@@ -300,6 +340,8 @@ class _RosterSurfaceState extends State<_RosterSurface> {
       _data.replaceScope(scopeKey: widget.contextValue.id, loader: _reload);
       _teamRoles = _loadTeamRoles();
       _avatars = _loadAvatars();
+      _access = const {};
+      unawaited(_loadAccess());
     }
     if (oldWidget.initialTab != widget.initialTab) {
       _selectedTab = _teamTabName(widget.initialTab);
@@ -663,7 +705,9 @@ class _RosterSurfaceState extends State<_RosterSurface> {
                               personId: person.id,
                               name: person.displayName,
                             ),
-                            title: Text(
+                            title: _nameWithAccess(
+                              person.id,
+                              person.displayName,
                               rolesSnapshot.data?.roles.any(
                                         (role) =>
                                             role.personId == person.id &&
@@ -733,7 +777,9 @@ class _RosterSurfaceState extends State<_RosterSurface> {
                                 personId: leader.personId,
                                 name: leader.name,
                               ),
-                              title: Text(
+                              title: _nameWithAccess(
+                                leader.personId,
+                                leader.name,
                                 leader.isSelf
                                     ? '${leader.name} (${strings.feature('du')})'
                                     : leader.name,

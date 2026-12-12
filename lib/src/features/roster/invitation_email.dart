@@ -58,3 +58,28 @@ Future<InvitationEmailOutcome> issueMailedInvitationWith(
         : InvitationEmailOutcome.failed;
   }
 }
+
+/// Mails a reminder for a waiting targeted invitation (invitation-email,
+/// mode remind): a new code to the same address. The server refuses it
+/// within 24 hours of the invitation or the last mail.
+Future<InvitationEmailOutcome> remindInvitationWith(
+  SupabaseClient client, {
+  required String inviteId,
+}) async {
+  try {
+    final response = await client.functions.invoke(
+      'invitation-email',
+      body: {'mode': 'remind', 'invite_id': inviteId},
+    );
+    final value = response.data;
+    return response.status == 200 && value is Map && value['status'] == 'sent'
+        ? InvitationEmailOutcome.sent
+        : InvitationEmailOutcome.failed;
+  } on FunctionException catch (error) {
+    return switch (error.status) {
+      429 => InvitationEmailOutcome.tooMany,
+      409 => InvitationEmailOutcome.tooSoon,
+      _ => InvitationEmailOutcome.failed,
+    };
+  }
+}

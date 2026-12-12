@@ -65,3 +65,10 @@ Deno.test("an account from an invitation needs the app's password rule", () => {
   assertEquals(passwordProblem("Abcdef12"), true);
   assertEquals(passwordProblem("Ab1!"), true);
 });
+
+Deno.test("a reminder says so in the subject", () => {
+  assertEquals(
+    invitationSubject({ ...base, reminder: true }),
+    "Påminnelse: Du är inbjuden till P2014 i TeamZone",
+  );
+});

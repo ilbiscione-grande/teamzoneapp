@@ -281,8 +281,50 @@ class InvitationAdminItem {
       );
 }
 
-/// How mailing an invitation went.
-enum InvitationEmailOutcome { sent, tooMany, failed }
+/// How mailing an invitation went. [tooSoon]: a reminder within 24 hours.
+enum InvitationEmailOutcome { sent, tooMany, failed, tooSoon }
+
+/// A person in the squad as their leaders see it: an account of their own,
+/// or their latest invitation still waiting (list_team_member_access).
+class RosterMemberAccess {
+  const RosterMemberAccess({
+    required this.personId,
+    required this.accountLinked,
+    this.inviteId,
+    this.invitedAt,
+    this.emailedAt,
+    this.expiresAt,
+    this.canRemind = false,
+    this.remindAfter,
+  });
+  final String personId;
+  final bool accountLinked;
+  final String? inviteId;
+  final DateTime? invitedAt, emailedAt, expiresAt, remindAfter;
+
+  /// The server allows a reminder: 24 hours since the invitation or the
+  /// last mail, and the invitation has an address.
+  final bool canRemind;
+
+  bool get invited => !accountLinked && inviteId != null;
+  bool get expired =>
+      invited && expiresAt != null && !expiresAt!.isAfter(DateTime.now());
+
+  /// When the invitation was last sent: the latest mail, else when it was made.
+  DateTime? get sentAt => emailedAt ?? invitedAt;
+
+  factory RosterMemberAccess.fromJson(Map<String, dynamic> json) =>
+      RosterMemberAccess(
+        personId: json['club_person_id'] as String,
+        accountLinked: json['account_linked'] == true,
+        inviteId: json['invite_id'] as String?,
+        invitedAt: DateTime.tryParse(json['invited_at'] as String? ?? ''),
+        emailedAt: DateTime.tryParse(json['emailed_at'] as String? ?? ''),
+        expiresAt: DateTime.tryParse(json['expires_at'] as String? ?? ''),
+        canRemind: json['can_remind'] == true,
+        remindAfter: DateTime.tryParse(json['remind_after'] as String? ?? ''),
+      );
+}
 
 class PlayEligibilitySummary {
   const PlayEligibilitySummary({

@@ -1222,7 +1222,7 @@ class _InvitationEmailStatus extends StatelessWidget {
           'Inbjudan har redan mejlats flera gånger. Dela koden själv.',
         ),
       ),
-      InvitationEmailOutcome.failed => (
+      InvitationEmailOutcome.failed || InvitationEmailOutcome.tooSoon => (
         Icons.mark_email_unread_outlined,
         scheme.error,
         strings.feature(

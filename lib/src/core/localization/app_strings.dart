@@ -279,6 +279,21 @@ class AppStrings {
   }
 
   static const Map<String, String> _featureEnglish = {
+    'Har ett eget konto': 'Has an account of their own',
+    'Inbjudan har gått ut': 'The invitation has expired',
+    'Inbjudan skickad': 'Invitation sent',
+    'Du kan skicka en påminnelse tidigast 24 timmar efter den senaste.':
+        'You can send a reminder 24 hours after the last one at the earliest.',
+    'Inbjudan har redan mejlats flera gånger i dag. Försök igen i morgon.':
+        'The invitation has already been mailed several times today. Try again tomorrow.',
+    'Påminnelsen kunde inte skickas. Försök igen.':
+        'The reminder could not be sent. Try again.',
+    'Senast mejlad': 'Last mailed',
+    'Gick ut': 'Expired',
+    'Du kan skicka en påminnelse från': 'You can send a reminder from',
+    'Inbjudan mejlades inte av TeamZone, så det går inte att skicka en påminnelse härifrån.':
+        'TeamZone did not mail the invitation, so no reminder can be sent from here.',
+    'Skicka påminnelse': 'Send reminder',
     'Mina resor': 'My trips',
     'Kontrakt': 'Contracts',
     'Mina kontrakt': 'My contracts',
@@ -2765,7 +2780,8 @@ class AppStrings {
         'The code does not exist or has expired. Check it and try again.',
     'Ledaren tas bort ur laget och förlorar sin behörighet här. Historiken bevaras.':
         'The leader is removed from the team and loses their access here. History is kept.',
-    'Ledaren är borttagen ur laget.': 'The leader has been removed from the team.',
+    'Ledaren är borttagen ur laget.':
+        'The leader has been removed from the team.',
     'Det finns redan ett konto med adressen. Logga in med det.':
         'An account already uses the address. Sign in with it.',
     'Inbjudan är accepterad.': 'The invitation is accepted.',
