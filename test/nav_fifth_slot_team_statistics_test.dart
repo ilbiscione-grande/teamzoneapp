@@ -126,17 +126,17 @@ void main() {
     });
 
     test('only allowed options are offered', () {
-      expect(player.options, [FifthSlot.settings, FifthSlot.development]);
+      expect(player.options, [FifthSlot.settings]);
       expect(leader.options, [
         FifthSlot.settings,
         FifthSlot.workspaces,
-        FifthSlot.development,
         FifthSlot.economy,
       ]);
     });
 
     test('an own choice wins when allowed, else the role default', () {
-      expect(player.resolve(FifthSlot.development), FifthSlot.development);
+      // Utveckling, once a choice, is gone: a stored choice falls back.
+      expect(FifthSlot.fromName('development'), isNull);
       expect(player.resolve(FifthSlot.economy), FifthSlot.settings);
       expect(player.resolve(FifthSlot.workspaces), FifthSlot.settings);
       expect(leader.resolve(null), FifthSlot.workspaces);
@@ -241,7 +241,8 @@ void main() {
       await tester.tap(find.text('Arbetsytor'));
       await tester.pumpAndSettle();
       expect(find.text('Moduler'), findsOneWidget);
-      expect(find.byKey(const Key('workspace-development')), findsOneWidget);
+      // Utveckling gave way to Säsongsplanering (2026-12-12).
+      expect(find.byKey(const Key('workspace-development')), findsNothing);
       expect(find.byKey(const Key('workspace-statistics')), findsNothing);
       expect(labels(tester).last, 'Mer');
     });

@@ -20,7 +20,6 @@ import 'package:teamzone_app/src/features/assistant_coach/assistant_presentation
 import 'package:teamzone_app/src/features/billing/billing_services.dart';
 import 'package:teamzone_app/src/features/board/board_services.dart';
 import 'package:teamzone_app/src/features/leader_groups/leader_group_services.dart';
-import 'package:teamzone_app/src/features/development/development_services.dart';
 import 'package:teamzone_app/src/features/economy/economy_services.dart';
 import 'package:teamzone_app/src/features/overview/overview_services.dart';
 import 'package:teamzone_app/src/features/publication/editorial_services.dart';
@@ -66,7 +65,6 @@ class AppServices {
     this.overview = const UnconfiguredOverviewServices(),
     this.messaging = const UnconfiguredMessagingServices(),
     this.match = const UnconfiguredMatchServices(),
-    this.development = const UnconfiguredDevelopmentServices(),
     this.billing = const UnconfiguredBillingServices(),
     this.modules = const UnconfiguredModuleServices(),
     this.economy = const UnconfiguredEconomyServices(),
@@ -94,7 +92,6 @@ class AppServices {
   final OverviewServices overview;
   final MessagingServices messaging;
   final MatchServices match;
-  final DevelopmentServices development;
   final BillingServices billing;
   final ModuleServices modules;
   final EconomyServices economy;
@@ -180,7 +177,6 @@ class SupabaseBootstrap {
       overview: SupabaseOverviewServices(Supabase.instance.client),
       messaging: SupabaseMessagingServices(Supabase.instance.client),
       match: SupabaseMatchServices(Supabase.instance.client),
-      development: SupabaseDevelopmentServices(Supabase.instance.client),
       billing: SupabaseBillingServices(Supabase.instance.client),
       modules: SupabaseModuleServices(Supabase.instance.client),
       economy: SupabaseEconomyServices(Supabase.instance.client),

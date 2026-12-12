@@ -179,7 +179,7 @@ void main() {
   testWidgets('event opened from Inbox closes back to Inbox', (tester) async {
     final inboxBranch = shell
         .split("destination.path == '/inbox'")[1]
-        .split("destination.path == '/development'")[0];
+        .split('destination.path == ProductRouteContract.workspaces')[0];
     expect(inboxBranch, contains('onNavigate: _navigateFromSurface'));
     expect(shell, contains('_router.push(location)'));
     final router = GoRouter(

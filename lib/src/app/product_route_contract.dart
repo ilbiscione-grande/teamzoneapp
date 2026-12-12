@@ -12,8 +12,14 @@ class ProductRouteContract {
   static const teamStatistics = '/team?tab=statistics';
   static const teamSettings = '/team?tab=settings';
 
-  /// Leaders' workspaces (Träning, Match, Utveckling, Planering …).
+  /// Leaders' workspaces (Match, Träning, Säsongsplanering …).
   static const workspaces = '/workspaces';
+
+  /// Säsongsplanering, the team's season plan.
+  static const seasonPlanning = '/workspaces?module=team_development';
+
+  /// The old Utveckling page (team plans), removed 2026-12-12; the address
+  /// opens Säsongsplanering.
   static const development = '/development';
   static const assistant = '/assistant';
   static const billing = '/billing';

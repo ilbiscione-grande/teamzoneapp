@@ -159,17 +159,6 @@ class _WorkspacesSurfaceState extends State<_WorkspacesSurface> {
             'Ledarnas verktyg samlade på ett ställe. Fler arbetsytor kommer.',
           ),
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: ListTile(
-            key: const Key('workspace-development'),
-            leading: const Icon(Icons.trending_up_outlined),
-            title: Text(strings.destination(ProductRouteContract.development)),
-            subtitle: Text(strings.feature('Spelarnas utveckling och mål')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => widget.onNavigate(ProductRouteContract.development),
-          ),
-        ),
         const SizedBox(height: 24),
         Text(strings.feature('Moduler'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),

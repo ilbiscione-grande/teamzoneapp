@@ -607,19 +607,6 @@ class _AppNavigationPanel extends StatelessWidget {
                           '${ProductRouteContract.workspaces}?module=$key',
                         ),
                       ),
-                  _NavPanelRow(
-                    key: const Key('drawer-workspace-development'),
-                    icon: _destinationFor(
-                      ProductRouteContract.development,
-                    ).icon,
-                    label: strings.destination(
-                      ProductRouteContract.development,
-                    ),
-                    selected: currentLocation.startsWith(
-                      ProductRouteContract.development,
-                    ),
-                    onTap: () => _go(ProductRouteContract.development),
-                  ),
                   // Lagstatistik lives in Laget → Statistik only (UI-01).
                 ],
                 // Klubben (UI-05): one row for every club role; its sections

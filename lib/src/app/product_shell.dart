@@ -18,7 +18,6 @@ class _ProductShell extends StatefulWidget {
     required this.overview,
     required this.messaging,
     required this.match,
-    required this.development,
     required this.billing,
     required this.economy,
     required this.board,
@@ -50,7 +49,6 @@ class _ProductShell extends StatefulWidget {
   final OverviewServices overview;
   final MessagingServices messaging;
   final MatchServices match;
-  final DevelopmentServices development;
   final BillingServices billing;
   final EconomyServices economy;
   final BoardServices board;
@@ -692,6 +690,12 @@ class _ProductShellState extends State<_ProductShell> {
               : _router.go('${ProductRouteContract.team}?tab=roster'),
         ),
       ),
+      // Utveckling, the old team plans, gave way to Säsongsplanering
+      // (2026-12-12); old links open it.
+      GoRoute(
+        path: ProductRouteContract.development,
+        redirect: (_, _) => ProductRouteContract.seasonPlanning,
+      ),
       // Statistik moved to Laget; old links keep working.
       GoRoute(
         path: ProductRouteContract.statistics,
@@ -766,11 +770,6 @@ class _ProductShellState extends State<_ProductShell> {
                   roster: widget.roster,
                   match: widget.match,
                   onNavigate: _router.go,
-                )
-              : destination.path == '/development'
-              ? _DevelopmentSurface(
-                  contextValue: widget.contextValue,
-                  development: widget.development,
                 )
               : _OverviewSurface(
                   destination: destination,

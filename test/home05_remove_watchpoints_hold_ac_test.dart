@@ -7,12 +7,6 @@ void main() {
   final migration = File(
     'supabase/migrations/20260827194947_home05_remove_watchpoints_hold_ac.sql',
   ).readAsStringSync();
-  final developmentSurface = File(
-    'lib/src/features/development/development_surface.dart',
-  ).readAsStringSync();
-  final developmentServices = File(
-    'lib/src/features/development/development_services.dart',
-  ).readAsStringSync();
   final overview = File(
     'lib/src/features/overview/overview_surface.dart',
   ).readAsStringSync();
@@ -36,8 +30,8 @@ void main() {
       migration,
       contains('drop function if exists api.get_assistant_coach_preview'),
     );
-    expect(developmentServices, isNot(contains('getAssistantPreview')));
-    expect(developmentSurface, isNot(contains('AssistantCoach')));
+    // The old Utveckling page that once held the preview is gone (2026-12-12).
+    expect(Directory('lib/src/features/development').existsSync(), isFalse);
   });
 
   test('deterministic home tasks remain independent of AC', () {

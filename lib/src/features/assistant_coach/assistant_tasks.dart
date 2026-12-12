@@ -116,7 +116,6 @@ class AssistantPageContext {
       '/calendar' => 'Kalendern',
       '/team' => 'Laget',
       '/statistics' => 'Statistik',
-      '/development' => 'Utveckling',
       '/inbox' => 'Inkorgen',
       _ => 'Aktuellt lag',
     };

@@ -17,7 +17,6 @@ const _destinations = [
   _Destination(ProductRouteContract.calendar, Icons.calendar_month_outlined),
   _Destination(ProductRouteContract.inbox, Icons.inbox_outlined),
   _Destination(ProductRouteContract.workspaces, Icons.dashboard_outlined),
-  _Destination(ProductRouteContract.development, Icons.trending_up_outlined),
 ];
 
 _Destination _destinationFor(String path) =>

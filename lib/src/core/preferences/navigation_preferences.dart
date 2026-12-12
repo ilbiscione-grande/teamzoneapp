@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum FifthSlot {
   settings('/settings'),
   workspaces('/workspaces'),
-  development('/development'),
   economy('/economy'),
   board('/board');
 
@@ -28,7 +27,7 @@ class FifthSlotAccess {
   final bool isLeader, hasEconomy, hasBoard;
 
   bool allows(FifthSlot slot) => switch (slot) {
-    FifthSlot.settings || FifthSlot.development => true,
+    FifthSlot.settings => true,
     FifthSlot.workspaces => isLeader,
     FifthSlot.economy => hasEconomy,
     FifthSlot.board => hasBoard,
