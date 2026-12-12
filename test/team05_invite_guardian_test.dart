@@ -239,7 +239,7 @@ void main() {
     },
   );
 
-  test('leaders hear when an invitation is accepted, never who', () {
+  test('leaders hear when an invitation is accepted', () {
     final sql = File(
       'supabase/migrations/20270605090000_invitation_accepted_push.sql',
     ).readAsStringSync().replaceAll('\r\n', '\n');
@@ -251,8 +251,34 @@ void main() {
     final push = sql
         .split("elsif outbox.event_type = ''roster.invitation.accepted.v1''")[1]
         .split("elsif outbox.event_type = ''club.application.received.v1''")[0];
-    expect(push, isNot(contains('display_name')));
     expect(push, contains('team.name'));
+  });
+
+  test('the invitation push names who joined, the team and the role', () {
+    final sql = File(
+      'supabase/migrations/20270606090000_invitation_accepted_push_names.sql',
+    ).readAsStringSync().replaceAll('\r\n', '\n');
+    expect(sql, contains("'person_id', joined_person"));
+    expect(sql, contains("'guardian_person_id', guardian_person"));
+    expect(
+      sql,
+      contains('link.club_person_id is distinct from guardian_person'),
+    );
+    final body = sql
+        .split('create function internal.invitation_accepted_push_body')[1]
+        .split('do \$patch\$')[0];
+    expect(body, contains("club.name||' - '||team.name"));
+    expect(body, contains("' har gått med i '"));
+    expect(body, contains("' som spelare och ledare'"));
+    expect(body, contains("' som vårdnadshavare till '"));
+    // An older outbox row without a name still gets the role-only text.
+    expect(body, contains("'En ledare'"));
+    expect(
+      sql,
+      contains(
+        'internal.invitation_accepted_push_body(outbox.payload_ref, swedish)',
+      ),
+    );
   });
 
   test(
