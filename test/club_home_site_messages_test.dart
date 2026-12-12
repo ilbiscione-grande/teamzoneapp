@@ -116,7 +116,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Att hantera'), findsOneWidget);
+    // UI step 6: no Att hantera heading; the row stands on its own.
+    expect(find.text('Att hantera'), findsNothing);
     final tile = find.byKey(const ValueKey('club-home-site-messages'));
     expect(tile, findsOneWidget);
     expect(find.text('1 att hantera'), findsOneWidget);
