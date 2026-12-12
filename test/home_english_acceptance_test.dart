@@ -32,14 +32,9 @@ void main() {
       expect(find.textContaining('LATER TODAY'), findsOneWidget);
       expect(find.text('Svensk träningstitel'), findsNWidgets(2));
       expect(find.text('Upcoming events'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Quick actions'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Plan an activity'), findsOneWidget);
-      expect(find.text('Manage the team'), findsOneWidget);
-      expect(find.text('Open the inbox'), findsOneWidget);
+      // UI step 6: Hem's To do replaced the quick actions.
+      expect(find.text('To do'), findsOneWidget);
+      expect(find.text('Quick actions'), findsNothing);
       expect(find.text('Snabbåtgärder'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

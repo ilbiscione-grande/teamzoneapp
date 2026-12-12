@@ -239,6 +239,18 @@ Data raderas först efter kontroll på live och produktägarens ja.
    Verktyg är borta; Tacticsboard och Turneringar ligger under Tränarzonen,
    och Turneringar finns inte längre i Mer.
 6. **Hem per roll** – att göra-rader som pekar till funktionernas hem.
+   **Byggt 2026-12-12** (produktägaren valde "Att göra från assistenten"):
+   Hem har avsnittet Att göra med assistentens aktuella uppgifter, viktiga och
+   närmast i tid först, högst fem rader och Visa alla (öppnar assistenten).
+   Varje rad öppnar funktionens hem på samma sätt som assistenten; tom lista
+   ger "Inget att göra just nu". Ledarnas Snabbåtgärder (Planera aktivitet,
+   Hantera laget, Öppna inkorgen) är borta från Hem. Klubbens Hem har inte
+   längre Att hantera eller rutorna Styrelse, Ekonomi, Domartillsättning och
+   Skicka anslag – det som väntar finns i Att göra och resten i Klubben. Kvar
+   på klubbens Hem: meddelanden från de publika sidorna (ingen
+   assistentuppgift), Dina möten och Kommande i klubben. Genvägar-arket (svep
+   upp) är oförändrat till steg 7. **Inte byggt:** Mina barn och Min
+   utveckling i Min zon (behöver egen data).
 7. **Telefonens Meny** (UI-06).
 
 Steg 3–4 delar `roster_surface.dart` (7 300 rader) och `inbox_surface.dart`

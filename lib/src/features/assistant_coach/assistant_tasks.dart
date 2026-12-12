@@ -40,6 +40,13 @@ String _localizedAssistantTitle(BuildContext context, AssistantTask item) {
       : AppStrings.of(context).feature(title);
 }
 
+/// A task's title and explanation in the app's language, for Hem's Att göra
+/// (UI step 6), which shows the assistant's tasks as rows.
+String assistantTaskTitle(BuildContext context, AssistantTask item) =>
+    _localizedAssistantTitle(context, item);
+String assistantTaskExplanation(BuildContext context, AssistantTask item) =>
+    _localizedAssistantExplanation(context, item);
+
 String _localizedAssistantExplanation(
   BuildContext context,
   AssistantTask item,

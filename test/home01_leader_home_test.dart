@@ -44,8 +44,8 @@ void main() {
   test('leader layout adapts without changing server permissions', () {
     expect(surface, contains('MediaQuery.sizeOf(context).width'));
     expect(surface, contains('AppBreakpoints.tablet'));
-    expect(surface, contains("'Snabbåtgärder'"));
-    expect(surface, contains("'Planering och administration'"));
+    // UI step 6: Att göra replaced the Snabbåtgärder shortcuts.
+    expect(surface, isNot(contains("'Snabbåtgärder'")));
     expect(surface, contains('ProductRouteContract.calendarEvent(event.id)'));
   });
 

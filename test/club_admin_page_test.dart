@@ -90,10 +90,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Home lists only what is waiting; Klubb is in the menu.
+    // Home lists what is waiting in Att göra (UI step 6); Klubb is in the
+    // menu, and Hem has no club rows of its own.
     expect(find.byKey(const ValueKey('club-home-club')), findsNothing);
+    expect(find.byKey(const ValueKey('club-home-applications')), findsNothing);
+    expect(find.byKey(const ValueKey('home-todo')), findsOneWidget);
+    // The waiting applications are a row there, from the assistant.
     expect(
-      find.byKey(const ValueKey('club-home-applications')),
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('home-todo-') &&
+            (w.key! as ValueKey<String>).value.endsWith(':club_applications'),
+      ),
       findsOneWidget,
     );
     expect(find.text('Kommande i klubben'), findsOneWidget);

@@ -14,7 +14,11 @@ class _OverviewSurface extends StatefulWidget {
     this.roster,
     this.onGuardianChildElsewhere,
     this.guardianChildAfterSwitch,
+    this.todo,
   });
+
+  /// Hem's Att göra from the assistant's tasks; null hides it.
+  final _HomeTodo? todo;
 
   /// VH-03: your other guardian contexts, whose children the child picker
   /// also lists; choosing one switches to that team.
@@ -330,6 +334,13 @@ class _OverviewSurfaceState extends State<_OverviewSurface> {
                 ),
               const SizedBox(height: 12),
               if (widget.destination.path == '/home') ...[
+                if (widget.todo case final todo?)
+                  _HomeTodoSection(
+                    load: todo.load,
+                    onOpen: todo.onOpen,
+                    onShowAll: todo.onShowAll,
+                    refreshToken: todo.refreshToken,
+                  ),
                 // REF-02: Domartillsättning and Mina domaruppdrag, whatever
                 // the role in the active context.
                 RefereeHomeCards(services: _refereeServices()),
@@ -1209,48 +1220,19 @@ class _LeaderHomeContentState extends State<_LeaderHomeContent> {
     final heroCard = day.hero;
     final todaySection = day.today;
     final upcomingSection = day.upcoming;
-    final planning = _LeaderHomeSection(
-      title: AppStrings.of(
-        context,
-      ).feature(wide ? 'Planering och administration' : 'Snabbåtgärder'),
-      icon: Icons.dashboard_customize_outlined,
-      emptyText: '',
-      children: [
-        for (final action in value.planningActions)
-          ListTile(
-            leading: Icon(switch (action.kind) {
-              'create_event' => Icons.add_circle_outline,
-              'manage_team' => Icons.groups_outlined,
-              _ => Icons.inbox_outlined,
-            }),
-            title: Text(switch (action.kind) {
-              'create_event' => AppStrings.of(
-                context,
-              ).feature('Planera aktivitet'),
-              'manage_team' => AppStrings.of(context).feature('Hantera laget'),
-              'open_inbox' => AppStrings.of(context).feature('Öppna inkorgen'),
-              _ => action.title,
-            }),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => onNavigate(action.route),
-          ),
-      ],
-    );
+    // UI step 6: Hem's Att göra holds what waits; the old Snabbåtgärder
+    // (Planera aktivitet, Hantera laget, Öppna inkorgen) repeated the menu.
     final content = !wide
-        ? Column(
-            children: [heroCard, ?todaySection, ?upcomingSection, planning],
-          )
+        ? Column(children: [heroCard, ?todaySection, ?upcomingSection])
         : Column(
             children: [
               heroCard,
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(children: [?todaySection, ?upcomingSection]),
-                  ),
+                  Expanded(child: Column(children: [?todaySection])),
                   const SizedBox(width: 12),
-                  Expanded(child: planning),
+                  Expanded(child: Column(children: [?upcomingSection])),
                 ],
               ),
             ],

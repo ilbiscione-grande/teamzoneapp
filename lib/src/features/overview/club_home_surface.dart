@@ -51,8 +51,8 @@ void _openClubTeam(
   );
 }
 
-/// Home of a club context: what is waiting, the shortcuts your club roles
-/// give, then what is coming in the club.
+/// Home of a club context below Att göra: messages from the public pages,
+/// your meetings, then what is coming in the club.
 class _ClubHomeContent extends StatelessWidget {
   const _ClubHomeContent({
     required this.home,
@@ -101,127 +101,24 @@ class _ClubHomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final board = home.board;
-    final economy = home.economy;
-    final members = home.members;
-    final publication = home.publication;
     final site = siteMessages;
-    // Att hantera: only what is waiting; Klubb in the menu has the rest.
-    final pending = <Widget>[
-      if (members != null && members.pendingApplications > 0)
-        _task(
-          context,
-          key: const ValueKey('club-home-applications'),
-          icon: Icons.how_to_reg_outlined,
-          title: strings.feature('Medlemsansökningar'),
-          subtitle:
-              '${members.pendingApplications} ${strings.feature('väntar på beslut')}',
-          badge: members.pendingApplications,
-          route: ProductRouteContract.teamApplications(),
-        ),
-      if (members != null && members.pendingTeamRequests > 0)
-        _task(
-          context,
-          key: const ValueKey('club-home-team-requests'),
-          icon: Icons.approval_outlined,
-          title: strings.feature('Förfrågningar om nya lag'),
-          subtitle:
-              '${members.pendingTeamRequests} ${strings.feature('väntar på beslut')}',
-          badge: members.pendingTeamRequests,
-          route: _clubTeamRequestsRoute,
-        ),
-      if (publication != null && publication.pendingTeamPages > 0)
-        _task(
-          context,
-          key: const ValueKey('club-home-team-pages'),
-          icon: Icons.public_outlined,
-          title: strings.feature('Ansökningar om lagsida'),
-          subtitle:
-              '${publication.pendingTeamPages} ${strings.feature('väntar på beslut')}',
-          badge: publication.pendingTeamPages,
-          route: ProductRouteContract.publication,
-        ),
-      if (site != null && site > 0)
-        _task(
-          context,
-          key: const ValueKey('club-home-site-messages'),
-          icon: Icons.mark_email_unread_outlined,
-          title: strings.feature('Meddelanden från de publika sidorna'),
-          subtitle: '$site ${strings.feature('att hantera')}',
-          badge: site,
-          route: ProductRouteContract.inboxSite(),
-        ),
-    ];
-    final handlesQueues =
-        members != null || publication != null || site != null;
-    final tasks = <Widget>[
-      if (board != null)
-        _task(
-          context,
-          key: const ValueKey('club-home-board'),
-          icon: Icons.badge_outlined,
-          title: strings.feature('Styrelse'),
-          subtitle: board.pendingChanges > 0
-              ? '${board.pendingChanges} ${strings.feature('mandatändringar väntar')}'
-              : board.activeMandates == 1
-              ? strings.feature('1 aktivt mandat')
-              : '${board.activeMandates} ${strings.feature('aktiva mandat')}',
-          badge: board.pendingChanges,
-          route: ProductRouteContract.board,
-        ),
-      if (economy != null)
-        _task(
-          context,
-          key: const ValueKey('club-home-economy'),
-          icon: Icons.account_balance_wallet_outlined,
-          title: strings.feature('Ekonomi'),
-          subtitle: economy.accounts == 0
-              ? strings.feature('Inga kassor än')
-              : economy.pendingEntries > 0
-              ? '${economy.pendingEntries} ${strings.feature('poster väntar på attest')}'
-              : '${economy.accounts} ${strings.feature('kassor')}',
-          badge: economy.pendingEntries,
-          route: ProductRouteContract.economy,
-        ),
-      if (contextValue.can('club.referees.manage'))
-        _task(
-          context,
-          key: const ValueKey('club-home-referees'),
-          icon: Icons.sports_outlined,
-          title: strings.feature('Domartillsättning'),
-          subtitle: strings.feature('Klubbens matcher och domare'),
-          route: _refereeBoardRoute,
-        ),
-      if (home.canAnnounce)
-        _task(
-          context,
-          key: const ValueKey('club-home-announce'),
-          icon: Icons.campaign_outlined,
-          title: strings.feature('Skicka anslag'),
-          subtitle: strings.feature('Till ledare, spelare eller hela klubben'),
-          route: ProductRouteContract.inboxAnnouncement(),
-        ),
-    ];
+    // UI step 6: what waits (applications, team requests, team pages, board
+    // changes, entries to approve) is in Hem's Att göra, from the assistant;
+    // Styrelse, Ekonomi, Domare and Anslag live in Klubben. Messages from the
+    // public pages are not an assistant task, so they stay here.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (handlesQueues) ...[
-          _heading(context, strings.feature('Att hantera')),
-          if (pending.isEmpty)
-            Card(
-              key: const ValueKey('club-home-nothing-pending'),
-              child: ListTile(
-                leading: const Icon(Icons.check_circle_outline),
-                title: Text(strings.feature('Inget att hantera just nu')),
-              ),
-            )
-          else
-            ...pending,
-        ],
-        if (tasks.isNotEmpty) ...[
-          if (handlesQueues) const SizedBox(height: 8),
-          ...tasks,
-        ],
+        if (site != null && site > 0)
+          _task(
+            context,
+            key: const ValueKey('club-home-site-messages'),
+            icon: Icons.mark_email_unread_outlined,
+            title: strings.feature('Meddelanden från de publika sidorna'),
+            subtitle: '$site ${strings.feature('att hantera')}',
+            badge: site,
+            route: ProductRouteContract.inboxSite(),
+          ),
         if (home.myMeetings.isNotEmpty) ...[
           _heading(context, strings.feature('Dina möten')),
           Card(
