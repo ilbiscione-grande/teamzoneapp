@@ -1,6 +1,6 @@
 # Liveanalys – Matchläge och förenklad UX (förslag)
 
-Status: **förslag 2026-12-13, inte godkänt, inget byggt.** Underlag:
+Status: **huvudinriktningen godkänd 2026-12-13 med justeringar (§13); bygget pågår.** Underlag:
 uppdraget "TeamZone Live Analysis – Matchläge och förenklad UX" (nedan
 *uppdraget*, avsnittsnummer §). Bygger på
 [live-analysis-2.md](live-analysis-2.md) och
@@ -267,5 +267,63 @@ Protokoll med tider och kommentarer sparas i `docs/evidence/`.
 5. **Snabbutvärdering lämnar beslutet `active`** (förslag); statusen
    *utvärderad* sätts bara av fördjupad utvärdering.
 6. **Matchläge som standard** för alla med analysrätt (förslag).
-</content>
-</invoke>
+
+## 13. Beslut och justeringar (2026-12-13)
+
+Huvudinriktningen godkänd. Där detta avsnitt skiljer sig från §1–§12
+gäller detta.
+
+**Besluten i §12**
+1. Två spår efter bollinnehav: **Vi har bollen** och **De har bollen**,
+   alltid i den ordningen (Vi har bollen överst). Spåret följer områdets
+   situation (`our_ball`, `they_lose` → Vi har bollen; `their_ball`,
+   `they_win` → De har bollen). Paketet kan sätta `track` på en fråga
+   (organisation och fasta situationer).
+2. **Ingen automatisk bytning efter 5 minuter.** En fråga ligger kvar så
+   länge den är relevant. Tiden får påverka prioriteringen (blockavstånd,
+   efter minut 25, efter halvtid). Manuellt byte: **Byt** vid frågan
+   (sparas bara på enheten, frågan kan komma igen).
+3. Sambandslagret byggs; exempelpaketet får **ett fåtal samband för
+   funktionstest**. Det riktiga innehållet tas fram separat.
+4. **Träffprocenten bort ur alla gränssnitt**, även fördjupat läge och
+   editorns förhandsvisning. Procenten finns kvar internt för ordningen.
+5. **Utvärdering är skild från instruktionens livscykel.** Varken snabb
+   eller fördjupad utvärdering ändrar beslutets status. Avsluta, Ersätt
+   och Justera är egna handlingar. Den fördjupade utvärderingens
+   "fortsatt beslut" sparas som data.
+6. **Matchläge är standard.**
+
+**Justeringar**
+- **Kompakt matchhuvud under live:** när Live är vald krymper
+  matchhuvudet till lagnamn, resultat, minut och växeln Rapportering |
+  Analys. Datum och flikarna Förberedelse/Efteranalys nås via en meny.
+  Ytan går till större svarsknappar.
+- **Rekommendationer:** en lösning vars kritiska förutsättningar (krav
+  och kontroller) inte är bekräftade visas aldrig som primär
+  rekommendation. Den ger i första hand en verifieringsfråga i spåren.
+  Alternativ och egen instruktion finns kvar under Fler. **Ingen
+  automatisk avkortning** av instruktion eller förutsättningar.
+- **Enskild situation eller återkommande beteende:** frågor är
+  *tillstånd* (grundbilden, fasta situationer) eller *mönster*
+  (beteenden; paketet kan sätta `observes`). Ett mönstersvar räknas som
+  bekräftat först när samma svar getts igen, av vilken ledare som helst.
+  Tills dess är lösningar som bygger på det *Undersök vidare*, och
+  frågan kan komma tillbaka som "Igen?". Inget måste besvaras.
+- **Efter minut 25 ingen hård gräns:** grund- och beteendefrågor kan
+  fortfarande föreslås, med lägre vikt. Utvärdering, förändringar och
+  möjligheter går före. **Efter halvtid** kommer grundbildens frågor
+  igen som kontroll ("Samma som förut?"); samma svar bekräftar.
+- **Erfarenhetsbanken:** preliminära erfarenheter (snabbutvärdering)
+  väger lägre än fördjupade. För tidigt räknas varken positivt eller
+  negativt. Flera utvärderingar av samma instruktion i samma match är
+  ett test (en rad per beslut). Erfarenhet ändrar bara ordningen inom en
+  kategori, aldrig kategorin.
+- **Analysrad i Rapportering tidigareläggs** som prototyp bakom en
+  växel, av som standard: högst en sak åt gången (fråga, rekommendation
+  eller utvärdering). Den skriver bara analysposter och rör inte
+  rapporteringskön. Permanent först efter test.
+- **Designprioritering:** uppmärksamhet, taktisk nytta, enkelhet och
+  förutsägbarhet, analyskvalitet, omfång. Testerna kontrollerar också
+  textstorlek, knappstorlek (minst 48 px) och att ytan inte hoppar: spår
+  och rutor har fasta platser, och en ny rekommendation ersätter inte den
+  som visas förrän nästa svar eller tryck.
