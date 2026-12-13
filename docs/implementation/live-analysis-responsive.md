@@ -257,11 +257,28 @@ under spel:
 | ![768×1024](live-analysis-responsive/768x1024-analys.png) | ![1280×800 utan panel](live-analysis-responsive/1280x800-delad-utan-panel.png) |
 | ![1366×768 med panel](live-analysis-responsive/1366x768-delad-med-panel.png) | ![1920×1080 med panel](live-analysis-responsive/1920x1080-delad-med-panel.png) |
 
+**Verifierat i en öppnad testmatch** på test.teamzoneapp.se
+(byggt från 64b7a55), i webbläsaren och mitt i matchen:
+
+- **1366×768:** delad arbetsyta med panelen. Huvudet visar "A 1–0
+  söndagsmatch", klockan och målknapparna.
+- **1024×768:** panelen dold som standard.
+- **768×1024:** flikarna tillbaka, och i Analys står spåren sida vid
+  sida.
+- **390×844:** som förut.
+- **844×390:** spåren sida vid sida.
+
+Layouten bytte vid varje storlek utan omladdning, och svar och
+rapportering fanns kvar.
+
+| | |
+|---|---|
+| ![1366×768](live-analysis-responsive/testmatch-1366x768.jpg) | ![1024×768](live-analysis-responsive/testmatch-1024x768.jpg) |
+| ![768×1024 Analys](live-analysis-responsive/testmatch-768x1024-analys.jpg) | ![844×390 Analys](live-analysis-responsive/testmatch-844x390-analys.jpg) |
+
 **Kvar att verifiera manuellt:**
 
-1. En öppnad testmatch på test.teamzoneapp.se med fönstret draget från
-   360 till 1920 px.
-2. Telefonen i stående och liggande läge.
-3. Två ledare på olika enheter samtidigt.
-4. En fysisk surfplatta. Det finns ingen här, så den står kvar som
+1. Telefonen i stående och liggande läge (appen installerad från 64b7a55).
+2. Två ledare på olika enheter samtidigt.
+3. En fysisk surfplatta. Det finns ingen här, så den står kvar som
    manuell verifiering.
