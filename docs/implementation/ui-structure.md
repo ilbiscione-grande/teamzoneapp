@@ -251,6 +251,12 @@ Data raderas först efter kontroll på live och produktägarens ja.
    assistentuppgift), Dina möten och Kommande i klubben. Genvägar-arket (svep
    upp) är oförändrat till steg 7. **Inte byggt:** Mina barn och Min
    utveckling i Min zon (behöver egen data).
+   **Ändrat 2026-12-13** (produktägaren: Nästa-kortet hamnade för långt ner):
+   Att göra är borta från Hem igen – det som väntar finns bara i assistenten.
+   Lagets Hem visar inte heller Klubbens möten (klubbrollens möten, som redan
+   står i Kommande aktiviteter). Hem börjar med Nästa-kortet; på bred skärm
+   står Resten av idag och Kommande aktiviteter sida vid sida bara när båda
+   finns, annars tar den ena hela bredden.
 7. **Telefonens Meny** (UI-06).
    **Byggt 2026-12-12:** femte knappen heter Meny (ikon ☰) och öppnar samma
    panel som sidomenyn på dator: Huvudmeny, Tränarzonen (paket, Tacticsboard,

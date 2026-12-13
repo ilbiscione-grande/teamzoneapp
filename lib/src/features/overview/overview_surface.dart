@@ -14,11 +14,7 @@ class _OverviewSurface extends StatefulWidget {
     this.roster,
     this.onGuardianChildElsewhere,
     this.guardianChildAfterSwitch,
-    this.todo,
   });
-
-  /// Hem's Att göra from the assistant's tasks; null hides it.
-  final _HomeTodo? todo;
 
   /// VH-03: your other guardian contexts, whose children the child picker
   /// also lists; choosing one switches to that team.
@@ -334,28 +330,11 @@ class _OverviewSurfaceState extends State<_OverviewSurface> {
                 ),
               const SizedBox(height: 12),
               if (widget.destination.path == '/home') ...[
-                if (widget.todo case final todo?)
-                  _HomeTodoSection(
-                    load: todo.load,
-                    onOpen: todo.onOpen,
-                    onShowAll: todo.onShowAll,
-                    refreshToken: todo.refreshToken,
-                  ),
                 // REF-02: Domartillsättning and Mina domaruppdrag, whatever
                 // the role in the active context.
                 RefereeHomeCards(services: _refereeServices()),
                 // Enkäter: the player's own open surveys to answer.
                 const _MySurveysCard(),
-                // DR-01: the meetings of your club role (board, club
-                // functionary) also show in your team. The duties
-                // themselves are in the menu.
-                if (widget.contextValue.teamId != null &&
-                    widget.contextValue.clubContextId != null)
-                  _ClubMeetingsSection(
-                    clubContextId: widget.contextValue.clubContextId!,
-                    calendar: widget.calendar,
-                    onNavigate: widget.onNavigate,
-                  ),
                 if (widget.contextValue.rolePackage == 'leader')
                   FutureBuilder<LeaderHomeProjection?>(
                     future: _leaderHome,
@@ -1220,9 +1199,10 @@ class _LeaderHomeContentState extends State<_LeaderHomeContent> {
     final heroCard = day.hero;
     final todaySection = day.today;
     final upcomingSection = day.upcoming;
-    // UI step 6: Hem's Att göra holds what waits; the old Snabbåtgärder
-    // (Planera aktivitet, Hantera laget, Öppna inkorgen) repeated the menu.
-    final content = !wide
+    // Hem leads with the next activity: what waits is in the assistant
+    // (Min assistent), and the old Snabbåtgärder repeated the menu.
+    // Side by side only when both lists are there; one alone fills the row.
+    final content = !wide || todaySection == null || upcomingSection == null
         ? Column(children: [heroCard, ?todaySection, ?upcomingSection])
         : Column(
             children: [
@@ -1230,9 +1210,9 @@ class _LeaderHomeContentState extends State<_LeaderHomeContent> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Column(children: [?todaySection])),
+                  Expanded(child: todaySection),
                   const SizedBox(width: 12),
-                  Expanded(child: Column(children: [?upcomingSection])),
+                  Expanded(child: upcomingSection),
                 ],
               ),
             ],

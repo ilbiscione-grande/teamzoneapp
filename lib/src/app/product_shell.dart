@@ -774,23 +774,6 @@ class _ProductShellState extends State<_ProductShell> {
                 )
               : _OverviewSurface(
                   destination: destination,
-                  // Att göra (UI step 6): the assistant's tasks on Hem.
-                  todo: (
-                    load: () => loadAssistantTasks(
-                      contexts: widget.contexts,
-                      activeContext: widget.contextValue,
-                      overview: widget.overview,
-                      loadEvent: widget.calendar.getEventDetails,
-                      loadIntake: _loadIntake,
-                    ),
-                    onOpen: _openAssistantTask,
-                    onShowAll: _openAssistant,
-                    refreshToken: (
-                      _assistantTaskRevision,
-                      widget.contexts,
-                      widget.contextValue.id,
-                    ),
-                  ),
                   profile: widget.profile,
                   ownName: _ownName,
                   roster: widget.roster,

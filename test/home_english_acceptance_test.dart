@@ -32,8 +32,8 @@ void main() {
       expect(find.textContaining('LATER TODAY'), findsOneWidget);
       expect(find.text('Svensk träningstitel'), findsNWidgets(2));
       expect(find.text('Upcoming events'), findsOneWidget);
-      // UI step 6: Hem's To do replaced the quick actions.
-      expect(find.text('To do'), findsOneWidget);
+      // Hem leads with the next activity: no To do, no quick actions.
+      expect(find.text('To do'), findsNothing);
       expect(find.text('Quick actions'), findsNothing);
       expect(find.text('Snabbåtgärder'), findsNothing);
       expect(tester.takeException(), isNull);
