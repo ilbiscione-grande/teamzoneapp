@@ -1,9 +1,10 @@
 "use client";
 
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Connection, LegalStatus } from "../lib/account";
 import { requiresAcceptance } from "../lib/account";
+import { stripHandoffFromLocation } from "../lib/session-handoff";
 import { useLanguage } from "./language";
 
 /** metaPixelId: set only while Meta tracking is turned on (docs/implementation/meta-conversions.md). */
@@ -36,6 +37,18 @@ type Account = {
 const defaultLinks: Links = { siteUrl: "https://teamzoneapp.se", appUrl: null, tacticsboardOnly: true, metaPixelId: null, metaTestMode: true };
 const Context = createContext<Account | null>(null);
 
+/** Trades TeamZone's handoff code for this browser's own session; quietly nothing when it fails. */
+async function redeemHandoff(client: SupabaseClient, code: string): Promise<void> {
+  try {
+    const { data, error } = await client.functions.invoke("session-handoff", { body: { action: "redeem", code } });
+    const tokenHash = (data as { token_hash?: unknown } | null)?.token_hash;
+    if (error || typeof tokenHash !== "string") return;
+    await client.auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+  } catch {
+    // The page then asks for a sign-in as usual.
+  }
+}
+
 export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [ready, setReady] = useState(false);
@@ -47,8 +60,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [links, setLinks] = useState<Links>(defaultLinks);
   const [error, setError] = useState("");
   const { t, locale, switchable } = useLanguage();
+  // TeamZone's sign-in handed over in the address (lib/session-handoff.ts):
+  // taken out of the address at once, used once.
+  const handoff = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
+    if (handoff.current === undefined) handoff.current = stripHandoffFromLocation();
     let disposed = false;
     let unsubscribe = () => {};
     fetch("/api/config", { cache: "no-store" }).then(async response => {
@@ -66,13 +83,23 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       });
       setAvailable(true);
       setClient(authClient);
+      const code = handoff.current;
+      handoff.current = null;
+      // Not ready while a handed-over sign-in is traded, so no page asks to sign in meanwhile.
+      let handingOff = !!code;
       const { data } = authClient.auth.onAuthStateChange((_event, next) => {
         if (disposed) return;
         setSession(next);
         if (!next) { setLegal(null); setConnections(null); setDisplayName(""); }
-        setReady(true);
+        if (!handingOff) setReady(true);
       });
       unsubscribe = () => data.subscription.unsubscribe();
+      if (code) {
+        void redeemHandoff(authClient, code).finally(() => {
+          handingOff = false;
+          if (!disposed) setReady(true);
+        });
+      }
     }).catch(() => {
       if (!disposed) { setError(t("Kontotjänsten kunde inte nås. Ladda om sidan och försök igen.")); setReady(true); }
     });

@@ -156,7 +156,10 @@ class _ProductShellState extends State<_ProductShell> {
   /// Opens a destination from "Mer" or the quick actions: the router, the
   /// public page in the browser or the referee board.
   void _openAction(String route) {
-    if (route.startsWith('http')) {
+    if (route == _tacticsboardUrl) {
+      // Tacticsboard opens signed in as the same user (WebtoolsHandoff).
+      unawaited(WebtoolsHandoff.open(route));
+    } else if (route.startsWith('http')) {
       unawaited(
         launchUrl(Uri.parse(route), mode: LaunchMode.externalApplication),
       );

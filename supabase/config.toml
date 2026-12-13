@@ -487,3 +487,8 @@ verify_jwt = true
 # Konto direkt från inbjudan: no session yet; the code is the proof.
 [functions.invitation-signup]
 verify_jwt = false
+
+# TeamZone hands its sign-in to Webtools (Tacticsboard): create checks the
+# caller's own JWT, redeem needs only the sealed 60-second code.
+[functions.session-handoff]
+verify_jwt = false

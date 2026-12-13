@@ -45,6 +45,7 @@ import 'package:teamzone_app/src/features/account/profile_services.dart';
 import 'package:teamzone_app/src/features/roster/roster_services.dart';
 import 'package:teamzone_app/src/features/workspaces/module_services.dart';
 import 'package:teamzone_app/src/core/observability/app_errors.dart';
+import 'package:teamzone_app/src/core/handoff/webtools_handoff.dart';
 
 class AppServices {
   const AppServices({
@@ -158,6 +159,7 @@ class SupabaseBootstrap {
     ContractsFeature.configure(Supabase.instance.client);
     LineupSuggestionFeature.configure(Supabase.instance.client);
     LiveAnalysisContentFeature.configure(Supabase.instance.client);
+    WebtoolsHandoff.configure(Supabase.instance.client);
     TacticalExperienceFeature.configure(Supabase.instance.client);
     ContentLibraryFeature.configure(Supabase.instance.client);
     return AppServices(
