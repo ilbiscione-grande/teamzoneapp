@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liveanalys – Matchläge, prototyper</title>
+<style>
+  :root {
+    --bg: #eef1f5; --ink: #1b1f24; --quiet: #5d6670; --line: #d5dbe2;
+    --blue: #2f5d8f; --blue-soft: #e3ecf6; --green: #1f8a3b; --green-soft: #e6f4ea;
+    --amber: #a86400; --amber-soft: #fbf0dd; --chrome: #3c5f8c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { max-width: 1240px; margin: 0 auto; padding: 24px 20px 8px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  header p { margin: 4px 0; color: var(--quiet); max-width: 820px; }
+  .grid { max-width: 1240px; margin: 0 auto; padding: 12px 20px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(390px, 1fr)); gap: 28px; }
+  figure { margin: 0; }
+  figcaption { margin: 10px 4px 0; color: var(--quiet); font-size: 14px; }
+  figcaption b { color: var(--ink); }
+  .phone { width: 390px; height: 800px; border: 1px solid #9aa6b2; border-radius: 28px; background: #fff; overflow: hidden; display: flex; flex-direction: column; position: relative; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+  .chrome { background: var(--chrome); color: #fff; padding: 34px 16px 0; height: 214px; flex: none; }
+  .chrome .t { font-weight: 700; font-size: 17px; }
+  .chrome .d { font-size: 12px; opacity: .8; }
+  .tabs { display: flex; margin-top: 18px; border: 1px solid rgba(255,255,255,.5); border-radius: 22px; overflow: hidden; }
+  .tabs span { flex: 1; text-align: center; padding: 9px 0; font-weight: 600; font-size: 14px; }
+  .tabs .on { background: #fff; color: var(--chrome); }
+  .seg { display: flex; margin: 14px 0 0; background: #f3f5f8; border-radius: 22px; color: var(--ink); overflow: hidden; border: 1px solid var(--line); }
+  .seg span { flex: 1; text-align: center; padding: 8px 0; font-size: 14px; }
+  .seg .on { background: var(--blue-soft); font-weight: 600; }
+  .body { flex: 1; overflow: hidden; padding: 6px 14px 0; display: flex; flex-direction: column; gap: 8px; }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 30px; }
+  .top b { font-size: 17px; }
+  .top a { color: var(--blue); font-size: 14px; text-decoration: none; }
+  .track { border-top: 1px solid var(--line); padding-top: 8px; }
+  .tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--blue); }
+  .tag.amber { color: var(--amber); }
+  .q { font-weight: 600; font-size: 16px; margin: 2px 0 6px; }
+  .answers { display: flex; flex-wrap: wrap; gap: 6px; }
+  .answers span { flex: 1 0 auto; min-width: 64px; text-align: center; border: 1px solid #b9c3ce; border-radius: 8px; padding: 9px 6px; background: #f7f9fb; font-size: 14px; }
+  .answers .u { flex: 0 0 44px; min-width: 44px; color: var(--quiet); background: #fff; }
+  .answers .picked { background: var(--blue-soft); border-color: var(--blue); font-weight: 600; }
+  .rec { border: 1.5px solid var(--green); background: var(--green-soft); border-radius: 12px; padding: 10px 12px; }
+  .rec .cmd { font-weight: 800; font-size: 18px; letter-spacing: .02em; }
+  .rec .ins { font-size: 14px; margin: 2px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rec .why { font-size: 13px; color: var(--quiet); }
+  .rec .req { font-size: 12px; color: var(--amber); margin-top: 2px; }
+  .rec .row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .btn { background: var(--green); color: #fff; border-radius: 22px; padding: 9px 26px; font-weight: 700; font-size: 15px; }
+  .link { color: var(--blue); font-size: 14px; }
+  .active { border: 1.5px solid var(--blue); background: var(--blue-soft); border-radius: 12px; padding: 10px 12px; }
+  .active .cmd { font-weight: 800; font-size: 17px; }
+  .active .when { font-size: 12px; color: var(--quiet); }
+  .evals { display: flex; gap: 6px; margin-top: 8px; }
+  .evals span { flex: 1; text-align: center; border: 1px solid #9fb3c8; border-radius: 8px; padding: 9px 2px; font-size: 13px; background: #fff; }
+  .evals .picked { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .note { font-size: 12px; color: var(--quiet); }
+  .chip { display: inline-block; font-size: 12px; border: 1px solid var(--amber); color: var(--amber); background: var(--amber-soft); border-radius: 12px; padding: 1px 8px; margin-bottom: 4px; }
+  .bar { flex: none; display: flex; border-top: 1px solid var(--line); height: 62px; margin-bottom: 18px; }
+  .bar span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; gap: 2px; }
+  .bar i { font-style: normal; font-size: 18px; line-height: 1; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.18); padding: 10px 16px 28px; }
+  .scrim { position: absolute; inset: 0; background: rgba(20,30,40,.35); }
+  .handle { width: 40px; height: 4px; border-radius: 2px; background: #c3cbd3; margin: 0 auto 12px; }
+  .sheet h3 { margin: 10px 0 6px; font-size: 12px; letter-spacing: .04em; color: var(--quiet); text-transform: uppercase; }
+  .item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #edf0f3; }
+  .item b { font-size: 15px; }
+  .item small { display: block; color: var(--quiet); font-size: 12px; }
+  .item .use { color: var(--green); font-weight: 700; font-size: 14px; }
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 92px; background: #2b3440; color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 13px; display: flex; justify-content: space-between; }
+  .toast span { color: #9cc6ff; font-weight: 600; }
+  .space { flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Liveanalys – Matchläge (prototyper)</h1>
+  <p>Förslag 2026-12-13, inget byggt. Telefon 390 × 844 i skala; det blå fältet är matchsidans rubrik och flikar som finns i dag. Frågor och lösningar är tagna ur exempelpaketet 0.5.0. Plan: <code>docs/implementation/live-analysis-match-mode.md</code>.</p>
+  <p>Allt ryms utan scroll. Inga rubriker, ingen procent, ingen framstegsindikator. Ett tryck registrerar.</p>
+</header>
+<div class="grid">
+
+<!-- 1 -->
+<figure>
+<div class="phone">
+  <div class="chrome"><div class="t">Mot kvällsmatch (Hemma)</div><div class="d">mån 7 dec. 23:00</div>
+    <div class="tabs"><span>Förberedelse</span><span class="on">Live</span><span>Efteranalys</span></div>
+    <div class="seg"><span>Rapportering</span><span class="on">✓ Analys</span></div></div>
+  <div class="body">
+    <div class="top"><b>3' · 0–0</b><a>Fördjupat ›</a></div>
+    <div class="track"><div class="tag">DE HAR BOLLEN</div><div class="q">Speluppbyggnad</div>
+      <div class="answers"><span>Kort</span><span>Lång</span><span>Varierad</span><span class="u">?</span></div></div>
+    <div class="track"><div class="tag">UTAN BOLL</div><div class="q">Presshöjd</div>
+      <div class="answers"><span>Hög</span><span>Mellanhög</span><span>Låg</span><span>Varierande</span><span class="u">?</span></div></div>
+    <div class="space"></div>
+  </div>
+  <div class="bar"><span><i>⚠</i>Problem</span><span><i>💡</i>Möjlighet</span><span><i>⚑</i>Fast sit.</span><span><i>⋯</i>Mer</span></div>
+</div>
+<figcaption><b>1. Minut 3 – grundbilden.</b> En fråga om motståndaren med boll och en utan. Ingen rekommendation än, så den rutan finns inte. ? = Oklart. Svarar tränaren inte händer inget; frågan lämnar plats efter 5 matchminuter.</figcaption>
+</figure>
+
+<!-- 2 -->
+<figure>
+<div class="phone">
+  <div class="chrome"><div class="t">Mot kvällsmatch (Hemma)</div><div class="d">mån 7 dec. 23:00</div>
+    <div class="tabs"><span>Förberedelse</span><span class="on">Live</span><span>Efteranalys</span></div>
+    <div class="seg"><span>Rapportering</span><span class="on">✓ Analys</span></div></div>
+  <div class="body">
+    <div class="top"><b>12' · 0–0</b><a>Fördjupat ›</a></div>
+    <div class="track"><div class="tag">DE HAR BOLLEN · UPPSPEL</div><div class="q">Vart söker de från ytterbacken?</div>
+      <div class="answers"><span class="picked">Insida</span><span>Längs kanten</span><span>Bakåt</span><span>Djupled</span><span>Varierar</span><span class="u">?</span></div></div>
+    <div class="track"><div class="tag">UTAN BOLL</div><div class="q">Presskaraktär</div>
+      <div class="answers"><span>Aggressiv</span><span>Styrande</span><span>Avvaktande</span><span>Varierande</span><span class="u">?</span></div></div>
+    <div class="rec"><div class="cmd">STÄNG INSIDAN</div>
+      <div class="ins">Bollnära ytterforward pressar med styrande vinkel. Närmaste centrala mittfältare stänger passningen till deras CM.</div>
+      <div class="why">De bygger upp via kanten och ytterbacken söker insidan.</div>
+      <div class="row"><span class="btn">Använd</span><span class="link">Fler (2) ›</span></div></div>
+  </div>
+  <div class="bar"><span><i>⚠</i>Problem</span><span><i>💡</i>Möjlighet</span><span><i>⚑</i>Fast sit.</span><span><i>⋯</i>Mer</span></div>
+</div>
+<figcaption><b>2. Minut 12 – en rekommendation.</b> Svaret Insida gjorde STÄNG INSIDAN Rekommenderad. Instruktionen visas på två rader (resten i arket), motiveringen på en. Spår A visar redan nästa fråga; spår B står kvar.</figcaption>
+</figure>
+
+<!-- 3 -->
+<figure>
+<div class="phone">
+  <div class="chrome"><div class="t">Mot kvällsmatch (Hemma)</div><div class="d">mån 7 dec. 23:00</div>
+    <div class="tabs"><span>Förberedelse</span><span class="on">Live</span><span>Efteranalys</span></div>
+    <div class="seg"><span>Rapportering</span><span class="on">✓ Analys</span></div></div>
+  <div class="body">
+    <div class="top"><b>14' · 0–0</b><a>Fördjupat ›</a></div>
+    <div class="track"><div class="tag">DE HAR BOLLEN · UPPSPEL</div><div class="q">Kan vi stänga tillbakaspel och insida?</div>
+      <div class="answers"><span>Ja</span><span>Ibland</span><span>Nej</span><span class="u">?</span></div></div>
+    <div class="track"><div class="tag">UTAN BOLL</div><div class="q">Presskaraktär</div>
+      <div class="answers"><span>Aggressiv</span><span>Styrande</span><span>Avvaktande</span><span>Varierande</span><span class="u">?</span></div></div>
+    <div class="active"><div class="cmd">STÄNG INSIDAN</div><div class="when">Given 14' – säg till när du sett effekten</div>
+      <div class="evals"><span>Fungerar</span><span>Delvis</span><span>Fungerar inte</span><span>För tidigt</span></div></div>
+  </div>
+  <div class="toast">STÄNG INSIDAN given 14'<span>Ångra</span></div>
+  <div class="bar"><span><i>⚠</i>Problem</span><span><i>💡</i>Möjlighet</span><span><i>⚑</i>Fast sit.</span><span><i>⋯</i>Mer</span></div>
+</div>
+<figcaption><b>3. Efter Använd.</b> Beslutet sparas direkt som aktivt med minut, resultat och svar. Rekommendationen blir den aktiva instruktionen med fyra utvärderingsknappar. "Given", inte "genomförd". Ingen dialog; Ångra i en kort rad.</figcaption>
+</figure>
+
+<!-- 4 -->
+<figure>
+<div class="phone">
+  <div class="chrome"><div class="t">Mot kvällsmatch (Hemma)</div><div class="d">mån 7 dec. 23:00</div>
+    <div class="tabs"><span>Förberedelse</span><span class="on">Live</span><span>Efteranalys</span></div>
+    <div class="seg"><span>Rapportering</span><span class="on">✓ Analys</span></div></div>
+  <div class="body">
+    <div class="top"><b>31' · 1–0</b><a>Fördjupat ›</a></div>
+    <div class="active"><div class="cmd">STÄNG INSIDAN</div><div class="when">Given 14' · senast: Fungerar (22')</div>
+      <div class="evals"><span class="picked">Fungerar</span><span>Delvis</span><span>Fungerar inte</span><span>För tidigt</span></div></div>
+    <div class="note">Inga frågor just nu. Analysen fortsätter när något ändras eller du markerar Problem/Möjlighet.</div>
+    <div class="space"></div>
+  </div>
+  <div class="bar"><span><i>⚠</i>Problem</span><span><i>💡</i>Möjlighet</span><span><i>⚑</i>Fast sit.</span><span><i>⋯</i>Mer</span></div>
+</div>
+<figcaption><b>4. Minut 31, efter tio minuter utan tryck.</b> Inget är försenat och ingen kö. Efter minut 25 ställs bara frågor som kallats fram, så spåren är tomma. Den aktiva instruktionen kan utvärderas igen; den står kvar tills den avslutas.</figcaption>
+</figure>
+
+<!-- 5 -->
+<figure>
+<div class="phone">
+  <div class="chrome"><div class="t">Mot kvällsmatch (Hemma)</div><div class="d">mån 7 dec. 23:00</div>
+    <div class="tabs"><span>Förberedelse</span><span class="on">Live</span><span>Efteranalys</span></div>
+    <div class="seg"><span>Rapportering</span><span class="on">✓ Analys</span></div></div>
+  <div class="body">
+    <div class="top"><b>36' · 1–1</b><a>Fördjupat ›</a></div>
+    <div class="track"><div class="tag amber">PROBLEM · DERAS PRESS</div><div class="q">Presshöjd</div>
+      <div class="answers"><span class="picked">Hög</span><span>Mellanhög</span><span>Låg</span><span>Varierande</span><span class="u">?</span></div></div>
+    <div class="rec"><span class="chip">Problem: Deras press</span><div class="cmd">HITTA FRIA</div>
+      <div class="ins">Uppspelet går medvetet via spelaren deras press lämnar fri. Målvakten deltar för övertal.</div>
+      <div class="why">De pressar högt men lämnar en spelare fri.</div>
+      <div class="req">Kräver: fri spelare i deras press – inte bekräftat</div>
+      <div class="row"><span class="btn">Använd</span><span class="link">Fler (1) ›</span></div></div>
+    <div class="note">+1 aktiv: STÄNG INSIDAN</div>
+  </div>
+  <div class="bar"><span><i>⚠</i>Problem</span><span><i>💡</i>Möjlighet</span><span><i>⚑</i>Fast sit.</span><span><i>⋯</i>Mer</span></div>
+</div>
+<figcaption><b>5. Problem markerat (Deras press).</b> Ett tryck på Problem → område. Frågorna om området tar ett spår direkt och lösningar i området går först. Markeringen gör inte en lösning Rekommenderad om kraven saknas: kritiska förutsättningar står i en egen rad.</figcaption>
+</figure>
+
+<!-- 6 -->
+<figure>
+<div class="phone">
+  <div class="chrome"><div class="t">Mot kvällsmatch (Hemma)</div><div class="d">mån 7 dec. 23:00</div>
+    <div class="tabs"><span>Förberedelse</span><span class="on">Live</span><span>Efteranalys</span></div>
+    <div class="seg"><span>Rapportering</span><span class="on">✓ Analys</span></div></div>
+  <div class="body">
+    <div class="top"><b>12' · 0–0</b><a>Fördjupat ›</a></div>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet"><div class="handle"></div>
+    <h3>Rekommenderad</h3>
+    <div class="item"><div><b>STÄNG INSIDAN</b><small>De bygger upp via kanten och ytterbacken söker insidan.</small></div><span class="use">Använd</span></div>
+    <div class="item"><div><b>FÄLLA KANT</b><small>De bygger upp via kanten och vår ytterback kan kliva.</small></div><span class="use">Använd</span></div>
+    <h3>Situationsberoende</h3>
+    <div class="item"><div><b>ÖVER PRESSEN</b><small>Ibland: de pressar högt med många spelare framme.</small></div><span class="use">Använd</span></div>
+    <h3>Mer</h3>
+    <div class="item"><div><b>Egen instruktion</b><small>Område, kommando och text</small></div><span class="link">›</span></div>
+    <div class="item"><div><b>Undersök vidare (3)</b><small>Lösningar som väntar på svar – ger frågor i spåren</small></div><span class="link">›</span></div>
+  </div>
+</div>
+<figcaption><b>6. Fler.</b> Övriga lösningar finns ett tryck bort men tar ingen plats på ytan. Kategorier i stället för procent. "Undersök vidare" konkurrerar inte med rekommendationerna; de ger frågor i spåren.</figcaption>
+</figure>
+
+<!-- 7 -->
+<figure>
+<div class="phone">
+  <div class="chrome"><div class="t">Mot kvällsmatch (Hemma)</div><div class="d">mån 7 dec. 23:00</div>
+    <div class="tabs"><span>Förberedelse</span><span class="on">Live</span><span>Efteranalys</span></div>
+    <div class="seg"><span>Rapportering</span><span class="on">✓ Analys</span></div></div>
+  <div class="body"><div class="top"><b>52' · 1–1</b><a>Fördjupat ›</a></div></div>
+  <div class="scrim"></div>
+  <div class="sheet"><div class="handle"></div>
+    <div class="item"><div><b>De har ändrat sig</b><small>Välj område – frågorna ställs igen, på alla telefoner</small></div><span class="link">›</span></div>
+    <div class="item"><div><b>Övrigt</b><small>Alla frågor per område</small></div><span class="link">›</span></div>
+    <div class="item"><div><b>Halvtidsbild och budskap</b><small>Matchbilden och tre budskap</small></div><span class="link">›</span></div>
+    <div class="item"><div><b>Ångra</b><small>Senaste: Presshöjd = Hög</small></div><span class="link">↶</span></div>
+    <div class="item"><div><b>Fördjupat läge</b><small>Alla svar, beslut, statusar och samband</small></div><span class="link">›</span></div>
+  </div>
+</div>
+<figcaption><b>7. Mer.</b> Det sekundära samlat bakom en knapp. "De har ändrat sig" sparas som en post, så alla ledares telefoner frågar om – utan att analysen börjar om.</figcaption>
+</figure>
+
+</div>
+</body>
+</html>

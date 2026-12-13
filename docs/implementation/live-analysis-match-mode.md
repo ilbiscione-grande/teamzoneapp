@@ -1,0 +1,271 @@
+# Liveanalys – Matchläge och förenklad UX (förslag)
+
+Status: **förslag 2026-12-13, inte godkänt, inget byggt.** Underlag:
+uppdraget "TeamZone Live Analysis – Matchläge och förenklad UX" (nedan
+*uppdraget*, avsnittsnummer §). Bygger på
+[live-analysis-2.md](live-analysis-2.md) och
+[live-analysis-solution-editor.md](live-analysis-solution-editor.md).
+Prototyper: [live-analysis-match-mode-prototype.html](live-analysis-match-mode-prototype.html).
+
+Produktmål: **liveanalys för tränare som inte har en matchanalytiker.**
+Ingen tredje analysimplementation: matchläget är en ny vy ovanpå samma
+kontroller, motor, poster och synk som dagens arbetsyta.
+
+---
+
+## 1. Inventering: vad finns i dag
+
+| Del | Filer | Bedömning för matchläget |
+|---|---|---|
+| Innehåll, lager, validering | `content_*.dart`, `content_merge.dart` | Återanvänds. Tillägg: `insights` (§4), `min_question_score`. |
+| Motor (frågor) | `engine.dart`, `engine_state.dart` | Återanvänds. Kvoten per block tas bort; spår, värdetröskel och verifieringsfrågor läggs till (§5). |
+| Lösningar | `solutions.dart` | Återanvänds. Kategorier i stället för procent; Problem/Möjlighet väger in (§5). |
+| Poster, synk, offline, realtid | `workspace_records.dart`, `AnalysisSync` | Oförändrat. |
+| Kontroller | `workspace_controller.dart`, `workspace_decisions.dart`, `workspace_evaluations.dart` | Delas av båda lägena. Tillägg: två frågeplatser, Använd, snabbutvärdering som lämnar instruktionen aktiv. Kvoten (`shareTaken`, `askMore`) tas bort. |
+| Arbetsytan | `workspace_view.dart`, `workspace_top.dart`, `workspace_solutions.dart`, `workspace_decide.dart`, `workspace_answers.dart`, … | Blir **Fördjupat analysläge**, med kategorier i stället för träffprocent. |
+| Ark (Problem, Möjlighet, Fast sit., Övrigt, beslut, utvärdering) | `workspace_sheets.dart`, `workspace_decide.dart`, `workspace_evaluate.dart` | Återanvänds av båda lägena. |
+| Halvtid, efteranalys | `match_picture.dart`, `workspace_picture.dart`, `workspace_review.dart` | Oförändrat; tar emot preliminära erfarenheter och flera utvärderingar. |
+| Erfarenhetsbank | `experiences.dart`, `experience_match.dart`, migration `20270527090000` | Tillägg: preliminär erfarenhet från snabbutvärdering (§6). |
+| Lösningseditor | `solution_*.dart`, `team_solution_store.dart` | Oförändrad; förhandsvisningen visar kategori i stället för procent. |
+| Liverapportering | `match_live_*`, `reporting_queue` | Rörs inte. Förslag om kompakt analysrad i §9, byggs inte utan godkännande. |
+
+Det som gör dagens yta tung för en ensam tränare: flikrad/blockmeny och
+framsteg (8/8) som antyder ett formulär, kvoten som säger "klart för
+blocket", fem lösningskort med procent, fyra statussteg innan en
+instruktion är aktiv, och en ensam fråga i taget som stoppar allt när den
+inte går att se.
+
+## 2. Två lägen av samma analys (§2)
+
+- **Matchläge** – standard. En skärm utan scroll på en vanlig telefon i
+  stående läge, en hand.
+- **Fördjupat** – dagens arbetsyta (städad 2026-12-12), med kategorier i
+  stället för procent och alla detaljer, statusar och listor kvar.
+- Växeln sitter i toppraden ("Fördjupat ›" / "‹ Matchläge"). Valet sparas
+  per enhet. Bytet ändrar inga poster: båda lägena läser och skriver samma
+  `match_analysis_items` genom samma kontroller.
+- Två ledare kan stå i olika lägen på samma match.
+
+## 3. Matchläget (§3–§6, §10–§13, §17)
+
+Allt utom toppraden och knappraden prioriteras efter läget i matchen (se
+§7). Inga rubriker, ingen framstegsindikator, ingen procent, inga
+bekräftelsedialoger.
+
+```
+┌──────────────────────────────────────┐
+│ 23'  0–0                Fördjupat ›  │  toppraden (synk som ikon vid fel)
+├──────────────────────────────────────┤
+│ DE HAR BOLLEN                        │  spår A
+│ Primär spelväg                       │
+│ [Centralt] [Kant] [Varierad]   [?]   │  ? = Oklart
+├──────────────────────────────────────┤
+│ UTAN BOLL                            │  spår B
+│ Presshöjd                            │
+│ [Hög] [Mellan] [Låg]           [?]   │
+├──────────────────────────────────────┤
+│ STÄNG INSIDAN                        │  en rekommendation
+│ YF styr utåt. Närmaste CM stänger    │
+│ passningen in centralt.              │
+│ De söker insidan från ytterbacken.   │  kort motivering (taktiskt samband)
+│ [ Använd ]                 Fler (2)  │
+├──────────────────────────────────────┤
+│ Problem  Möjlighet  Fast sit.  Mer   │  knappraden
+└──────────────────────────────────────┘
+```
+
+När en instruktion används ersätts rekommendationen av den aktiva
+instruktionen (en ny rekommendation syns bara när den är starkare än det
+som redan gäller, se §7):
+
+```
+│ FÄLLA KANT · given 34'               │  "given", inte "genomförd"
+│ [Fungerar] [Delvis] [Inte] [Tidigt]  │  ett tryck, instruktionen står kvar
+```
+
+**Frågorna (§5–§6, §8, §17)**
+- Två spår: **A – motståndaren med bollen** (situation `their_ball`,
+  `they_win`) och **B – motståndaren utan bollen** (`our_ball`,
+  `they_lose`). Organisationsfrågorna (`shape`) får gå i det spår som har
+  plats. En omställning, fast situation eller "fråga igen" som väger
+  tyngst tar över ett spår tills den besvarats.
+- Svar i valfri ordning. Ett svar visar nästa fråga i samma spår; det
+  andra spåret står kvar.
+- **Ett tryck registrerar.** Flervalsfrågor registreras också per tryck
+  (växlar), samlade till en post när trycken slutat i 2 s, så Klar behövs
+  inte.
+- Ej observerat = inget svar. Oklart = **?** (en liten knapp). Bekräftat
+  = ett svar. Hoppa finns inte: en fråga som står obesvarad i 5
+  matchminuter lämnar plats åt nästa i spåret (ingen post) och kan komma
+  tillbaka senare. Ett tryck på frågetexten byter direkt.
+- Grundbildens åtta frågor föreslås igen (formation med och utan boll och
+  presskaraktär, borttagna ur förslagen 2026-12-06). De som inte hunnits
+  med kommer tillbaka; inget måste vara klart efter 5 minuter.
+
+**Rekommendationen (§9–§11)**
+- En enda: den starkaste i kategorin **Rekommenderad**. Finns ingen, den
+  starkaste **Situationsberoende** (märkt "Ibland"). Annars ingen ruta.
+- Kommando, instruktion (högst två rader, resten i arket), kort
+  motivering och kritiska förutsättningar som ikonrad ("kräver: YB kan
+  kliva").
+- **Använd** = beslutet sparas direkt som aktivt (`active`, `active_from`)
+  med samma kontext som i dag (minut, period, resultat, block, svar,
+  paketversion) och ledaren som `created_by`. Krock i samma område frågar
+  som i dag (Ersätt / Behåll båda) – den enda dialogen.
+- **Fler (n)** öppnar ett ark med övriga Rekommenderad och
+  Situationsberoende, och Egen instruktion.
+
+**Aktiv instruktion (§12–§13)**
+- Visar kommando och "given 34'". Snabbutvärdering ett tryck: Fungerar,
+  Delvis, Fungerar inte, För tidigt. Instruktionen **förblir aktiv**;
+  flera utvärderingar går att göra. Ett tryck på kommandot öppnar arket
+  (Avsluta, Ersätt, Fördjupad utvärdering).
+- Ingen påminnelseikon i matchläget: utvärderingsknapparna står ändå
+  synliga.
+- Varje snabbutvärdering sparas som **preliminär erfarenhet** (§6).
+
+**Knappraden (§14)**: Problem, Möjlighet, Fast sit. och **Mer** (Övrigt,
+"De har ändrat sig", Ångra, halvtidsbild). Problem/Möjlighet påverkar
+både frågor och rekommendationens ordning.
+
+**Lämnas utan uppmärksamhet (§17):** inget är försenat. När tränaren
+kommer tillbaka visas det som är starkast *nu*; gamla frågor ligger inte
+i kö och gamla rekommendationer försvinner när de inte längre passar.
+
+## 4. Taktiskt samband (§9)
+
+Kedjan *observationer → taktiskt samband → hot eller möjlighet → lösning*
+blir data i paketet, så att motiveringen inte är fritext på lösningen.
+
+```json
+"insights": [{
+  "id": "ins.wide_build_up_needs_cm",
+  "area": "build_up",
+  "type": "opportunity",
+  "label": {"sv": "Kantuppspelet hänger på en central, pressbar mottagare"},
+  "short": {"sv": "De söker CM från ytterbacken – han tar emot felvänd"},
+  "when": {"all": [ …samma villkorsformat som regler… ]}
+}]
+```
+
+- En lösning pekar på sina samband: `"insights": ["ins.…"]`. När ett
+  samband gäller ger det lösningen sin motivering (`short` i matchläget,
+  hela kedjan i fördjupat läge och i halvtidsbilden).
+- Ett samband som gäller utan lösning visas i fördjupat läge och i
+  halvtidsbilden som hot eller möjlighet.
+- Additivt i schema, modell och validator (frivilligt fält). Gamla paket
+  fungerar; utan samband används lösningens `why` som motivering.
+- Innehållet: exempelpaketet behöver samband för sina 30 lösningar. Det
+  är inte nya observationsfrågor (§19 förbjuder att bygga ut
+  observationsbanken) men det är innehållsarbete; se beslut 3.
+
+## 5. Ändringar i motorn
+
+| Ändring | Var | Varför |
+|---|---|---|
+| Ta bort blockkvoten (`suggestions_per_block` som tak, `shareTaken`, Fler frågor) | `engine.dart`, `workspace_controller.dart` | §7: inga hårda kvoter |
+| Värdetröskel: frågor under `settings.min_question_score` (förslag 45) föreslås inte | `engine.dart` | §7: avstå när informationen inte tillför tillräckligt |
+| Spår: `pickTracks(result, content, shown)` väljer upp till två frågor från olika spår, stabilt (en visad fråga byts inte under tummen) | ny `engine_tracks.dart` | §5 |
+| Verifieringsfrågor: `verify`-frågor till de starkaste lösningarna i *Undersök vidare* får bonus | `engine.dart` + `solutions.dart` | §11: verifiering ger en fråga, inte ett kort |
+| Efter sista blocket (minut 25): bara frågor som kallats fram (Problem, Möjlighet, fast situation, "fråga igen", verifiering, att kontrollera) | `engine.dart` | §15 |
+| Kategorier: Rekommenderad (alla krav fullt uppfyllda, inga stopp), Situationsberoende (krav delvis/ibland eller `situational_when`), Undersök vidare (krav eller kontroll obesvarad/Oklart), Olämplig (krav besvarat annorlunda eller stopp gäller) | `solutions.dart` | §11; procenten behålls internt för ordningen |
+| Problem/Möjlighet i lösningens område eller spelfas ger +10 i ordningen (aldrig ny kategori) | `solutions.dart` | §14 |
+| Grundbildens åtta frågor `suggested` | paketet → 0.6.0 | §8 |
+| "De har ändrat sig" sparas som post (flagga `change`) så att alla enheter frågar om | migration (additiv) + `workspace_records.dart` | §15: synkas mellan ledare |
+
+## 6. Server (additiva migreringar, bara test-DB)
+
+- `match_analysis_items_flag_shape`: tillåt `type = 'change'` (för "de
+  har ändrat sig"). Villkoret byts mot ett vidare; inga data ändras.
+- `tactical_experiences.classification`: nytt värde `preliminary`.
+  `api.save_tactical_experience` tar emot en snabbutvärdering och sparar
+  den som preliminär (senaste snabbutvärderingen + antal); en fördjupad
+  utvärdering skriver över med full klassning. Preliminära räknas inte
+  som tester i likheten (visas "preliminärt").
+- Beslut direkt som `active` kräver ingen ändring (servern har ingen
+  stegordning, bara planrätt efter `suggested`).
+- Inget tas bort; inget körs mot livedatabasen.
+
+## 7. Informationsprioritering under matchen (§4, §15)
+
+Spåren visas alltid när de har en fråga över tröskeln. Mittrutan (en
+rekommendation **eller** en aktiv instruktion) väljs så här:
+
+| Läge | Spår A / B | Mittrutan |
+|---|---|---|
+| 0–5' | grundbildens frågor, en per spår | tom tills en lösning blir Rekommenderad |
+| 6–15' | beteenden som svaren låst upp; Problem/Möjlighet först | Rekommenderad om den finns, annars aktiv instruktion |
+| 16–25' | fokusområden; verifieringsfrågor till Undersök vidare | som ovan |
+| efter 25' | bara frågor som kallats fram; ofta tomma (då krymper rutan) | aktiv instruktion först; en ny Rekommenderad visas under den bara om den är i ett område utan aktiv instruktion |
+| tillbaka efter paus | det starkaste nu; inget om vad som missats | aktiv instruktion med utvärdering |
+| Problem/Möjlighet markerat | frågor om området tar ett spår direkt | lösningar i området först |
+| motståndaren ändrar sig ("Mer → De har ändrat sig") | områdets frågor ställs igen, på alla enheter | gamla rekommendationer som inte passar försvinner |
+| två aktiva instruktioner | – | den senast givna med utvärdering; den andra som rad "+1 aktiv" |
+| liten telefon (ytan under 480 px) och mittrutan visas | bara det starkaste spåret | som ovan (prototyp 2 använder 493 av 504 px på 390 × 844) |
+
+## 8. Fördjupat läge
+
+Dagens arbetsyta med dessa ändringar:
+- Träffprocenten och den färgade ringen ersätts av kategorin (Rekommenderad
+  / Situationsberoende / Undersök vidare); Olämplig visas bara i
+  lösningsarket under "Passar inte".
+- Kvoten och "Fler frågor" tas bort; frågan följer motorns värdetröskel.
+- Sambanden (§4) visas i lösningsarket och halvtidsbilden.
+- Statuskedjan (Sparad → Vald → Kommunicerad → Aktiv …) finns kvar här.
+
+## 9. Ensam ledare: analysrad i Rapportering (§16, bara förslag)
+
+En hopfälld rad överst i Rapportering, av som standard:
+`Analys: Presshöjd [Hög] [Mellan] [Låg]` eller
+`FÄLLA KANT [Fungerar] [Delvis] [Inte]`. Den visar högst en sak (aktiv
+instruktion som väntar på utvärdering går före en fråga) och kan stängas.
+Den läser samma kontroller som matchläget men skriver bara analysposter,
+aldrig till rapporteringskön, så rapporteringen påverkas inte. Byggs inte
+förrän matchläget är godkänt och testat.
+
+## 10. Användbarhetstest (§18)
+
+Det automatiska matchtestet (2 s per tryck) behålls som skydd mot
+regressioner men är inte måttet. Manuellt test på telefon, stående, en
+hand, mot test-DB:
+1. 25 minuter av en riktig match (eller video) med tidtagning per
+   interaktion: läsa, förstå, hitta, trycka. Mål: 2–5 s per interaktion.
+2. Tio minuter utan att röra appen, sedan tillbaka: vad visas, hur lång
+   tid tills första meningsfulla tryck?
+3. Växla Rapportering ↔ Analys under ett mål och ett byte.
+4. Två telefoner: svar, "de har ändrat sig", Använd och utvärdering på
+   den ena syns på den andra.
+5. Motståndaren byter formation efter 30': hittar tränaren "De har
+   ändrat sig" och kommer analysen i gång igen?
+6. Använd en instruktion, utvärdera den tre gånger, avsluta den.
+Protokoll med tider och kommentarer sparas i `docs/evidence/`.
+
+## 11. Steg (efter godkännande)
+
+| Steg | Innehåll | Klart när |
+|---|---|---|
+| M1 | Motor: bort med kvoten, värdetröskel, spår, verifieringsbonus, läget efter 25', kategorier, Problem/Möjlighet i lösningarna | Enhetstester; dagens arbetsyta fungerar med kategorier |
+| M2 | Matchläget (vy, toppradsväxel, två spår, rekommendation, Använd, aktiv instruktion med snabbutvärdering, Mer) | Widgettester i alla storlekar utan scroll på 390×844 och 360×640 (minus appens rubrik) |
+| M3 | Sambandslagret i schema, modell, validator, lösningsark, halvtidsbild; paket 0.6.0 med grundbildens åtta och samband för exempelpaketets lösningar | Innehållstester; motivering syns |
+| M4 | Migrering (flagga `change`, preliminär erfarenhet), "de har ändrat sig" synkat, preliminära erfarenheter | SQL-test på test-DB, två-enhetstest |
+| M5 | Fördjupat läge städas (procent bort, kvoten bort) | Befintliga tester uppdaterade |
+| M6 | Manuellt användbarhetstest (§10) och justeringar | Protokoll |
+| M7 | (efter separat godkännande) analysraden i Rapportering | – |
+
+## 12. Beslut att ta
+
+1. **Två spår efter boll/ej boll** (förslag) – eller efter våra/deras
+   lagdelar?
+2. **Fråga som står obesvarad lämnar plats efter 5 matchminuter**
+   (förslag) – eller bara när tränaren trycker på den?
+3. **Samband för exempelpaketets lösningar**: jag skriver förslag till
+   ~30 samband från lösningarnas befintliga krav och varför-texter, som ni
+   granskar (förslag) – eller väntar vi på ert innehåll och använder
+   `why` tills dess?
+4. **Procenten bort även i fördjupat läge och editorns förhandsvisning**
+   (förslag, ersätter beslutet 2026-12-07 om procent) – eller kvar där?
+5. **Snabbutvärdering lämnar beslutet `active`** (förslag); statusen
+   *utvärderad* sätts bara av fördjupad utvärdering.
+6. **Matchläge som standard** för alla med analysrätt (förslag).
+</content>
+</invoke>
