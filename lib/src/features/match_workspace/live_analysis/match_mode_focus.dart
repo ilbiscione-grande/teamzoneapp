@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_layout.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
@@ -26,8 +27,12 @@ const quickResults = [
 
 /// The instruction given last, and how many more are in force.
 class MatchActive extends StatelessWidget {
-  const MatchActive({super.key, required this.controller});
+  const MatchActive({super.key, required this.controller, this.item});
   final LiveWorkspaceController controller;
+
+  /// One instruction of several, as a wide screen lists them all; null:
+  /// the one given last, with how many more are in force.
+  final AnalysisItem? item;
 
   static List<AnalysisItem> active(LiveWorkspaceController controller) => [
     for (final item in controller.inForce)
@@ -38,9 +43,10 @@ class MatchActive extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = active(controller);
     if (items.isEmpty) return const SizedBox.shrink();
+    final one = this.item;
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
-    final item = items.last;
+    final item = one ?? items.last;
     final minute = item.detail['active_minute'] ?? item.displayMinute;
     final last = controller.evaluationsOf(item).lastOrNull;
     return Card(
@@ -72,7 +78,8 @@ class MatchActive extends StatelessWidget {
                     [
                       if (minute != null)
                         swedish ? "given $minute'" : "given $minute'",
-                      if (items.length > 1) '+${items.length - 1}',
+                      if (one == null && items.length > 1)
+                        '+${items.length - 1}',
                     ].join(' · '),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -86,20 +93,21 @@ class MatchActive extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   swedish
-                      ? 'Senast: ${_resultLabel(last.status, swedish)}'
-                      : 'Last: ${_resultLabel(last.status, swedish)}',
+                      ? 'Senast: ${quickResultLabel(last.status, swedish)}'
+                      : 'Last: ${quickResultLabel(last.status, swedish)}',
                   key: Key('mm-active-last-${item.id}'),
                   style: theme.textTheme.bodySmall,
                 ),
               ),
             const SizedBox(height: 8),
-            // One row of four, the same place every time.
+            // One row of four, the same place every time; in a narrow box
+            // (a lying phone's column) two rows of two, so no word breaks.
             if (controller.canEvaluate(item))
-              Row(
-                children: [
-                  for (final (i, (id, sv, en)) in quickResults.indexed) ...[
-                    if (i > 0) const SizedBox(width: 6),
-                    Expanded(
+              LayoutBuilder(
+                builder: (context, box) {
+                  Widget button(int i) {
+                    final (id, sv, en) = quickResults[i];
+                    return Expanded(
                       child: OutlinedButton(
                         key: Key('mm-eval-${item.id}-$id'),
                         style: OutlinedButton.styleFrom(
@@ -114,9 +122,27 @@ class MatchActive extends StatelessWidget {
                           style: theme.textTheme.labelMedium,
                         ),
                       ),
-                    ),
-                  ],
-                ],
+                    );
+                  }
+
+                  Widget row(List<int> indexes) => Row(
+                    children: [
+                      for (final i in indexes) ...[
+                        if (i != indexes.first) const SizedBox(width: 6),
+                        button(i),
+                      ],
+                    ],
+                  );
+                  final narrow = box.maxWidth < 300 * textScaleOf(context);
+                  if (!narrow) return row(const [0, 1, 2, 3]);
+                  return Column(
+                    children: [
+                      row(const [0, 1]),
+                      const SizedBox(height: 6),
+                      row(const [2, 3]),
+                    ],
+                  );
+                },
               ),
           ],
         ),
@@ -125,7 +151,7 @@ class MatchActive extends StatelessWidget {
   }
 }
 
-String _resultLabel(String? status, bool swedish) =>
+String quickResultLabel(String? status, bool swedish) =>
     quickResults
         .where((r) => r.$1 == status)
         .map((r) => swedish ? r.$2 : r.$3)
@@ -223,7 +249,7 @@ class MatchRecommendation extends StatelessWidget {
     final swedish = AppStrings.of(context).isSwedish;
     final response = solution.response;
     final reason = solution.reason;
-    final others = _others(controller).length;
+    final others = otherSolutions(controller).length;
     final situational = solution.category == SolutionCategory.situational;
     return Card(
       key: const Key('mm-recommend'),
@@ -341,7 +367,7 @@ Future<void> useSolution(
 }
 
 /// The other usable solutions: Rekommenderad and Situationsberoende.
-List<SolutionSuggestion> _others(
+List<SolutionSuggestion> otherSolutions(
   LiveWorkspaceController controller, [
   SolutionSuggestion? shown,
 ]) => [
@@ -364,7 +390,7 @@ Future<void> showMatchSolutionsSheet(
   builder: (sheetContext) {
     final swedish = AppStrings.of(sheetContext).isSwedish;
     final theme = Theme.of(sheetContext);
-    final others = _others(controller, shown);
+    final others = otherSolutions(controller, shown);
     return ListView(
       key: const Key('mm-solutions-sheet'),
       shrinkWrap: true,

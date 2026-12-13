@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,6 +18,8 @@ import 'package:teamzone_app/src/features/match/match_models.dart';
 import 'package:teamzone_app/src/features/match/match_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_profile.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_services.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_track.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_plan_services.dart';
 import 'package:teamzone_app/src/features/team_development/team_development_services.dart';
@@ -98,6 +101,11 @@ void main() {
   const screens = String.fromEnvironment('SCREENS');
   testWidgets('screenshots of Live at eight sizes', (tester) async {
     LiveAnalysis2.enabled = true;
+    // Real time runs here (toImage), so the deep-link stream starts.
+    tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+      const EventChannel('com.llfbandit.app_links/events'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
     addTearDown(() => LiveAnalysis2.enabled = false);
     await tester.runAsync(() async {
       for (final (family, files) in [
@@ -126,6 +134,7 @@ void main() {
       await icons.load();
     });
     final server = FakeAnalysisServer();
+    _seed(server);
     await openLive(tester, server);
     Future<void> shot(String name) async {
       await tester.pumpAndSettle();
@@ -166,6 +175,21 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+      }
+      final toggle = find.byKey(const Key('live-panel-toggle'));
+      if (toggle.evaluate().isNotEmpty) {
+        // The shared workspace: with the reporting panel and without.
+        // Named by what shows: the choice is kept from size to size.
+        String named() => find.byKey(const Key('live-panel')).evaluate().isEmpty
+            ? 'delad-utan-panel'
+            : 'delad-med-panel';
+        await shot('${w.toInt()}x${h.toInt()}-${named()}');
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        await shot('${w.toInt()}x${h.toInt()}-${named()}');
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        continue;
       }
       await shot('${w.toInt()}x${h.toInt()}-rapportering');
       if (part.evaluate().isEmpty) continue;
@@ -222,6 +246,133 @@ void main() {
     expect(strip, findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('teamzone.analysis.live2.strip'), 'off');
+  });
+
+  group('the shared workspace on a wide screen (responsive R4)', () {
+    // The app's own menu differs on a wide screen: open as on a tablet,
+    // then widen the window.
+    Future<void> openWide(
+      WidgetTester tester,
+      FakeAnalysisServer server,
+    ) async {
+      await openLive(tester, server);
+      tester.view.physicalSize = const Size(1366, 768);
+      await tester.pumpAndSettle();
+    }
+
+    Finder reporting() =>
+        find.byKey(const ValueKey('match-live-reporting-played'));
+
+    testWidgets('report and answer side by side, no tab to switch', (
+      tester,
+    ) async {
+      LiveAnalysis2.enabled = true;
+      addTearDown(() => LiveAnalysis2.enabled = false);
+      final server = FakeAnalysisServer();
+      await openWide(tester, server);
+      // One header across both: no switch, no second score.
+      expect(find.byKey(const Key('match-live-part')), findsNothing);
+      expect(find.byKey(const Key('live-header')), findsOneWidget);
+      expect(find.byKey(const Key('live2-header')), findsNothing);
+      // The clock is run from the header, with the reporting's own rights.
+      expect(find.byKey(const Key('live-primary')), findsOneWidget);
+      // On from 1280 px, until the user says otherwise.
+      final panel = find.byKey(const Key('live-panel'));
+      expect(panel, findsOneWidget);
+      expect(find.byKey(const Key('mm-layout-wide')), findsOneWidget);
+      // An event from the panel: its sheet opens, nothing else moves.
+      await tester.tap(
+        find.descendant(of: panel, matching: find.text('Hörna')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tapAt(const Offset(1300, 20));
+      await tester.pumpAndSettle();
+      // And an observation beside it, one tap.
+      final answer = find
+          .byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith('mm-answer-'),
+          )
+          .first;
+      await tester.tap(answer);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(
+        server.items.values.where((item) => item['kind'] == 'answer'),
+        hasLength(1),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the panel choice is kept on the device and across sizes', (
+      tester,
+    ) async {
+      LiveAnalysis2.enabled = true;
+      addTearDown(() => LiveAnalysis2.enabled = false);
+      final server = FakeAnalysisServer();
+      await openWide(tester, server);
+      final panel = find.byKey(const Key('live-panel'));
+      final toggle = find.byKey(const Key('live-panel-toggle'));
+      expect(panel, findsOneWidget);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('teamzone.analysis.live2.panel'), 'off');
+      // Too narrow for the panel: tabs again; the choice is untouched.
+      tester.view.physicalSize = const Size(900, 1200);
+      await tester.pumpAndSettle();
+      expect(toggle, findsNothing);
+      expect(find.byKey(const Key('match-live-part')), findsOneWidget);
+      expect(prefs.getString('teamzone.analysis.live2.panel'), 'off');
+      // Wide again: still hidden, as chosen; on again where asked.
+      tester.view.physicalSize = const Size(1920, 1080);
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(panel, findsOneWidget);
+      // Between 1024 and 1280 it is off unless chosen – here it was.
+      tester.view.physicalSize = const Size(1024, 768);
+      await tester.pumpAndSettle();
+      expect(panel, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('resizing during a match starts nothing over', (tester) async {
+      LiveAnalysis2.enabled = true;
+      addTearDown(() => LiveAnalysis2.enabled = false);
+      final server = FakeAnalysisServer();
+      await openWide(tester, server);
+      final reportingState = tester.state(reporting());
+      final track = find.byKey(const Key('mm-track-us'));
+      final trackState = tester.state(
+        find.ancestor(of: track, matching: find.byType(MatchTrack)),
+      );
+      for (final size in const [
+        Size(390, 844),
+        Size(844, 390),
+        Size(768, 1024),
+        Size(1920, 1080),
+        Size(1366, 768),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$size');
+        // The same reporting all along: its clock, queue and counters.
+        expect(tester.state(reporting()), same(reportingState));
+      }
+      // The analysis too: the same track, in the same state.
+      expect(
+        tester.state(
+          find.ancestor(of: track, matching: find.byType(MatchTrack)),
+        ),
+        same(trackState),
+      );
+    });
   });
 
   testWidgets('Analys folds the match header into one row (M4)', (
@@ -1401,4 +1552,63 @@ class _SeasonServer extends FakeAnalysisServer implements TeamPrincipleSource {
   Future<List<({String id, String area, String title})>> teamPrinciples(
     String teamId,
   ) async => const [(id: 'tp1', area: 'build_up', title: 'Kontrollera tempot')];
+}
+
+/// A match under way for the screenshots: behaviours seen twice (a
+/// recommendation), the structure, and an instruction in force.
+void _seed(FakeAnalysisServer server) {
+  final content = validateContent(
+    jsonDecode(File(bundledContentAsset).readAsStringSync()),
+  ).content!;
+  server.canDecide = true;
+  var n = 0;
+  String stamp() => DateTime.utc(2026, 12, 4, 18, 10, ++n).toIso8601String();
+  void answer(String question, List<String> values) {
+    final id = 's${++n}'.padRight(8, '0');
+    final at = stamp();
+    server.items[id] = {
+      'id': id,
+      'kind': 'answer',
+      'definition_key': question,
+      'definition_snapshot': {'sv': question, 'en': question},
+      'recorded_at': at,
+      'updated_at': at,
+      'detail': {'values': values, 'content': content.versionKey},
+      'related_ids': <String>[],
+      'status': 'current',
+      'state': 'active',
+      'revision': 1,
+    };
+  }
+
+  answer('q.shape.formation', ['4-4-2']);
+  answer('q.press.height', ['high']);
+  answer('q.build_up.type', ['short']);
+  for (var i = 0; i < 2; i++) {
+    answer('q.bu.route', ['wide']);
+    answer('q.wide.path', ['inside']);
+  }
+  final at = stamp();
+  server.items['d1'] = {
+    'id': 'd1',
+    'kind': 'decision',
+    'definition_key': 'own',
+    'definition_snapshot': {
+      'sv': 'FÄLLA KANT',
+      'en': 'WIDE TRAP',
+      'command': {'sv': 'FÄLLA KANT', 'en': 'WIDE TRAP'},
+    },
+    'recorded_at': at,
+    'updated_at': at,
+    'detail': {
+      'area': 'press',
+      'instruction': 'Styr deras uppspel ut mot kanten och pressa där.',
+      'own': true,
+      'active_minute': 23,
+    },
+    'related_ids': <String>[],
+    'status': 'active',
+    'state': 'active',
+    'revision': 1,
+  };
 }

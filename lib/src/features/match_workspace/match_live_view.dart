@@ -17,11 +17,16 @@ class _MatchLiveView extends StatefulWidget {
     required this.sides,
     this.onPhase,
     this.onCompact,
+    this.shared,
   });
   final String eventId;
   final CalendarServices calendar;
   final MatchServices match;
   final _MatchSides sides;
+
+  /// Reporting and analysis on one wide screen (responsive R4): the
+  /// header spans both, the reporting is a panel beside the analysis.
+  final _SharedLive? shared;
 
   /// From Planläge's header: change to another phase.
   final ValueChanged<_MatchPhase>? onPhase;
@@ -1078,14 +1083,18 @@ class _MatchLiveViewState extends State<_MatchLiveView>
     final facts = _facts;
     final live = _state == 'live';
     final manage = _canManage;
-    // On a tablet or desktop the shot map stands beside the event buttons.
-    final wide = MediaQuery.sizeOf(context).width >= 720;
+    final shared = widget.shared;
+    // On a tablet or desktop the shot map stands beside the event buttons
+    // – not in the shared workspace's panel, which is narrow.
+    final wide = shared == null && MediaQuery.sizeOf(context).width >= 720;
     final buttons = manage && _recording;
     // On a lying tablet the score moves up into one header bar, as in
-    // Planläge, to give the buttons and the shot map the height.
+    // Planläge, to give the buttons and the shot map the height. The shared
+    // workspace always has that bar, across both parts (responsive R4).
     final size = MediaQuery.sizeOf(context);
-    final headerBar = buttons && wide && size.width > size.height;
-    final pitchMode = buttons && _pitchMode(context);
+    final headerBar =
+        shared != null || (buttons && wide && size.width > size.height);
+    final pitchMode = shared == null && buttons && _pitchMode(context);
     final compact = pitchMode || headerBar;
     if (compact != _reportedCompact) {
       _reportedCompact = compact;
@@ -1118,7 +1127,7 @@ class _MatchLiveViewState extends State<_MatchLiveView>
             onMyView: _openMyView,
             onClock: live ? _correctClock : null,
             onOwnButtons: (_buttons?.canEdit ?? false) ? _editButtons : null,
-            onPitchMode: buttons
+            onPitchMode: buttons && shared == null
                 ? () => setState(() => _pitchChoice = true)
                 : null,
             error: _counterError,
@@ -1260,9 +1269,30 @@ class _MatchLiveViewState extends State<_MatchLiveView>
           onPhase: widget.onPhase,
           publicLabel: _publicLiveLabel,
           onPublicLive: manage ? _choosePublicLive : null,
-          onGoal: _goal,
+          onGoal: buttons ? _goal : null,
+          manage: manage,
+          trailing: [?shared?.panelButton],
         ),
-        Expanded(child: list),
+        Expanded(
+          child: shared == null
+              ? list
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The reporting, as a panel: everything but the score,
+                    // which the header above already shows.
+                    if (shared.panel) ...[
+                      SizedBox(
+                        key: const Key('live-panel'),
+                        width: shared.panelWidth,
+                        child: list,
+                      ),
+                      const VerticalDivider(width: 1),
+                    ],
+                    Expanded(child: shared.analysis),
+                  ],
+                ),
+        ),
       ],
     );
   }

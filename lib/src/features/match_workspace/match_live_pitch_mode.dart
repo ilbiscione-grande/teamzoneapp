@@ -608,8 +608,16 @@ class _LiveHeaderBar extends StatelessWidget {
     this.onGoal,
     this.publicLabel,
     this.onPublicLive,
+    this.manage = true,
+    this.trailing = const [],
   });
   final MatchSnapshot? snapshot;
+
+  /// Whether the clock may be run from here (the reporting rights).
+  final bool manage;
+
+  /// More buttons before the menu (the shared workspace: the panel).
+  final List<Widget> trailing;
   final _MatchSides sides;
   final String opponentName;
   final bool busy;
@@ -692,13 +700,14 @@ class _LiveHeaderBar extends StatelessWidget {
                       icon: const Icon(Icons.sports_soccer, size: 18),
                       label: Text('Mål $name', overflow: TextOverflow.ellipsis),
                     ),
-                if (primary != null)
+                if (primary != null && manage)
                   IconButton(
                     key: const Key('live-primary'),
                     tooltip: primary.$2,
                     onPressed: busy ? null : onPrimary,
                     icon: Icon(primary.$1),
                   ),
+                ...trailing,
                 if (live || onPhase != null)
                   PopupMenuButton<VoidCallback>(
                     key: const Key('live-header-menu'),
@@ -706,7 +715,7 @@ class _LiveHeaderBar extends StatelessWidget {
                     iconColor: Colors.white,
                     onSelected: (action) => action(),
                     itemBuilder: (_) => [
-                      if (live) ...[
+                      if (live && manage) ...[
                         const _MenuHeading('Matchen'),
                         if (!value!.isPaused &&
                             value.currentPeriod < value.periodMinutes.length)

@@ -104,6 +104,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/experien
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/report_strip.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_layout.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_review.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_responses.dart';

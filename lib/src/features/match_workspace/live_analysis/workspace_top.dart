@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_layout.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_picture.dart';
@@ -29,6 +30,7 @@ class LiveTopBar extends StatelessWidget {
     final swedish = AppStrings.of(context).isSwedish;
     final match = controller.match;
     final overdue = (match.minute ?? 0) >= overdueMinute;
+    final shared = SharedMatchHead.of(context);
     // Synced is the normal case: an icon is enough. Words only when
     // something waits or is off.
     final (icon, text) = switch (controller.sync.state) {
@@ -41,23 +43,24 @@ class LiveTopBar extends StatelessWidget {
       child: Row(
         children: [
           // Narrow phones: the score and minute shrink, never overflow.
-          Flexible(
-            child: Text(
-              [
-                '${match.us}–${match.them}',
-                // A match never ended in Rapportering keeps counting
-                // (2026-12-09: 361'): say so instead of the minute.
-                if (overdue)
-                  swedish ? 'Klockan går' : 'Clock running'
-                else if (match.minute != null)
-                  "${match.minute! + 1}'",
-              ].join(' · '),
-              key: const Key('live2-header'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium,
+          if (!shared)
+            Flexible(
+              child: Text(
+                [
+                  '${match.us}–${match.them}',
+                  // A match never ended in Rapportering keeps counting
+                  // (2026-12-09: 361'): say so instead of the minute.
+                  if (overdue)
+                    swedish ? 'Klockan går' : 'Clock running'
+                  else if (match.minute != null)
+                    "${match.minute! + 1}'",
+                ].join(' · '),
+                key: const Key('live2-header'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium,
+              ),
             ),
-          ),
           const SizedBox(width: 8),
           // Matchläge: the blocks work in the background, not as a form
           // to finish (§7).

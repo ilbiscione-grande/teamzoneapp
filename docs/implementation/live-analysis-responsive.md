@@ -143,3 +143,125 @@ det här dokumentet.
    rekommendationen en rad, som i dag.
 4. Ett matchhuvud på bred skärm med resultat och klocka, där fasflikarna
    flyttar in i menyn under match.
+
+## 9. Godkänt 2026-12-13, med kompletteringar
+
+Användaren godkände huvudinriktningen och alla fyra besluten. Följande
+kompletteringar gäller:
+
+1. **Brytpunkterna 600, 1024, 1280 och höjd 480 är utgångspunkter.**
+   Komponenternas faktiska behov avgör. Hänsyn tas till webbläsarens yta,
+   textskalning, panelbredd och höjd.
+2. **Rapporteringspanelen:** användarens senaste val (synlig eller dold)
+   sparas per enhet och påverkar inga andra. Blir fönstret för smalt
+   ligger valet kvar och används igen när det blir bredare. Layouten
+   förbereds för justerbar bredd, men det krävs inte nu.
+3. **Fasta platser:** den aktiva instruktionen står ovanför
+   rekommendationen när de visas lodrätt, och till vänster om den när de
+   visas sida vid sida. Aktiva instruktioner och utvärderingsknappar går
+   före historik och alternativ.
+4. **Ett gemensamt matchhuvud** utan dubblerat resultat och dubblerad
+   klocka. Rapporteringspanelen börjar direkt med rapporteringen.
+   Klockans kontroller finns kvar i huvudet, med befintlig logik och
+   behörighet.
+5. **Surfplatta:** ingen tom yta mellan spåren och instruktionerna.
+   Ordningen är spår, aktiva instruktioner och rekommendation, matchbild
+   och sist övrigt. Skärmen fylls inte bara för att det finns plats.
+6. **Bred skärm:** högst två frågor och en rekommendation. Alternativ och
+   tidigare beslut har lägre visuell prioritet och rullas separat när
+   höjden inte räcker.
+7. **Liggande mobil:** tre kolumner verifieras med långa frågor, många
+   svar, aktiv instruktion och rekommendation. Blir kolumnerna för smala
+   byts layouten.
+8. **Verifiering** utöver R5:
+   - långa frågor och svar
+   - flera aktiva instruktioner
+   - en aktiv instruktion samtidigt som en ny rekommendation
+   - inga frågor och ingen rekommendation
+   - textskalning
+   - ändrad fönsterstorlek under rapportering
+   - sparade val
+   - surfplatta i båda lägena
+   - laptop med och utan panel
+
+   Testerna görs i en öppnad match. Saknas en fysisk surfplatta
+   dokumenteras det som kvar.
+9. **Avgränsning:** inga nya frågor eller lösningar, och inga ändringar i
+   motor, datamodell eller synk utom för att bevara funktion.
+
+## 10. Byggt (R1–R5), 2026-12-13
+
+| Steg | Var |
+|---|---|
+| R1 Layoutregler, sparat panelval, GlobalKeys | `live_layout.dart`. `analysis_live_phase.dart` sparar valet under `live2.panel`. Rapporteringen och analysen har var sin `GlobalKey`. |
+| R2 Liggande mobil och surfplatta | `match_mode_view.dart` (`_short`, `_medium`) och en lägre knapprad i `workspace_view.dart` |
+| R3 Bred skärm | `match_mode_view.dart` (`_wide`), `match_mode_side.dart` (matchbildsrad, andra lösningar, tidigare beslut) |
+| R4 Delad arbetsyta | `match_live_view.dart` (rapporteringen som panel, layout efter sitt eget utrymme), `match_live_pitch_mode.dart` (huvudet respekterar rättigheter och har knappen ▤), `SharedMatchHead` (analysen visar inte resultatet en gång till) |
+| R5 Tester | `test/live_analysis_responsive_test.dart` (22 tester) och `test/match_live_analysis_ui_test.dart` (gruppen "the shared workspace", skärmbilder) |
+
+**Avvikelser från förslaget, och varför:**
+
+- **Bred layout från 900 px i analysens egen bredd, inte 1024.**
+  Brytpunkterna gäller analysens yta. Mittdelen med två spår (minst
+  280 px vardera) och högerspalten (340 px) får plats från 900 px. Den
+  delade arbetsytan (fönstret) börjar fortfarande vid 1024, och panelen
+  är på från 1280.
+- **Låg skärm från 600 px bredd.** Tre kolumner kräver 760 px. Under det
+  (till exempel liggande mobil med stor text) visas det starkaste spåret
+  bredvid mittrutan, som på en låg telefon.
+- **Utvärderingsknapparna två och två** när rutan är smalare än 300 px.
+  Annars bröts "Fungerar" mitt i ordet i liggande läge.
+- **Analysens egen topprad finns kvar på bred skärm,** men utan resultat
+  och minut. Där ligger fortfarande lägesknappen, matchbilden och synken.
+  Kan flyttas in i huvudet senare.
+- **Panelbredd:** 360 px, och 400 px från 1800 px. Bredden räknas på ett
+  enda ställe (`reportingPanelWidth`), så att den kan bli justerbar.
+- **Planläge erbjuds inte i den delade arbetsytan.** Rapporteringen är
+  då en panel. I flikläget och på mobil finns Planläge kvar.
+
+**Verifierat automatiskt** i alla åtta storlekar, med textskala 1,0 och
+1,3:
+
+- **Långa texter syns hela:** långa frågor och svar (paketet förlängt i
+  testet), två aktiva instruktioner (en med lång text) och en
+  rekommendation samtidigt. Ingen text klipps (`didExceedMaxLines`) och
+  inget overflow.
+- **Knapparna räcker till:**
+  - svars- och utvärderingsknappar är minst 48 px
+  - utvärderingen av den senaste instruktionen och minst ett svar i varje
+    synligt spår nås utan att rulla
+  - ett svar och en utvärdering registreras
+- **Placeringen:**
+  - bred skärm: instruktionerna står över rekommendationen och spåren
+    sida vid sida
+  - surfplatta: instruktion och rekommendation står sida vid sida, direkt
+    under spåren (mindre än 40 px emellan)
+- **Tomma lägen:** inga frågor och ingen rekommendation ger en lugn text.
+- **Delad arbetsyta:**
+  - ett matchhuvud, ingen växel och inget dubblerat resultat
+  - klockan sköts från huvudet
+  - en händelse i panelen öppnar sitt ark, och ett svar bredvid
+    registreras, utan flikbyte
+- **Panelvalet** sparas på enheten, finns kvar när fönstret är för smalt
+  och kommer tillbaka.
+- **Storleksbyte mitt i matchen:** byten mellan 390×844, 844×390,
+  768×1024, 1920×1080 och 1366×768 behåller samma rapportering (klocka,
+  kö, räknare) och samma spår (`same` State).
+
+Skärmbilder från testet, med riktiga widgets och typsnitt och en match
+under spel:
+
+| | |
+|---|---|
+| ![390×844](live-analysis-responsive/390x844-analys.png) | ![844×390](live-analysis-responsive/844x390-analys.png) |
+| ![768×1024](live-analysis-responsive/768x1024-analys.png) | ![1280×800 utan panel](live-analysis-responsive/1280x800-delad-utan-panel.png) |
+| ![1366×768 med panel](live-analysis-responsive/1366x768-delad-med-panel.png) | ![1920×1080 med panel](live-analysis-responsive/1920x1080-delad-med-panel.png) |
+
+**Kvar att verifiera manuellt:**
+
+1. En öppnad testmatch på test.teamzoneapp.se med fönstret draget från
+   360 till 1920 px.
+2. Telefonen i stående och liggande läge.
+3. Två ledare på olika enheter samtidigt.
+4. En fysisk surfplatta. Det finns ingen här, så den står kvar som
+   manuell verifiering.

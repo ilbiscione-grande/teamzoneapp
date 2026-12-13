@@ -15,6 +15,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_layout.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_answers.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
@@ -170,8 +171,12 @@ class _Workspace extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LiveTopBar(controller: controller),
-          Expanded(child: MatchModeBody(controller: controller)),
-          _Actions(controller: controller),
+          Expanded(
+            child: MatchModeBody(
+              controller: controller,
+              bar: _Actions(controller: controller),
+            ),
+          ),
         ],
       );
     }
@@ -316,33 +321,47 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final swedish = AppStrings.of(context).isSwedish;
     final edit = controller.canEdit;
+    // A lying phone (responsive R2): one line, the icon beside the word,
+    // so the questions keep the height. Still 48 px to tap.
+    final low =
+        MediaQuery.sizeOf(context).height <
+        shortBelowHeight * textScaleOf(context);
     Widget action(
       String key,
       IconData icon,
       String label,
       VoidCallback? onPressed,
-    ) => Expanded(
-      child: TextButton(
-        key: Key('live2-$key'),
-        style: TextButton.styleFrom(
-          minimumSize: const Size.fromHeight(56),
-          padding: const EdgeInsets.symmetric(horizontal: 2),
+    ) {
+      final text = Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.labelSmall,
+      );
+      return Expanded(
+        child: TextButton(
+          key: Key('live2-$key'),
+          style: TextButton.styleFrom(
+            minimumSize: Size.fromHeight(low ? 48 : 56),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+          ),
+          onPressed: onPressed,
+          child: low
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 20),
+                    const SizedBox(width: 4),
+                    Flexible(child: text),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [Icon(icon), text],
+                ),
         ),
-        onPressed: onPressed,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          ],
-        ),
-      ),
-    );
+      );
+    }
     return Material(
       elevation: 3,
       child: SafeArea(

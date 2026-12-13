@@ -59,11 +59,36 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
     unawaited(_store.write(reportStripKey, on ? 'on' : 'off'));
   }
 
+  /// The reporting panel beside the analysis on a wide screen (R4): the
+  /// user's last choice on this device, null until they choose. A window
+  /// too narrow for it hides the panel but keeps the choice.
+  bool? _panelChoice;
+
+  /// Both parts move between the tabs and the shared workspace without
+  /// starting over: the clock, a half-typed note, a half-tapped answer.
+  final _reportingKey = GlobalKey(debugLabel: 'live-reporting');
+  final _analysisKey = GlobalKey(debugLabel: 'live-analysis');
+  bool _sharedShown = false;
+
+  Future<void> _loadPanel() async {
+    final value = await _store.read(reportingPanelKey);
+    if (!mounted || value == null) return;
+    setState(() => _panelChoice = value == 'on');
+  }
+
+  void _setPanel(bool on) {
+    setState(() => _panelChoice = on);
+    unawaited(_store.write(reportingPanelKey, on ? 'on' : 'off'));
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (LiveAnalysis2.enabled) unawaited(_loadStrip());
+    if (LiveAnalysis2.enabled) {
+      unawaited(_loadStrip());
+      unawaited(_loadPanel());
+    }
     final services = matchAnalysisOf(widget.calendar);
     if (services != null) {
       final sync = AnalysisSync(
@@ -117,6 +142,95 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
     final strings = AppStrings.of(context);
     final sync = _sync;
     final available = sync != null && sync.available;
+    // Reporting and analysis side by side on a wide screen (responsive R4,
+    // approved 2026-12-13): no tabs, one header across both.
+    final window = MediaQuery.sizeOf(context).width;
+    final textScale = textScaleOf(context);
+    final shared =
+        available &&
+        LiveAnalysis2.enabled &&
+        sharedWorkspace(window, textScale: textScale);
+    if (shared != _sharedShown) {
+      _sharedShown = shared;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onCompact?.call(
+          shared || (_analysis && LiveAnalysis2.enabled) || _reportingCompact,
+        );
+      });
+    }
+    final analysisPart = available
+        ? KeyedSubtree(
+            key: _analysisKey,
+            child: TickerMode(
+              enabled: shared || _analysis,
+              // Live Analysis 2.0 (step 1d) replaces the old Analys
+              // only in builds that ask for it.
+              child: LiveAnalysis2.enabled
+                  ? LiveAnalysisWorkspace(
+                      sync: sync,
+                      loadMatch: () => widget.match.getSnapshot(widget.eventId),
+                      matchChanges: widget.calendar.preparation.watchEventLive(
+                        widget.eventId,
+                      ),
+                      onController: (controller) {
+                        if (mounted) {
+                          setState(() => _workspace = controller);
+                        }
+                      },
+                    )
+                  : _MatchAnalysisLive(
+                      sync: sync,
+                      eventId: widget.eventId,
+                      calendar: widget.calendar,
+                      match: widget.match,
+                    ),
+            ),
+          )
+        : null;
+    Widget reportingPart(_SharedLive? beside) => KeyedSubtree(
+      key: _reportingKey,
+      child: _MatchLiveView(
+        key: ValueKey('match-live-reporting-${widget.eventId}'),
+        eventId: widget.eventId,
+        calendar: widget.calendar,
+        match: widget.match,
+        sides: widget.sides,
+        onPhase: widget.onPhase,
+        shared: beside,
+        onCompact: (value) {
+          if (value == _reportingCompact) return;
+          _reportingCompact = value;
+          if (!_analysis) widget.onCompact?.call(value);
+          if (mounted) setState(() {});
+        },
+      ),
+    );
+    if (shared) {
+      final panel = reportingPanelShown(
+        window,
+        textScale: textScale,
+        choice: _panelChoice,
+      );
+      return reportingPart(
+        _SharedLive(
+          analysis: SharedMatchHead(child: analysisPart!),
+          panel: panel,
+          panelWidth: reportingPanelWidth(window),
+          panelButton: IconButton(
+            key: const Key('live-panel-toggle'),
+            tooltip: panel
+                ? strings.pick('Dölj rapporteringen', 'Hide reporting')
+                : strings.pick('Visa rapporteringen', 'Show reporting'),
+            color: Colors.white,
+            isSelected: panel,
+            icon: const Icon(Icons.view_sidebar_outlined),
+            selectedIcon: const Icon(Icons.view_sidebar),
+            onPressed: () => _setPanel(!panel),
+          ),
+        ),
+      );
+    }
     final slim = _reportingCompact && !_analysis;
     final analysisHead = available && _analysis && LiveAnalysis2.enabled;
     // The tree keeps its shape whether or not Analys is offered, so
@@ -215,47 +329,8 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
             child: IndexedStack(
               index: available && _analysis ? 1 : 0,
               children: [
-                _MatchLiveView(
-                  key: ValueKey('match-live-reporting-${widget.eventId}'),
-                  eventId: widget.eventId,
-                  calendar: widget.calendar,
-                  match: widget.match,
-                  sides: widget.sides,
-                  onPhase: widget.onPhase,
-                  onCompact: (value) {
-                    if (value == _reportingCompact) return;
-                    _reportingCompact = value;
-                    if (!_analysis) widget.onCompact?.call(value);
-                    if (mounted) setState(() {});
-                  },
-                ),
-                if (available)
-                  TickerMode(
-                    enabled: _analysis,
-                    // Live Analysis 2.0 (step 1d) replaces the old Analys
-                    // only in builds that ask for it.
-                    child: LiveAnalysis2.enabled
-                        ? LiveAnalysisWorkspace(
-                            sync: sync,
-                            loadMatch: () =>
-                                widget.match.getSnapshot(widget.eventId),
-                            matchChanges: widget.calendar.preparation
-                                .watchEventLive(widget.eventId),
-                            onController: (controller) {
-                              if (mounted) {
-                                setState(() => _workspace = controller);
-                              }
-                            },
-                          )
-                        : _MatchAnalysisLive(
-                            sync: sync,
-                            eventId: widget.eventId,
-                            calendar: widget.calendar,
-                            match: widget.match,
-                          ),
-                  )
-                else
-                  const SizedBox.shrink(),
+                reportingPart(null),
+                analysisPart ?? const SizedBox.shrink(),
               ],
             ),
           ),
@@ -354,4 +429,19 @@ class _AnalysisHead extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the shared workspace hands the reporting view: the analysis to
+/// stand beside it, whether the panel shows, and the button for it.
+class _SharedLive {
+  const _SharedLive({
+    required this.analysis,
+    required this.panel,
+    required this.panelWidth,
+    required this.panelButton,
+  });
+  final Widget analysis;
+  final bool panel;
+  final double panelWidth;
+  final Widget panelButton;
 }
