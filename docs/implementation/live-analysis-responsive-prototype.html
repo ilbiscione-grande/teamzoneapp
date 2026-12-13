@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liveanalys – responsivt Matchläge, prototyper</title>
+<style>
+  :root {
+    --bg: #e9edf2; --ink: #1b1f24; --quiet: #5d6670; --line: #d5dbe2; --page: #f4f5f7;
+    --blue: #2f5d8f; --blue-soft: #e3ecf6; --green: #2e7d32; --green-soft: #e8f3e9;
+    --amber: #b26a00; --red: #c62828; --head: #e4e7eb; --navy: #2b4d78;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header.doc { max-width: 1100px; margin: 0 auto; padding: 24px 20px 4px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 34px 0 4px; }
+  .doc p, .doc li { color: var(--quiet); max-width: 860px; }
+  section { max-width: 1960px; margin: 0 auto; padding: 0 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; margin: 12px 0 8px; }
+  figure { margin: 0; }
+  figcaption { margin: 8px 2px 0; color: var(--quiet); font-size: 13px; max-width: 560px; }
+  figcaption b { color: var(--ink); }
+  .holder { overflow: hidden; border: 1px solid #98a4b1; border-radius: 14px; background: #fff; }
+  .screen { transform-origin: 0 0; background: var(--page); display: flex; flex-direction: column; font-size: 14px; overflow: hidden; }
+  /* Shared pieces */
+  .hd { flex: none; height: 52px; background: var(--head); display: flex; align-items: center; gap: 10px; padding: 0 10px 0 6px; }
+  .hd .back { width: 40px; text-align: center; font-size: 20px; }
+  .hd .t { font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hd .score { font-weight: 800; font-size: 16px; margin-right: 6px; }
+  .hd .clock { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .seg { display: inline-flex; border: 1px solid #9aa5b1; border-radius: 18px; overflow: hidden; font-size: 13px; }
+  .seg span { padding: 5px 12px; }
+  .seg .on { background: #d4e2f3; font-weight: 600; }
+  .ico { width: 34px; height: 34px; border-radius: 17px; display: inline-flex; align-items: center; justify-content: center; color: var(--quiet); font-size: 16px; }
+  .ico.on { background: #d4e2f3; color: var(--navy); }
+  .top { flex: none; display: flex; align-items: center; gap: 14px; padding: 8px 14px 2px; }
+  .top b { font-size: 16px; }
+  .top .sp { flex: 1; }
+  .pic { flex: none; margin: 6px 12px 0; padding: 7px 10px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 13px; }
+  .pic b { font-weight: 700; }
+  .pic .lab { color: var(--quiet); margin-right: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .track { background: transparent; border-left: 4px solid var(--blue); padding: 6px 8px 8px 12px; }
+  .track.them { border-left-color: var(--red); }
+  .track .tag { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--blue); }
+  .track.them .tag { color: var(--red); }
+  .track .tag i { font-style: normal; font-weight: 500; letter-spacing: 0; color: var(--blue); font-size: 13px; }
+  .track .q { font-weight: 700; font-size: 16px; margin: 4px 0 2px; }
+  .track .hint { font-size: 12px; color: var(--quiet); margin-bottom: 4px; }
+  .ans { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .ans span { min-width: 56px; height: 48px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #a6b0bb; border-radius: 10px; background: #fff; color: var(--navy); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .card.rec { border-color: #9ccca0; background: var(--green-soft); }
+  .cmd { font-weight: 800; font-size: 16px; letter-spacing: .02em; }
+  .ins { margin: 3px 0; }
+  .why, .meta { font-size: 12.5px; color: var(--quiet); }
+  .req { font-size: 12.5px; }
+  .use { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .btn { background: var(--green); color: #fff; border-radius: 22px; height: 44px; display: inline-flex; align-items: center; padding: 0 28px; font-weight: 700; }
+  .lnk { color: var(--blue); font-size: 13px; }
+  .evals { display: flex; gap: 6px; margin-top: 8px; }
+  .evals span { flex: 1; height: 46px; display: flex; align-items: center; justify-content: center; text-align: center; border: 1px solid #a6b0bb; border-radius: 10px; background: #fff; font-size: 12.5px; color: var(--navy); }
+  .bar { flex: none; height: 56px; display: flex; border-top: 2px solid #222; background: #fff; }
+  .bar span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11.5px; gap: 2px; }
+  .bar span::before { content: attr(data-i); font-size: 15px; }
+  .hint-new { outline: 2px dashed #e08a00; outline-offset: 2px; }
+  .lbl { font-size: 11px; font-weight: 700; letter-spacing: .05em; color: var(--quiet); text-transform: uppercase; margin: 10px 0 6px; }
+  .list div { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+  .list div:last-child { border-bottom: 0; }
+  .list .m { color: var(--quiet); font-variant-numeric: tabular-nums; }
+  /* Reporting panel */
+  .rep { background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+  .sb { margin: 10px; border-radius: 12px; background: linear-gradient(90deg, #355d8d, #1e2f48); color: #fff; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .sb .n { font-size: 12px; font-weight: 700; }
+  .sb .g { font-size: 26px; font-weight: 800; }
+  .sb .c { text-align: center; font-size: 11px; opacity: .9; }
+  .sb .c b { display: block; font-size: 20px; }
+  .goal { display: flex; gap: 8px; margin: 0 10px; }
+  .goal span { flex: 1; height: 44px; border-radius: 10px; background: #e7eef7; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; }
+  .evg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px; }
+  .evg span { height: 58px; border-radius: 10px; background: #eef1f7; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+  .evg span::before { content: attr(data-i); font-size: 16px; }
+  .rep .list { margin: 0 12px; }
+  .col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pad { padding: 8px 12px; }
+  .grow { flex: 1; min-height: 0; overflow: hidden; }
+  .note { font-size: 12px; color: var(--quiet); }
+  .tagnew { display: inline-block; font-size: 11px; background: #fff3d6; color: #7a4b00; border: 1px solid #e8c375; border-radius: 10px; padding: 0 7px; margin-left: 6px; }
+  table.bp { border-collapse: collapse; margin: 10px 0 0; font-size: 14px; background: #fff; }
+  table.bp td, table.bp th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  table.bp th { background: #f1f4f7; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Liveanalys – Matchläge på alla skärmar</h1>
+  <p>Prototyper för förslaget i <code>docs/implementation/live-analysis-responsive.md</code>. Varje ram är ritad i den
+  logiska storleken (px) och förminskad för att få plats. Samma analys, samma kontroller och samma komponenter i
+  alla ramar: det är bara placeringen som ändras. Exempel: match mot Yesterday United, 2–1, minut 33.</p>
+  <p>Två saker är lika överallt: <b>Vi har bollen</b> står alltid till vänster eller överst och <b>De har bollen</b>
+  till höger eller under. En större skärm ger <b>inte</b> fler frågor eller fler rekommendationer, den visar det som
+  annars ligger bakom ett tryck (matchbild, aktiva instruktioner, alternativ, tidigare beslut, händelser).</p>
+</header>
+
+<section>
+  <h2>1. Mobil (under 600 px) – som i dag</h2>
+  <div class="row" id="phones"></div>
+  <h2>2. Surfplatta (600–1023 px)</h2>
+  <div class="row" id="tablets"></div>
+  <h2>3. Laptop och dator (från 1024 px) – rapportering och analys i samma arbetsyta</h2>
+  <div class="row" id="desks"></div>
+  <h2>4. Brytpunkter</h2>
+  <table class="bp">
+    <tr><th>Tillgänglig yta (för analysen, efter textskalning)</th><th>Matchläge</th><th>Rapportering</th></tr>
+    <tr><td>Bredd &lt; 600</td><td>En kolumn: spår över spår, mittrutan fast nederst. Under 480 px höjd med mittruta: bara det starkaste spåret.</td><td>Egen flik (växeln), analysraden kan slås på.</td></tr>
+    <tr><td>Bredd ≥ 600, höjd &lt; 480 (liggande mobil)</td><td>Tre kolumner: Vi har bollen · De har bollen · mittrutan. Toppraden går upp i huvudet.</td><td>Egen flik.</td></tr>
+    <tr><td>600–1023</td><td>Spåren sida vid sida; matchbilden som en rad; rekommendation och aktiv instruktion sida vid sida under.</td><td>Egen flik. Analysraden kan slås på.</td></tr>
+    <tr><td>≥ 1024</td><td>Mitten: spåren sida vid sida och matchbilden. Höger: rekommendation, aktiva instruktioner, alternativ, tidigare beslut.</td><td>Panel till vänster (360 px), av/på med en knapp. På från 1280 px, av under.</td></tr>
+  </table>
+</section>
+
+<script>
+// Pieces, shared by every frame.
+const P = {
+  head: (o = {}) => `<div class="hd">
+      <span class="back">←</span>
+      <span class="t">${o.title || 'Mot Yesterday United'}</span>
+      ${o.score ? `<span class="score">2–1</span><span class="clock">33:10 ▶</span>` : ''}
+      ${o.panel ? `<span class="ico on" title="Rapporteringspanelen">▤</span>` : ''}
+      ${o.seg === false ? '' : `<span class="seg"><span>▣${o.segText ? ' Rapportering' : ''}</span><span class="on">↗ Analys</span></span>`}
+      ${o.mode ? `<span class="ico" title="Matchläge ⇄ Fördjupat">⚡</span>` : ''}
+      <span class="ico">⋮</span></div>`,
+  top: (o = {}) => `<div class="top">${o.score === false ? '' : '<b>2–1 · 33\'</b>'}<span class="sp"></span>
+      <span class="ico">⚡</span><span class="ico">▦</span><span class="ico">☁</span></div>`,
+  pic: (o = {}) => `<div class="pic"><span class="lab">Matchbilden</span><b>4-4-2</b> · Hög styrande press · Kort uppspel · Kantorienterat${o.more ? ' · <span class="lnk">2 att kontrollera</span>' : ''}</div>`,
+  picBig: () => `<div class="card"><div class="lbl" style="margin-top:0">Matchbilden</div>
+      <div class="list">
+        <div><span>Grundformation</span><b>4-4-2</b></div>
+        <div><span>Press</span><b>Hög · styrande</b></div>
+        <div><span>Speluppbyggnad</span><b>Kort · via kanten</b></div>
+        <div><span>Vid bollvinst</span><b>Snabbt framåt</b></div>
+        <div><span>Vid bollförlust</span><span class="lnk">att kontrollera</span></div>
+      </div></div>`,
+  us: (o = {}) => `<div class="track"><div class="tag">VI HAR BOLLEN <i>Byt</i></div>
+      <div class="q">Presshöjd</div>${o.hint ? '<div class="hint">Det de brukar göra</div>' : ''}
+      <div class="ans"><span>Hög</span><span>Mellanhög</span><span>Låg</span><span>Varierande</span><span>?</span></div></div>`,
+  them: () => `<div class="track them"><div class="tag">DE HAR BOLLEN <i>Byt</i></div>
+      <div class="q">Söker ytterbacken inåt mot mitten?</div><div class="hint">Ser du det igen?</div>
+      <div class="ans"><span>Ja</span><span>Ibland</span><span>Nej</span><span>?</span></div></div>`,
+  rec: (o = {}) => `<div class="card rec"><div class="cmd">STÄNG INSIDAN</div>
+      <div class="ins">YF styr utåt. Närmaste CM stänger passningen in centralt.</div>
+      <div class="why">Deras kantuppspel söker en central, pressbar mottagare.</div>
+      <div class="req">Kräver: CM nära nog att kliva.</div>
+      <div class="use"><span class="btn">Använd</span><span class="lnk">${o.more === false ? '' : 'Fler (2)'}</span></div></div>`,
+  recRow: () => `<div class="card" style="padding:8px 12px"><span class="lnk">💡 Förslag:</span> <b>STÄNG INSIDAN</b> <span style="float:right" class="lnk">›</span></div>`,
+  active: () => `<div class="card"><div style="display:flex;justify-content:space-between"><span class="cmd">▶ FÄLLA KANT</span><span class="meta">given 23' · Senast: Delvis</span></div>
+      <div class="evals"><span>Fungerar</span><span>Delvis</span><span>Fungerar inte</span><span>För tidigt</span></div></div>`,
+  alts: () => `<div class="card"><div class="lbl" style="margin-top:0">Andra lösningar</div><div class="list">
+      <div><b>HITTA FRIA</b><span class="m">Situationsberoende</span></div>
+      <div><b>FÖRDRÖJ</b><span class="m">Situationsberoende</span></div>
+      <div><span class="lnk">+ Egen instruktion</span><span></span></div></div></div>`,
+  past: () => `<div class="card"><div class="lbl" style="margin-top:0">Tidigare beslut</div><div class="list">
+      <div><span>FÄLLA KANT</span><span class="m">23' · Delvis, Fungerar</span></div>
+      <div><span>SEX HÖG</span><span class="m">12' · avslutad 20'</span></div></div></div>`,
+  bar: (o = {}) => `<div class="bar" ${o.h ? `style="height:${o.h}px"` : ''}><span data-i="⚠">Problem</span><span data-i="💡">Möjlighet</span><span data-i="⚑">Fast sit.</span><span data-i="☰">Övrigt</span><span data-i="↶">Ångra</span></div>`,
+  rep: (w, o = {}) => `<div class="rep" style="width:${w}px">
+      <div class="sb"><div><div class="n">P2012</div><div class="g">2</div></div><div class="c">1:a halvlek<b>33:10</b>▶ ‖</div><div style="text-align:right"><div class="n">Yesterday U.</div><div class="g">1</div></div></div>
+      <div class="goal"><span>⚽ Mål P2012</span><span>⚽ Mål Yesterday</span></div>
+      <div class="evg"><span data-i="⇄">Byte</span><span data-i="◎">Avslut</span><span data-i="▭">Foul</span><span data-i="⚑">Hörna</span><span data-i="◒">Frispark</span><span data-i="⊙">Straff</span><span data-i="✋">Räddning</span><span data-i="✚">Skada</span><span data-i="≡">Anteckning</span></div>
+      <div class="lbl" style="margin-left:12px">Händelser</div>
+      <div class="list grow">
+        <div><span>⚽ Mål · Nr 9</span><span class="m">31'</span></div>
+        <div><span>⇄ Byte 14 → 7</span><span class="m">28'</span></div>
+        <div><span>⚽ Mål Yesterday</span><span class="m">19'</span></div>
+        <div><span>◎ Avslut · Nr 11</span><span class="m">14'</span></div>
+        <div><span>⚽ Mål · Nr 7</span><span class="m">6'</span></div>
+      </div></div>`,
+};
+
+function frame(target, w, h, scale, inner, caption) {
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<div class="holder" style="width:${Math.round(w * scale)}px;height:${Math.round(h * scale)}px">
+      <div class="screen" style="width:${w}px;height:${h}px;transform:scale(${scale})">${inner}</div></div>
+      <figcaption>${caption}</figcaption>`;
+  document.getElementById(target).appendChild(fig);
+}
+
+// 1. Phones
+frame('phones', 360, 640, 0.62, `${P.head()}${P.top()}
+  <div class="grow pad col">${P.us()}</div>
+  <div class="pad" style="padding-top:0">${P.active()}</div>${P.bar()}`,
+  '<b>360×640</b> – oförändrat. Med en aktiv instruktion och under 480 px kvar visas bara det starkaste spåret.');
+frame('phones', 390, 844, 0.62, `${P.head()}${P.top()}
+  <div class="grow pad col">${P.us()}${P.them()}</div>
+  <div class="pad" style="padding-top:0">${P.rec()}</div>${P.bar()}`,
+  '<b>390×844</b> – oförändrat: två spår, en rekommendation fast ovanför knappraden.');
+frame('phones', 844, 390, 0.62, `${P.head({ score: true, mode: false })}
+  <div class="grow" style="display:grid;grid-template-columns:1fr 1fr 300px;gap:10px;padding:8px 10px">
+    <div class="col">${P.us()}</div><div class="col">${P.them()}</div><div class="col">${P.active()}</div></div>
+  ${P.bar({ h: 46 })}`,
+  '<b>844×390, liggande mobil</b> <span class="tagnew">nytt</span> – i dag klipps det andra spåret. Tre kolumner, toppraden går upp i huvudet (2–1 · 33:10), lägre knappsrad.');
+
+// 2. Tablets
+frame('tablets', 768, 1024, 0.56, `${P.head({ segText: true })}${P.top()}${P.pic()}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px">${P.us()}${P.them()}</div>
+  <div class="grow"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 12px">${P.active()}${P.rec()}</div>${P.bar()}`,
+  '<b>768×1024, stående surfplatta</b> <span class="tagnew">nytt</span> – spåren sida vid sida, matchbilden som en rad, aktiv instruktion och rekommendation bredvid varandra. Ytan mellan växer och krymper; spår och rutor står still.');
+frame('tablets', 1024, 768, 0.56, `${P.head({ segText: true, mode: true, panel: false })}${P.top()}
+  <div class="grow" style="display:grid;grid-template-columns:1fr 340px;gap:0">
+    <div class="col">${P.pic()}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px">${P.us()}${P.them()}</div></div>
+    <div class="col pad" style="border-left:1px solid var(--line)">${P.active()}${P.rec()}${P.alts()}</div></div>${P.bar()}`,
+  '<b>1024×768, liggande surfplatta</b> <span class="tagnew">nytt</span> – mitten och höger. Rapporteringspanelen är av här (knappen ▤ slår på den, se nästa).');
+frame('tablets', 1024, 768, 0.56, `${P.head({ seg: false, panel: true, score: false, mode: true })}
+  <div class="grow" style="display:flex">${P.rep(340)}
+    <div class="col" style="flex:1">${P.top({ score: false })}${P.pic()}
+      <div class="col pad">${P.us()}${P.them()}</div><div class="grow"></div>
+      <div class="pad">${P.active()}</div>${P.bar()}</div></div>`,
+  '<b>1024×768 med rapporteringspanelen</b> <span class="tagnew">möjligt</span> – för den ensamma ledaren på en stor surfplatta: rapportering till vänster, analysen i en kolumn till höger. Ingen flik behövs. Rekommendationen visas här som i mobilen (en sak åt gången).');
+
+// 3. Laptop and desktop
+frame('desks', 1366, 768, 0.5, `${P.head({ seg: false, panel: true, score: true, mode: true, title: 'P2012 – Yesterday United' })}
+  <div class="grow" style="display:flex">${P.rep(340)}
+    <div class="col" style="flex:1;min-width:0">${P.pic({ more: true })}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px">${P.us()}${P.them()}</div>
+      <div class="grow"></div>${P.bar()}</div>
+    <div class="col pad" style="width:360px;border-left:1px solid var(--line)">${P.active()}${P.rec()}${P.alts()}${P.past()}</div></div>`,
+  '<b>1366×768, laptop</b> <span class="tagnew">nytt</span> – en rubrikrad med resultat och klocka. Vänster rapportering, mitten spåren och matchbilden, höger det som ska göras och utvärderas. Aktiv instruktion överst och rekommendationen under, båda samtidigt: en ny rekommendation flyttar inte instruktionen. Låg höjd: inget i mitten behöver rullas.');
+frame('desks', 1280, 800, 0.5, `${P.head({ seg: false, panel: false, score: true, mode: true, title: 'P2012 – Yesterday United' })}
+  <div class="grow" style="display:flex">
+    <div class="col" style="flex:1;min-width:0">${P.pic({ more: true })}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px 16px">${P.us()}${P.them()}</div>
+      <div class="grow"></div>${P.bar()}</div>
+    <div class="col pad" style="width:380px;border-left:1px solid var(--line)">${P.active()}${P.rec()}${P.alts()}${P.past()}</div></div>`,
+  '<b>1280×800, analytiker utan rapportering</b> – panelen dold (▤ av). Hela bredden till analysen, samma platser för spår och rutor.');
+frame('desks', 1920, 1080, 0.38, `${P.head({ seg: false, panel: true, score: true, mode: true, title: 'P2012 – Yesterday United' })}
+  <div class="grow" style="display:flex">${P.rep(400)}
+    <div class="col" style="flex:1;min-width:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:14px 18px">${P.us()}${P.them()}</div>
+      <div style="padding:0 18px;max-width:720px">${P.picBig()}</div>
+      <div class="grow"></div>${P.bar()}</div>
+    <div class="col pad" style="width:420px;border-left:1px solid var(--line)">${P.active()}${P.rec()}${P.alts()}${P.past()}</div></div>`,
+  '<b>1920×1080, stor skärm</b> – samma struktur. Matchbilden utfälld per spelfas i stället för en rad. Fortfarande två frågor och en rekommendation.');
+// ?only=desks shows one row alone (for screenshots).
+const only = new URLSearchParams(location.search).get('only');
+if (only) {
+  document.querySelector('header.doc').style.display = 'none';
+  for (const el of document.querySelectorAll('section > *')) {
+    if (el.id !== only) el.style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>

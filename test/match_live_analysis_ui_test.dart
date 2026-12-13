@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -88,6 +92,95 @@ void main() {
       await tester.pumpAndSettle();
     }
   }
+
+  // Screenshots of Live at the sizes the layout must hold (run with
+  // --dart-define=SCREENS=<folder>); skipped otherwise.
+  const screens = String.fromEnvironment('SCREENS');
+  testWidgets('screenshots of Live at eight sizes', (tester) async {
+    LiveAnalysis2.enabled = true;
+    addTearDown(() => LiveAnalysis2.enabled = false);
+    await tester.runAsync(() async {
+      for (final (family, files) in [
+        ('Geist', ['Regular', 'Medium', 'SemiBold', 'Bold']),
+        (
+          'BricolageGrotesque',
+          ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'],
+        ),
+      ]) {
+        final loader = FontLoader(family);
+        for (final file in files) {
+          loader.addFont(
+            rootBundle.load('assets/fonts/$family/$family-$file.ttf'),
+          );
+        }
+        await loader.load();
+      }
+      final icons = FontLoader('MaterialIcons')
+        ..addFont(
+          Future.value(
+            ByteData.sublistView(
+              File(const String.fromEnvironment('ICON_FONT')).readAsBytesSync(),
+            ),
+          ),
+        );
+      await icons.load();
+    });
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    Future<void> shot(String name) async {
+      await tester.pumpAndSettle();
+      final view = tester.binding.renderViews.first;
+      final layer = view.debugLayer! as OffsetLayer;
+      final size = tester.view.physicalSize;
+      await tester.runAsync(() async {
+        final image = await layer.toImage(Offset.zero & size);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File(
+          '$screens/$name.png',
+        ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    for (final (w, h) in [
+      (360.0, 640.0),
+      (390.0, 844.0),
+      (844.0, 390.0),
+      (768.0, 1024.0),
+      (1024.0, 768.0),
+      (1280.0, 800.0),
+      (1366.0, 768.0),
+      (1920.0, 1080.0),
+    ]) {
+      tester.view.physicalSize = Size(w, h);
+      await tester.pumpAndSettle();
+      final part = find.byKey(const Key('match-live-part'));
+      // Rapportering first, then Analys.
+      if (find
+          .byKey(const Key('match-live-compact-header'))
+          .evaluate()
+          .isNotEmpty) {
+        await tester.tap(
+          find.descendant(
+            of: part,
+            matching: find.byIcon(Icons.scoreboard_outlined),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      await shot('${w.toInt()}x${h.toInt()}-rapportering');
+      if (part.evaluate().isEmpty) continue;
+      await tester.tap(
+        find
+            .descendant(
+              of: part,
+              matching: find.byIcon(Icons.insights_outlined),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await shot('${w.toInt()}x${h.toInt()}-analys');
+    }
+  }, skip: screens.isEmpty);
 
   testWidgets('the analysis row in Rapportering: off, on, one tap (M5)', (
     tester,
