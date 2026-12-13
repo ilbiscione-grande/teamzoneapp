@@ -278,7 +278,21 @@ rapportering fanns kvar.
 
 **Kvar att verifiera manuellt:**
 
-1. Telefonen i stående och liggande läge (appen installerad från 64b7a55).
+1. Telefonen i stående läge (appen installerad från 64b7a55).
 2. Två ledare på olika enheter samtidigt.
 3. En fysisk surfplatta. Det finns ingen här, så den står kvar som
    manuell verifiering.
+
+## 11. Telefonen bara stående (beslut 2026-12-13)
+
+Telefonen används aldrig liggande. Appen är redan låst i stående läge
+(`SystemChrome.setPreferredOrientations` i `lib/main.dart`, bara
+`portraitUp`). Liggande telefon behöver alltså varken testas eller
+byggas om.
+
+Den låga layouten (`MatchLayout.short`) finns kvar. Den används inte på
+telefonen utan bara när en webbläsare har ett lågt och brett fönster,
+till exempel vid delad skärm.
+
+Låset gäller hela den installerade appen, även på en surfplatta. Liggande
+surfplatta finns därför i dag bara i webbläsaren.
