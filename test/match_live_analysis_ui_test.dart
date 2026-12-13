@@ -89,6 +89,48 @@ void main() {
     }
   }
 
+  testWidgets('the analysis row in Rapportering: off, on, one tap (M5)', (
+    tester,
+  ) async {
+    LiveAnalysis2.enabled = true;
+    addTearDown(() => LiveAnalysis2.enabled = false);
+    final server = FakeAnalysisServer();
+    await openLive(tester, server);
+    // Off by default.
+    expect(find.byKey(const Key('report-strip')), findsNothing);
+    await tester.tap(find.byKey(const Key('report-strip-toggle')));
+    await tester.pumpAndSettle();
+    final strip = find.byKey(const Key('report-strip'));
+    expect(strip, findsOneWidget);
+    // One thing: a question with one answer per tap.
+    final answers = find.descendant(
+      of: strip,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              'report-strip-answer-',
+            ),
+      ),
+    );
+    expect(answers, findsWidgets);
+    await tester.tap(answers.first);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    expect(server.items.values.single['kind'], 'answer');
+    // Rapportering is still there, under the row.
+    expect(
+      find.byKey(const ValueKey('match-live-reporting-played')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const Key('report-strip-close')));
+    await tester.pumpAndSettle();
+    expect(strip, findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('teamzone.analysis.live2.strip'), 'off');
+  });
+
   testWidgets('Analys folds the match header into one row (M4)', (
     tester,
   ) async {

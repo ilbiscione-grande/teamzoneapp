@@ -40,10 +40,30 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
   /// What Rapportering last asked for (Planläge draws its own header).
   bool _reportingCompact = false;
 
+  /// The new analysis, once open; read by Rapportering's analysis row.
+  LiveWorkspaceController? _workspace;
+
+  /// The analysis row in Rapportering (M5 prototype): off by default, on
+  /// or off per device.
+  bool _strip = false;
+
+  static const _store = SharedPreferencesAnalysisStore();
+
+  Future<void> _loadStrip() async {
+    final value = await _store.read(reportStripKey);
+    if (mounted && value == 'on') setState(() => _strip = true);
+  }
+
+  void _setStrip(bool on) {
+    setState(() => _strip = on);
+    unawaited(_store.write(reportStripKey, on ? 'on' : 'off'));
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (LiveAnalysis2.enabled) unawaited(_loadStrip());
     final services = matchAnalysisOf(widget.calendar);
     if (services != null) {
       final sync = AnalysisSync(
@@ -125,30 +145,66 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
               padding: slim
                   ? const EdgeInsets.fromLTRB(8, 4, 8, 0)
                   : const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: SegmentedButton<bool>(
-                key: const Key('match-live-part'),
-                style: slim
-                    ? const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.padded,
-                      )
-                    : null,
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    icon: const Icon(Icons.scoreboard_outlined),
-                    label: Text(strings.pick('Rapportering', 'Reporting')),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<bool>(
+                      key: const Key('match-live-part'),
+                      style: slim
+                          ? const ButtonStyle(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            )
+                          : null,
+                      segments: [
+                        ButtonSegment(
+                          value: false,
+                          icon: const Icon(Icons.scoreboard_outlined),
+                          label: Text(
+                            strings.pick('Rapportering', 'Reporting'),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: const Icon(Icons.insights_outlined),
+                          label: Text(strings.pick('Analys', 'Analysis')),
+                        ),
+                      ],
+                      selected: {_analysis},
+                      onSelectionChanged: (value) => _setPart(value.first),
+                    ),
                   ),
-                  ButtonSegment(
-                    value: true,
-                    icon: const Icon(Icons.insights_outlined),
-                    label: Text(strings.pick('Analys', 'Analysis')),
-                  ),
+                  // M5 prototype: the analysis row in Rapportering.
+                  if (LiveAnalysis2.enabled)
+                    IconButton(
+                      key: const Key('report-strip-toggle'),
+                      tooltip: _strip
+                          ? strings.pick(
+                              'Dölj analysraden',
+                              'Hide analysis row',
+                            )
+                          : strings.pick(
+                              'Visa analysraden',
+                              'Show analysis row',
+                            ),
+                      isSelected: _strip,
+                      icon: const Icon(Icons.insights_outlined),
+                      selectedIcon: const Icon(Icons.insights),
+                      onPressed: () => _setStrip(!_strip),
+                    ),
                 ],
-                selected: {_analysis},
-                onSelectionChanged: (value) => _setPart(value.first),
               ),
             ),
+          ),
+        if (available &&
+            !_analysis &&
+            _strip &&
+            LiveAnalysis2.enabled &&
+            _workspace != null)
+          ReportStrip(
+            controller: _workspace!,
+            onClose: () => _setStrip(false),
+            onOpenAnalysis: () => _setPart(true),
           ),
         Expanded(
           // The status bar is above the switch, so Planläge's own header
@@ -185,6 +241,11 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
                                 widget.match.getSnapshot(widget.eventId),
                             matchChanges: widget.calendar.preparation
                                 .watchEventLive(widget.eventId),
+                            onController: (controller) {
+                              if (mounted) {
+                                setState(() => _workspace = controller);
+                              }
+                            },
                           )
                         : _MatchAnalysisLive(
                             sync: sync,

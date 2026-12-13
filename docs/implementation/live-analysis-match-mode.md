@@ -462,3 +462,24 @@ gäller detta.
   `LiveAnalysis2.enabled`).
 - Testet `match_module_dates_test` ("Next match · Tomorrow") fallerar
   också utan denna ändring. Det beror på datumet och hör inte till M4.
+
+## 18. Byggt: M5 analysrad i Rapportering, prototyp (2026-12-13)
+
+- **Raden är av som standard.** Ikonen bredvid växeln Rapportering ⇄
+  Analys slår på och av raden per enhet (`live2.strip`). Raden ligger
+  mellan växeln och rapporteringen och har ett kryss för att dölja den.
+- **Den visar högst en sak, i denna ordning:**
+  1. En aktiv instruktion som är mogen för utvärdering, samma regel som
+     påminnelsen: "Hur går FÄLLA KANT?" och fyra knappar.
+  2. Den starkaste frågan med ett enda svar, som besvaras med ett tryck.
+     Frågor med flera svar stannar i Analys.
+  3. Rekommendationen, som en rad: "Förslag: STÄNG INSIDAN › Visa". Den
+     öppnar Analys, där hela instruktionen och Använd finns. Kritisk text
+     kortas aldrig av, den läses där.
+- **Samma motor och poster som Analys.** Raden läser samma kontroller och
+  skriver bara analysposter, aldrig till rapporteringskön. Med raden av är
+  Rapportering exakt som förut. Den gamla Analys-vyn påverkas inte.
+- **Kvar att göra innan raden blir permanent** är det manuella testet i
+  §10 punkt 3: växla och rapportera ett mål och ett byte med raden på.
+  Raden byter innehåll efter varje svar, och det måste prövas på plan om
+  det stör.

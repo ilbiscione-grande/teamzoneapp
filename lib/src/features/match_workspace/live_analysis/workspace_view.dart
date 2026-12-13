@@ -32,9 +32,14 @@ class LiveAnalysisWorkspace extends StatefulWidget {
     required this.loadMatch,
     required this.matchChanges,
     this.loadContent,
+    this.onController,
   });
 
   final AnalysisSync sync;
+
+  /// The controller once it is ready: Rapportering's analysis row (M5)
+  /// reads the same one.
+  final ValueChanged<LiveWorkspaceController>? onController;
 
   /// The match clock and score, read again when [matchChanges] signals.
   final Future<MatchSnapshot?> Function() loadMatch;
@@ -84,6 +89,7 @@ class _LiveAnalysisWorkspaceState extends State<LiveAnalysisWorkspace> {
       );
       setState(() => _controller = controller);
       _setMatch();
+      widget.onController?.call(controller);
     } catch (error) {
       AppErrors.caught('live_workspace.open', error);
       if (mounted) setState(() => _failed = true);
