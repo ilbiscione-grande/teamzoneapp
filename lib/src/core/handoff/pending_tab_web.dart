@@ -20,4 +20,7 @@ class PendingTab {
   }
 
   void go(String url) => _window.location.href = url;
+
+  /// The address could not be had: the empty tab goes away again.
+  void close() => _window.close();
 }

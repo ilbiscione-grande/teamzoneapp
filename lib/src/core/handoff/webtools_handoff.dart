@@ -45,22 +45,39 @@ abstract final class WebtoolsHandoff {
       code == null ? url : '$url#$webtoolsHandoffParameter=$code';
 
   /// Opens [url] in a new tab (web) or the browser (Android), signed in.
-  static Future<void> open(String url) async {
+  static Future<void> open(String url) => openWhenReady(() async => url);
+
+  /// Like [open] for an address that is fetched first, such as a board's
+  /// short link. When [url] fails, the waiting tab closes and the error is
+  /// passed on, so the caller can say so.
+  static Future<void> openWhenReady(Future<String> Function() url) async {
     // On the web the tab opens at the tap, before any wait, so no popup
-    // blocker stops it; the address follows once the code is there.
+    // blocker stops it; the address follows once it and the code are there.
     final tab = PendingTab.open();
-    String? code;
+    final code = _handoffCode();
+    final String address;
     try {
-      code = await createCode?.call();
-    } catch (error) {
-      // Only the error's kind: the code itself is never logged.
-      AppErrors.caught('webtools_handoff.create', error.runtimeType);
+      address = await url();
+    } catch (_) {
+      tab?.close();
+      rethrow;
     }
-    final target = signedInUrl(url, code);
+    final target = signedInUrl(address, await code);
     if (tab != null) {
       tab.go(target);
       return;
     }
     await launchUrl(Uri.parse(target), mode: LaunchMode.externalApplication);
+  }
+
+  /// A handoff code, or null; never throws.
+  static Future<String?> _handoffCode() async {
+    try {
+      return await createCode?.call();
+    } catch (error) {
+      // Only the error's kind: the code itself is never logged.
+      AppErrors.caught('webtools_handoff.create', error.runtimeType);
+      return null;
+    }
   }
 }

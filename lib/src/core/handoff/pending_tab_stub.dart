@@ -6,4 +6,6 @@ class PendingTab {
   static PendingTab? open() => null;
 
   void go(String url) {}
+
+  void close() {}
 }

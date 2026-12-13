@@ -206,10 +206,9 @@ Future<void> _openPlanBoard(
   MatchPlanBoard board,
 ) async {
   try {
-    final path = await services.openBoard(board.id);
-    await launchUrl(
-      Uri.parse('$webtoolsOrigin$path'),
-      mode: LaunchMode.externalApplication,
+    // Signed in as the same user (WebtoolsHandoff).
+    await WebtoolsHandoff.openWhenReady(
+      () async => '$webtoolsOrigin${await services.openBoard(board.id)}',
     );
   } catch (_) {
     if (!context.mounted) return;

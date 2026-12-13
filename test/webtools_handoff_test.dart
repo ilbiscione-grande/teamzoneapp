@@ -16,4 +16,11 @@ void main() {
   test('without a code Webtools opens as before', () {
     expect(WebtoolsHandoff.signedInUrl(url, null), url);
   });
+
+  test('a board link that cannot be fetched is passed on to the caller', () {
+    expect(
+      WebtoolsHandoff.openWhenReady(() async => throw StateError('no board')),
+      throwsStateError,
+    );
+  });
 }

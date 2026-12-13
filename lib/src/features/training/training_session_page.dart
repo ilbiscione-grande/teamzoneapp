@@ -1254,10 +1254,9 @@ class _TrainingSessionPageState extends State<_TrainingSessionPage> {
         return;
       }
       try {
-        final path = await passes.openBlockBoard(id);
-        await launchUrl(
-          Uri.parse('$webtoolsOrigin$path'),
-          mode: LaunchMode.externalApplication,
+        // Signed in as the same user (WebtoolsHandoff).
+        await WebtoolsHandoff.openWhenReady(
+          () async => '$webtoolsOrigin${await passes.openBlockBoard(id)}',
         );
       } catch (error) {
         AppErrors.caught('training_session._board', error);
