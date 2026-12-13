@@ -351,7 +351,7 @@ class ActiveInstructions extends StatelessWidget {
                 tooltip: statusText(item.status, swedish: swedish),
                 label: Text(decisionCommand(item, swedish: swedish)),
                 onPressed: () =>
-                    unawaited(_showDecisionSheet(context, controller, item)),
+                    unawaited(showDecisionSheet(context, controller, item)),
               ),
             ),
         ],
@@ -360,7 +360,7 @@ class ActiveInstructions extends StatelessWidget {
   }
 }
 
-Future<void> _showDecisionSheet(
+Future<void> showDecisionSheet(
   BuildContext context,
   LiveWorkspaceController controller,
   AnalysisItem item,

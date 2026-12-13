@@ -59,7 +59,27 @@ class LiveTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(child: _BlockMenu(controller: controller)),
+          // Matchläge: the blocks work in the background, not as a form
+          // to finish (§7).
+          Expanded(
+            child: controller.matchMode
+                ? const SizedBox.shrink()
+                : _BlockMenu(controller: controller),
+          ),
+          // Matchläge ⇄ Fördjupat (2026-12-13), on this device.
+          IconButton(
+            key: const Key('live2-mode'),
+            tooltip: controller.matchMode
+                ? (swedish ? 'Fördjupat läge' : 'In-depth mode')
+                : (swedish ? 'Matchläge' : 'Match mode'),
+            icon: Icon(
+              controller.matchMode
+                  ? Icons.manage_search_outlined
+                  : Icons.bolt_outlined,
+            ),
+            onPressed: () =>
+                unawaited(controller.setMatchMode(!controller.matchMode)),
+          ),
           // Step 4a: the half-time picture with the three messages.
           IconButton(
             key: const Key('live2-picture'),

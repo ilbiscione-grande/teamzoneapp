@@ -103,11 +103,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The new workspace, not the old guide or Observera.
-    expect(find.byKey(const Key('live2-question')), findsOneWidget);
+    // The new workspace in Matchläge (the default since 2026-12-13), not
+    // the old guide or Observera.
+    expect(find.byKey(const Key('mm-track-us')), findsOneWidget);
+    expect(find.byKey(const Key('mm-track-them')), findsOneWidget);
     expect(find.byKey(const Key('analysis-guide')), findsNothing);
     expect(find.byKey(const Key('analysis-view')), findsNothing);
-    await tester.tap(find.byKey(const Key('live2-answer-4-3-3')));
+    final formation = find.byKey(
+      const Key('mm-answer-q.shape.formation-4-3-3'),
+    );
+    await tester.ensureVisible(formation);
+    await tester.tap(formation);
     await tester.pumpAndSettle();
     expect(server.items.values.single['kind'], 'answer');
     // Rapportering is where it was.

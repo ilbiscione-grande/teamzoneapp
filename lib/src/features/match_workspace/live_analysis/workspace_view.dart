@@ -15,6 +15,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_answers.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
@@ -157,6 +158,17 @@ class _Workspace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Matchläge, the default (2026-12-13): the same analysis, simpler.
+    if (controller.matchMode) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LiveTopBar(controller: controller),
+          Expanded(child: MatchModeBody(controller: controller)),
+          _Actions(controller: controller),
+        ],
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 840;

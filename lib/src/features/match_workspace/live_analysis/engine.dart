@@ -40,8 +40,8 @@ const wantedBonus = 20;
 /// minutes after it was seen: seen again means another moment.
 const confirmAfterMinutes = 5;
 
-/// Taken from a question asked to confirm a behaviour: it never goes
-/// before a question not asked yet.
+/// Taken from a question asked to confirm a behaviour no solution waits
+/// for: it never goes before a question not asked yet.
 const confirmPenalty = 25;
 
 /// Taken from a question nobody called for once the guided blocks are
@@ -335,11 +335,14 @@ EngineResult evaluateEngine(
     // A Problem, Möjlighet or set piece brings its questions whatever the
     // block.
     final flagged = rules.any((rule) => rule.when.readsMarks);
-    final confirming = ask == QuestionAsk.confirm;
-    final isWanted = wanted.containsKey(question.id) && !confirming;
+    // A solution waits for it: to check it, or – once it is due, at
+    // least [confirmAfterMinutes] later – to see a behaviour again.
+    // Verifying comes before opening new branches (2026-12-13).
+    final isWanted = wanted.containsKey(question.id);
+    final confirming = ask == QuestionAsk.confirm && !isWanted;
     // Called for: by the coach (a mark, ask again), by a solution, or by
     // the match itself (a change upstream, half-time). A behaviour to
-    // confirm is not: it waits its turn, under the same threshold.
+    // confirm that no solution waits for is not: it waits its turn.
     final called =
         flagged || isWanted || (ask != QuestionAsk.first && !confirming);
     final distance = (blockIndex[question.block] ?? 0) - current;

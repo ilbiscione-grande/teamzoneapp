@@ -21,7 +21,13 @@ void main() {
     jsonDecode(File(bundledContentAsset).readAsStringSync()),
   ).content!;
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // Fördjupat: these tests drive the in-depth view (Matchläge is the
+  // default since 2026-12-13 and has its own tests).
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'teamzone.analysis.live2.mode': 'deep',
+    }),
+  );
 
   /// Two phones side by side, each with its own sync and device store.
   Future<void> open(WidgetTester tester, FakeAnalysisServer server) async {

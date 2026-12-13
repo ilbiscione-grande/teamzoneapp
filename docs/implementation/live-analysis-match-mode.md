@@ -397,3 +397,52 @@ gäller detta.
   Den vidgar två kontroller (flaggtyp `change` och klassen
   `preliminary`) och byter ut `internal.save_tactical_experience_for_actor`.
   Ingen data rörs.
+
+## 16. Byggt: M3 Matchläge-vyn (2026-12-13)
+
+- **Matchläge är standard** (beslut 6). Ikonen i toppraden (blixt eller
+  lupp) byter till Fördjupat och tillbaka. Valet sparas per enhet
+  (`live2.mode`). Bytet rör inga poster, bara vyn.
+- **Två spår på fast plats** (beslut 1). **Vi har bollen** står överst och
+  **De har bollen** under. Varje spår visar en fråga i taget med hela
+  texten, aldrig avkortad. En svarsknapp registrerar med ett tryck. En
+  fråga med flera svar registreras 2 s efter sista trycket. **?** är
+  Oklart. En obesvarad fråga står kvar tills ett annat svar eller **Byt**
+  gör den mindre relevant. Ingen klocka byter ut den (beslut 2). Knapparna
+  är minst 48 px höga.
+- **Situation eller beteende.** En mönsterfråga har raden "Det de brukar
+  göra". En fråga som ställs igen visar varför, till exempel "Ser du det
+  igen?". Det ger inget extra tryck.
+- **Mittrutan** sitter fast ovanför verktygsraden, så Använd och
+  utvärderingen nås utan skroll hur långa frågorna än är.
+  - **Aktiv instruktion:** kommandot, "given 23'" och "Senast: Delvis",
+    följt av fyra knappar på en rad (Fungerar, Delvis, Fungerar inte, För
+    tidigt). Utvärdering avslutar inte instruktionen (beslut 5). Ett tryck
+    på kommandot öppnar beslutet.
+  - **En rekommendation:** kommandot, hela instruktionen, en rad varför
+    (sambandet) och "Kräver: …". **Använd** gör den aktiv direkt. En
+    konflikt i samma område frågar först, och det är den enda dialogen.
+    **Fler** listar övriga Rekommenderade och Situationsberoende, plus
+    Egen instruktion.
+  - Finns redan en aktiv instruktion visas en ny rekommendation som en rad
+    ("Förslag: STÄNG INSIDAN ›") som öppnar hela kortet. Det är inte
+    avkortning, bara en sak i taget.
+  - Rekommendationen byts inte medan man tittar. Den som visas står kvar
+    tills nästa svar eller tryck.
+- **Undersök vidare blir aldrig en rekommendation.** Den ger i stället en
+  fråga i ett spår. Motorn låter en bekräftelse som en lösning väntar på
+  gå före nya grenar ("I första hand en verifieringsfråga"). En
+  bekräftelse som ingen lösning väntar på väntar fortfarande på sin tur.
+- **Blockmenyn döljs i Matchläge.** Blocken styr bara motorn.
+- **Liten telefon** (under 480 px kvar): med mittrutan synlig visas bara
+  det starkaste spåret.
+- **Simulering** (`live_analysis_match_mode_test.dart`): matchklockan går
+  0–30 med en paus på tio minuter utan blick. Varje blick räknas i tid för
+  att hitta platsen (0,5 s), läsa (fyra ord per sekund) och trycka (1 s).
+  Resultatet är 21 blickar, i snitt 4,8 s och högst 8,5 s. En
+  rekommendation kom fram, användes och utvärderades två gånger. Det blev
+  0 skroll på 390×844 och 1 skroll på 360×640.
+- **Avvikelse i Fördjupat:** på den minsta telefonen (360×640) kan upp
+  till 3 svar kräva skroll, eftersom verifieringsfrågor nu går först och
+  fyller kortet. På större telefoner gäller fortfarande 0. Fördjupat är
+  vyn för den som har tid.

@@ -31,7 +31,13 @@ void main() {
     jsonDecode(File(bundledContentAsset).readAsStringSync()),
   ).content!;
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // Fördjupat: these tests drive the in-depth view (Matchläge is the
+  // default since 2026-12-13 and has its own tests).
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'teamzone.analysis.live2.mode': 'deep',
+    }),
+  );
 
   /// Answers the coach gives, so that their build-up via the flank – and
   /// with it STÄNG INSIDAN – comes up; any other question gets its first
@@ -154,9 +160,15 @@ void main() {
       expect(screenTime, lessThanOrEqualTo(budgetSeconds));
       expect(answered, contains('q.sp.their_defending'));
       expect(calledUp, lessThanOrEqualTo(8));
-      // Upright, an answer never needs a scroll.
+      // Upright, an answer never needs a scroll – but on the smallest
+      // phone Fördjupat may: a solution's verification questions go first
+      // since 2026-12-13 and fill the card. Matchläge, the default, is the
+      // view for a glance; its own test holds it to no scroll.
       if (entry.value.height > entry.value.width) {
-        expect(run.answerScrolls, 0);
+        expect(
+          run.answerScrolls,
+          lessThanOrEqualTo(entry.value.height < 700 ? 3 : 0),
+        );
       }
     });
   }

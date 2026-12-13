@@ -308,6 +308,7 @@ class LiveRecords {
     bool adapted = false,
     bool own = false,
     List<String> replaces = const [],
+    Map<String, dynamic> extra = const {},
   }) => _item(
     kind: LiveKind.decision,
     time: time,
@@ -324,6 +325,7 @@ class LiveRecords {
       if (own) 'own': true,
       'content': content.versionKey,
       'context': context,
+      ...extra,
     },
     relatedIds: replaces,
     status: status,

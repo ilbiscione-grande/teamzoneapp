@@ -184,6 +184,46 @@ class LiveWorkspaceController extends ChangeNotifier {
   List<SolutionSuggestion> get solutions =>
       allSolutions.take(content.maxSolutions).toList();
 
+  /// Matchläge (the default, 2026-12-13) or Fördjupat, on this device.
+  bool get matchMode => _matchMode;
+  bool _matchMode = true;
+  static const _modeKey = 'live2.mode';
+
+  Future<void> setMatchMode(bool on) async {
+    if (_matchMode == on) return;
+    _matchMode = on;
+    _changed();
+    try {
+      await _store.write(_modeKey, on ? 'match' : 'deep');
+    } catch (error) {
+      AppErrors.caught('live_workspace.mode', error);
+    }
+  }
+
+  /// Matchläge's one recommendation: the strongest Rekommenderad, else
+  /// the strongest Situationsberoende; never one still to look into. The
+  /// one shown stays while it still fits, until the coach answers or taps
+  /// (2026-12-13: nothing moves under the thumb).
+  SolutionSuggestion? get recommendation {
+    bool usable(SolutionSuggestion s) =>
+        s.category != SolutionCategory.investigate;
+    final kept = allSolutions
+        .where((s) => s.response.id == _recommended && usable(s))
+        .firstOrNull;
+    final pick =
+        kept ??
+        allSolutions
+            .where((s) => s.category == SolutionCategory.recommended)
+            .firstOrNull ??
+        allSolutions
+            .where((s) => s.category == SolutionCategory.situational)
+            .firstOrNull;
+    _recommended = pick?.response.id;
+    return pick;
+  }
+
+  String? _recommended;
+
   /// The match mode's questions: at most one per track, Vi har bollen
   /// first. A question stays in its track until it is answered, set
   /// aside or no longer worth asking.
@@ -277,6 +317,7 @@ class LiveWorkspaceController extends ChangeNotifier {
       return;
     }
     _passed.remove(question.id);
+    _recommended = null;
     final item = records.answer(
       question,
       values,
@@ -343,6 +384,7 @@ class LiveWorkspaceController extends ChangeNotifier {
 
   Future<void> _loadSkipped() async {
     try {
+      _matchMode = await _store.read(_modeKey) != 'deep';
       final text = await _store.read(_skippedKey);
       if (text != null) {
         _skipped.addAll((jsonDecode(text) as List).whereType<String>());

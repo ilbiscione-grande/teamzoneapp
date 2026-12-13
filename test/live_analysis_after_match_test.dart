@@ -25,7 +25,13 @@ void main() {
     jsonDecode(File(bundledContentAsset).readAsStringSync()),
   ).content!;
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // Fördjupat: these tests drive the in-depth view (Matchläge is the
+  // default since 2026-12-13 and has its own tests).
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'teamzone.analysis.live2.mode': 'deep',
+    }),
+  );
 
   const stamp = '2026-12-06T18:10:00.000Z';
   Map<String, dynamic> row(String id, Map<String, dynamic> fields) => {

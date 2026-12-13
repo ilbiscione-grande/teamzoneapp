@@ -58,15 +58,52 @@ extension LiveDecisions on LiveWorkspaceController {
     );
   }
 
-  /// The coach's own instruction, decided at once.
+  /// Använd (Matchläge, 2026-12-13): [solution] in force at once – saved
+  /// as active from now, one step instead of chosen → told → active. That
+  /// it is given does not mean the players have carried it out.
+  Future<void> useSolution(
+    SolutionSuggestion solution, {
+    List<AnalysisItem> replaces = const [],
+  }) async {
+    if (!canEdit || !canDecide) return;
+    final response = solution.response;
+    final time = _clock();
+    _recommended = null;
+    await _replace(replaces);
+    await _record(
+      records.decision(
+        response: response.id,
+        version: response.version,
+        area: response.area,
+        name: response.name,
+        command: response.command,
+        instruction: response.instruction.of(swedish: true),
+        status: 'active',
+        time: time,
+        context: _snapshot(solution),
+        replaces: [for (final item in replaces) item.id],
+        extra: _activeFrom(time),
+      ),
+    );
+  }
+
+  Map<String, dynamic> _activeFrom(AnalysisTime time) => {
+    'active_from': ?time.elapsedSeconds,
+    'active_minute': ?time.displayMinute,
+  };
+
+  /// The coach's own instruction, decided at once ([active]: in force at
+  /// once, as Använd).
   Future<void> decideOwn(
     String command,
     String instruction,
     ContentArea area, {
     List<AnalysisItem> replaces = const [],
+    bool active = false,
   }) async {
     final name = command.trim();
     if (!canEdit || !canDecide || name.isEmpty) return;
+    final time = _clock();
     await _replace(replaces);
     await _record(
       records.decision(
@@ -76,10 +113,11 @@ extension LiveDecisions on LiveWorkspaceController {
         command: ContentLabel(name, name),
         instruction: instruction.trim(),
         own: true,
-        status: 'chosen',
-        time: _clock(),
+        status: active ? 'active' : 'chosen',
+        time: time,
         context: _snapshot(null),
         replaces: [for (final item in replaces) item.id],
+        extra: active ? _activeFrom(time) : const {},
       ),
     );
   }
@@ -150,6 +188,7 @@ extension LiveDecisions on LiveWorkspaceController {
       'score': {'us': _match.us, 'them': _match.them},
       'block': ?block,
       if (solution != null) 'standing': solution.standing.name,
+      if (solution != null) 'category': solution.category.name,
       'answers': {
         for (final id in picked) id: answers[id]!.values.toList()..sort(),
       },

@@ -235,7 +235,13 @@ void main() {
   });
 
   group('in the workspace', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+    // Fördjupat: these tests drive the in-depth view (Matchläge is the
+    // default since 2026-12-13 and has its own tests).
+    setUp(
+      () => SharedPreferences.setMockInitialValues({
+        'teamzone.analysis.live2.mode': 'deep',
+      }),
+    );
     final saved = TacticalExperienceFeature.source;
     tearDown(() => TacticalExperienceFeature.source = saved);
 

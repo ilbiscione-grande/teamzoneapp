@@ -28,7 +28,13 @@ void main() {
   const eksjoPath = 'docs/content/packages/eksjo-a.team.json';
   final eksjo = read(eksjoPath);
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // Fördjupat: these tests drive the in-depth view (Matchläge is the
+  // default since 2026-12-13 and has its own tests).
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'teamzone.analysis.live2.mode': 'deep',
+    }),
+  );
 
   test('a layer adds and replaces by id, in place', () {
     final merged = mergeContentJson(
