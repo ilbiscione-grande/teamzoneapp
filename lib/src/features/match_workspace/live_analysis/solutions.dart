@@ -16,6 +16,13 @@
 /// * At most the package's `max_solutions`, the strongest first: the
 ///   percentage, then standing, then priority with a bonus per support that holds and, from step 3c,
 ///   at most a few points from earlier similar situations (experience).
+/// * Since 2026-12-13 (Matchläge) the coach sees a category, never the
+///   percentage: Rekommenderad only when every requirement and check is
+///   confirmed – a behaviour seen once is not; Situationsberoende when it
+///   holds at times; Undersök vidare when something is still unknown,
+///   and then [questionsWanted] asks for it. A Problem or Möjlighet in
+///   the solution's area ranks it higher within its category; so does
+///   experience. Neither changes the category.
 /// * A keep response (`kind: keep`) is only offered once an instruction in
 ///   force was evaluated as working (§6); a solution already decided on is not offered
 ///   again while in force.
@@ -58,7 +65,28 @@ enum SolutionStanding {
   partial,
 }
 
-enum CheckState { holds, partly, unknown, fails }
+/// What the coach sees instead of a percentage (2026-12-13), best first.
+enum SolutionCategory {
+  /// Every requirement and check holds and is confirmed.
+  recommended,
+
+  /// Holds, but only at times or with a check that does not hold.
+  situational,
+
+  /// Something it needs is not known or not confirmed yet: ask first.
+  investigate,
+}
+
+/// Added when the coach marked a Problem or Möjlighet in the solution's
+/// own area; [flagSituationBonus] in the same phase of play.
+const flagAreaBonus = 15;
+const flagSituationBonus = 5;
+
+/// How many of the solutions to look into ask for their questions.
+const wantedSolutions = 3;
+
+/// [once]: a behaviour seen once – holds, but not confirmed yet.
+enum CheckState { holds, once, partly, unknown, fails }
 
 /// One thing the solution needs, and where it stands.
 class SolutionCheck {
@@ -84,6 +112,8 @@ class SolutionSuggestion {
     this.checks,
     this.supportsHeld, {
     this.percent = 100,
+    this.category = SolutionCategory.recommended,
+    this.insights = const [],
   });
 
   final ContentResponse response;
@@ -92,12 +122,36 @@ class SolutionSuggestion {
   final List<SolutionCheck> checks;
   final int supportsHeld;
 
-  /// How much of the solution the answers hit, 0–100.
+  /// How much of the solution the answers hit, 0–100. Internal: orders
+  /// the list, never shown (2026-12-13).
   final int percent;
+  final SolutionCategory category;
+
+  /// The tactical insights behind it that hold now.
+  final List<ContentInsight> insights;
+
+  /// The one line why: the first insight that holds, else the
+  /// solution's own.
+  ContentLabel? get reason =>
+      insights.firstOrNull?.short ??
+      insights.firstOrNull?.label ??
+      response.why;
 }
 
-/// The solutions to suggest now, the strongest first.
+/// The solutions to suggest now, the strongest first: at most the
+/// package's `max_solutions` of [allSolutionsFor].
 List<SolutionSuggestion> suggestSolutions(
+  AnalysisContent content,
+  EngineState state, {
+  Map<String, int> experience = const {},
+}) => allSolutionsFor(
+  content,
+  state,
+  experience: experience,
+).take(content.maxSolutions).toList();
+
+/// Every solution over the package's threshold, the strongest first.
+List<SolutionSuggestion> allSolutionsFor(
   AnalysisContent content,
   EngineState state, {
   Map<String, int> experience = const {},
@@ -138,6 +192,34 @@ List<SolutionSuggestion> suggestSolutions(
         verifyChecks.fold(0.0, (sum, check) => sum + _checkValue(check.state));
     final percent = weight == 0 ? 100 : (hit * 100 / weight).round();
     if (percent < content.solutionThreshold) continue;
+    final open =
+        required.any((fit) => fit.open) ||
+        verifyChecks.any(
+          (c) => c.state == CheckState.unknown || c.state == CheckState.once,
+        );
+    final category = open
+        ? SolutionCategory.investigate
+        : required.any((fit) => fit.value < 1) ||
+              (response.situationalWhen != null &&
+                  holds(response.situationalWhen!)) ||
+              verifyChecks.any(
+                (c) =>
+                    c.state == CheckState.fails || c.state == CheckState.partly,
+              )
+        ? SolutionCategory.situational
+        : SolutionCategory.recommended;
+    final area = content.areas.where((a) => a.id == response.area).firstOrNull;
+    final flagged = state.flags.any((flag) => flag.area == response.area)
+        ? flagAreaBonus
+        : state.flags.any((flag) {
+            final situation = content.areas
+                .where((a) => a.id == flag.area)
+                .firstOrNull
+                ?.situation;
+            return situation != null && situation == area?.situation;
+          })
+        ? flagSituationBonus
+        : 0;
     final situational = response.situationalWhen;
     final standing = required.any((fit) => fit.value < 1)
         ? SolutionStanding.partial
@@ -173,10 +255,18 @@ List<SolutionSuggestion> suggestSolutions(
         response.priority +
             supportsHeld * supportBonus -
             unknown * uncheckedPenalty +
-            (experience[response.id] ?? 0),
+            (experience[response.id] ?? 0) +
+            flagged,
         checks,
         supportsHeld,
         percent: percent,
+        category: category,
+        insights: [
+          for (final id in response.insights)
+            if (content.insight(id) case final insight?
+                when holds(insight.when))
+              insight,
+        ],
       ),
     );
   }
@@ -184,16 +274,49 @@ List<SolutionSuggestion> suggestSolutions(
     for (var i = 0; i < content.responses.length; i++)
       content.responses[i].id: i,
   };
+  // The category first: experience and marks only order within it.
   found.sort((a, b) {
+    final byCategory = a.category.index.compareTo(b.category.index);
+    if (byCategory != 0) return byCategory;
     final byPercent = b.percent.compareTo(a.percent);
     if (byPercent != 0) return byPercent;
-    final byStanding = a.standing.index.compareTo(b.standing.index);
-    if (byStanding != 0) return byStanding;
     final byScore = b.score.compareTo(a.score);
     if (byScore != 0) return byScore;
+    final byStanding = a.standing.index.compareTo(b.standing.index);
+    if (byStanding != 0) return byStanding;
     return order[a.response.id]!.compareTo(order[b.response.id]!);
   });
-  return found.take(content.maxSolutions).toList();
+  return found;
+}
+
+/// The questions the strongest solutions to look into wait for – not
+/// answered, Oklart, or a behaviour seen once – with why (2026-12-13: a
+/// solution that is not sure asks a question rather than competing with
+/// the recommended ones).
+Map<String, ContentLabel> questionsWanted(
+  AnalysisContent content,
+  List<SolutionSuggestion> solutions,
+) {
+  final wanted = <String, ContentLabel>{};
+  for (final solution
+      in solutions
+          .where((s) => s.category == SolutionCategory.investigate)
+          .take(wantedSolutions)) {
+    final command = solution.response.command;
+    for (final check in solution.checks) {
+      if (check.state != CheckState.unknown && check.state != CheckState.once) {
+        continue;
+      }
+      wanted.putIfAbsent(
+        check.question,
+        () => ContentLabel(
+          'Behövs för ${command.sv}',
+          'Needed for ${command.en}',
+        ),
+      );
+    }
+  }
+  return wanted;
 }
 
 CheckState _check(
@@ -203,7 +326,7 @@ CheckState _check(
 ) => _answerState(verify.question, verify.answers, content, state);
 
 double _checkValue(CheckState state) => switch (state) {
-  CheckState.holds => 1,
+  CheckState.holds || CheckState.once => 1,
   CheckState.partly => 0.5,
   CheckState.unknown || CheckState.fails => 0,
 };
@@ -224,7 +347,11 @@ CheckState _answerState(
   if (answer == null || answer.values.contains('unclear')) {
     return CheckState.unknown;
   }
-  if (answer.values.any(wanted.contains)) return CheckState.holds;
+  if (answer.values.any(wanted.contains)) {
+    return answerConfirmed(content, answer)
+        ? CheckState.holds
+        : CheckState.once;
+  }
   if (answer.values.any((value) => _partly(content, question, value))) {
     return CheckState.partly;
   }
@@ -238,8 +365,9 @@ CheckState _leafState(
 ) => _answerState(leaf.question, leaf.answers, content, state);
 
 /// How far [condition] holds (1, ½ for Ibland/Delvis/Varierar, 0 not yet),
-/// and whether an answer says it does not.
-({double value, bool contradicted}) _fit(
+/// whether an answer says it does not, and whether it is still open (not
+/// answered, Oklart, or a behaviour seen once).
+({double value, bool contradicted, bool open}) _fit(
   Condition condition,
   AnalysisContent content,
   EngineState state,
@@ -247,30 +375,37 @@ CheckState _leafState(
   switch (condition) {
     case AnswerCondition(:final question, :final answers):
       return switch (_answerState(question, answers, content, state)) {
-        CheckState.holds => (value: 1.0, contradicted: false),
-        CheckState.partly => (value: 0.5, contradicted: false),
-        CheckState.unknown => (value: 0.0, contradicted: false),
-        CheckState.fails => (value: 0.0, contradicted: true),
+        CheckState.holds => (value: 1.0, contradicted: false, open: false),
+        CheckState.once => (value: 1.0, contradicted: false, open: true),
+        CheckState.partly => (value: 0.5, contradicted: false, open: false),
+        CheckState.unknown => (value: 0.0, contradicted: false, open: true),
+        CheckState.fails => (value: 0.0, contradicted: true, open: false),
       };
     case AllCondition(:final items) when items.isNotEmpty:
       final fits = [for (final item in items) _fit(item, content, state)];
       return (
         value: fits.fold(0.0, (sum, fit) => sum + fit.value) / fits.length,
         contradicted: fits.any((fit) => fit.contradicted),
+        open: fits.any((fit) => fit.open),
       );
     case AnyCondition(:final items) when items.isNotEmpty:
       final fits = [for (final item in items) _fit(item, content, state)];
+      final best = fits.map((fit) => fit.value).reduce((a, b) => a > b ? a : b);
       return (
-        value: fits.map((fit) => fit.value).reduce((a, b) => a > b ? a : b),
+        value: best,
         // Nothing hits and an answer says otherwise.
         contradicted:
             fits.every((fit) => fit.value == 0) &&
             fits.any((fit) => fit.contradicted),
+        // Open unless one item holds for sure.
+        open: !fits.any((fit) => fit.value == best && !fit.open),
       );
     default:
+      final holdsNow = conditionHolds(condition, content, state);
       return (
-        value: conditionHolds(condition, content, state) ? 1.0 : 0.0,
+        value: holdsNow ? 1.0 : 0.0,
         contradicted: false,
+        open: !holdsNow,
       );
   }
 }

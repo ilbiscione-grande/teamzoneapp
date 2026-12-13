@@ -23,23 +23,25 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspac
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_situation.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_top.dart';
 
-const _standingText = {
-  SolutionStanding.firstChoice: ContentLabel('Förstahand', 'First choice'),
-  SolutionStanding.toCheck: ContentLabel('Att undersöka', 'To check'),
-  SolutionStanding.situational: ContentLabel(
+/// What the coach sees instead of a percentage (2026-12-13, decision 4:
+/// no hit rate in any view).
+const categoryText = {
+  SolutionCategory.recommended: ContentLabel('Rekommenderad', 'Recommended'),
+  SolutionCategory.situational: ContentLabel(
     'Situationsberoende',
     'Situational',
   ),
-  SolutionStanding.partial: ContentLabel('Delvis inprickad', 'Partly matched'),
+  SolutionCategory.investigate: ContentLabel('Undersök vidare', 'Look into it'),
 };
 
-/// Red at the package's threshold, green at 100 % (the user's wish,
-/// 2026-12-07): the hue runs from 0° to 120°.
-Color matchColor(int percent, int threshold) {
-  final span = (100 - threshold).clamp(1, 100);
-  final t = ((percent - threshold) / span).clamp(0.0, 1.0);
-  return HSLColor.fromAHSL(1, 120 * t, 0.7, 0.38).toColor();
-}
+/// Green for Rekommenderad, amber for Situationsberoende, grey for
+/// Undersök vidare.
+Color categoryColor(SolutionCategory category, ColorScheme scheme) =>
+    switch (category) {
+      SolutionCategory.recommended => const Color(0xFF2E7D32),
+      SolutionCategory.situational => const Color(0xFFB26A00),
+      SolutionCategory.investigate => scheme.onSurfaceVariant,
+    };
 
 /// The cards, or nothing while no solution fits.
 class LiveSolutions extends StatefulWidget {
@@ -141,10 +143,7 @@ class _SolutionCard extends StatelessWidget {
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
     final response = solution.response;
-    final color = matchColor(
-      solution.percent,
-      controller.content.solutionThreshold,
-    );
+    final color = categoryColor(solution.category, theme.colorScheme);
     final situation = controller.content.areas
         .where((item) => item.id == response.area)
         .firstOrNull
@@ -191,7 +190,7 @@ class _SolutionCard extends StatelessWidget {
                             [
                               if (situation != null)
                                 situationLabel(situation).of(swedish: swedish),
-                              _standingText[solution.standing]!.of(
+                              categoryText[solution.category]!.of(
                                 swedish: swedish,
                               ),
                             ].join(' · '),
@@ -208,7 +207,6 @@ class _SolutionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              _Percent(percent: solution.percent, color: color),
               const Icon(Icons.chevron_right),
             ],
           ),
@@ -216,40 +214,6 @@ class _SolutionCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// How much of the solution the answers hit, in its colour.
-class _Percent extends StatelessWidget {
-  const _Percent({required this.percent, required this.color});
-  final int percent;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 8),
-    child: SizedBox.square(
-      dimension: 44,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CircularProgressIndicator(
-            value: percent / 100,
-            strokeWidth: 4,
-            color: color,
-            backgroundColor: color.withValues(alpha: 0.15),
-          ),
-          Text(
-            '$percent',
-            key: const Key('live2-solution-percent'),
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// The whole solution: what to do, why, what it needs (✓ ? ✗) with the
@@ -325,14 +289,11 @@ Widget _sheet(
               ? (swedish
                     ? '${text(response.name)} · Passar inte svaren längre'
                     : '${text(response.name)} · No longer fits the answers')
-              : '${text(response.name)} · ${solution.percent} % · '
-                    '${text(_standingText[solution.standing]!)}',
+              : '${text(response.name)} · '
+                    '${text(categoryText[solution.category]!)}',
           key: const Key('live2-solution-standing'),
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: matchColor(
-              solution.percent,
-              controller.content.solutionThreshold,
-            ),
+            color: categoryColor(solution.category, theme.colorScheme),
           ),
         ),
         const SizedBox(height: 12),

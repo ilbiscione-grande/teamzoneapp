@@ -18,6 +18,8 @@ void main() {
   List<SolutionSuggestion> suggest(
     Map<String, List<String>> answers, {
     List<EngineDecision> decisions = const [],
+    int seen = 2,
+    List<EngineFlag> flags = const [],
   }) {
     var order = 0;
     return suggestSolutions(
@@ -29,9 +31,11 @@ void main() {
               entry.key,
               entry.value.toSet(),
               order: ++order,
+              seen: seen,
             ),
         },
         decisions: decisions,
+        flags: flags,
       ),
     );
   }
@@ -49,6 +53,78 @@ void main() {
     'q.bu.route': ['wide'],
     'q.wide.path': ['inside'],
   };
+
+  // Matchläge (2026-12-13): a category, never the percentage on screen.
+  test('confirmed: Rekommenderad; a behaviour seen once: Undersök vidare', () {
+    final sure = of(suggest(inside), 'resp.close_inside');
+    expect(sure.category, SolutionCategory.recommended);
+    // A check not answered yet: look into it first.
+    expect(
+      of(suggest(inside), 'resp.trap_middle').category,
+      SolutionCategory.investigate,
+    );
+    final once = of(suggest(inside, seen: 1), 'resp.close_inside');
+    expect(once.category, SolutionCategory.investigate);
+    expect(once.checks.any((c) => c.state == CheckState.once), isTrue);
+    // The first block's answers are states: one look is enough.
+    final shortOnce = suggest({
+      'q.build_up.type': ['short'],
+    }, seen: 1);
+    expect(
+      shortOnce.every((s) => s.category != SolutionCategory.recommended),
+      isTrue,
+    );
+  });
+
+  test('the insight behind it gives the reason', () {
+    final trap = of(suggest(inside), 'resp.close_inside');
+    expect(trap.insights.single.id, 'ins.wide_to_pressable_mid');
+    expect(trap.reason, trap.insights.single.short);
+    // Without insights of its own: its own why.
+    for (final other in suggest(inside)) {
+      if (other.response.insights.isEmpty) {
+        expect(other.insights, isEmpty);
+        expect(other.reason, other.response.why);
+      }
+    }
+  });
+
+  test('a question a solution waits for is asked for', () {
+    final found = allSolutionsFor(
+      content,
+      EngineState(
+        answers: {
+          'q.build_up.type': const EngineAnswer('q.build_up.type', {
+            'short',
+          }, order: 1),
+        },
+      ),
+    );
+    final wanted = questionsWanted(content, found);
+    expect(wanted, isNotEmpty);
+    expect(wanted.keys, contains('q.bu.route'));
+  });
+
+  test('a mark ranks within its category, never above it', () {
+    final plain = allSolutionsFor(
+      content,
+      EngineState(answers: _answers(inside)),
+    );
+    final marked = allSolutionsFor(
+      content,
+      EngineState(
+        answers: _answers(inside),
+        flags: const [EngineFlag('problem', 'on_win')],
+      ),
+    );
+    List<SolutionCategory> cats(List<SolutionSuggestion> l) => [
+      for (final s in l) s.category,
+    ];
+    final sorted = [...cats(marked)]
+      ..sort((a, b) => a.index.compareTo(b.index));
+    expect(cats(marked), sorted);
+    expect(plain.length, marked.length);
+  });
 
   test('nothing answered: nothing suggested', () {
     expect(suggest({}), isEmpty);
@@ -463,4 +539,17 @@ void main() {
     expect(ids(found), isNot(contains('resp.match_up_press')));
     expect(ids(found), isNot(contains('resp.press_keeper')));
   });
+}
+
+Map<String, EngineAnswer> _answers(Map<String, List<String>> answers) {
+  var order = 0;
+  return {
+    for (final entry in answers.entries)
+      entry.key: EngineAnswer(
+        entry.key,
+        entry.value.toSet(),
+        order: ++order,
+        seen: 2,
+      ),
+  };
 }

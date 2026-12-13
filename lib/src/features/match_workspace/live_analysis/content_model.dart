@@ -40,6 +40,15 @@ const ruleTypes = {'activate', 'deprioritize', 'focus'};
 const responseKinds = {'change', 'keep'};
 const effectSigns = {'positive', 'negative', 'neutral'};
 
+/// The match mode's tracks (2026-12-13): Vi har bollen, De har bollen.
+const questionTracks = {'us', 'them'};
+
+/// One look is enough (`state`), or a behaviour seen again (`pattern`).
+const questionObserves = {'state', 'pattern'};
+
+/// What a tactical insight points at.
+const insightTypes = {'threat', 'opportunity'};
+
 /// Which situation of the game an area belongs to: shown over its questions
 /// so the coach knows at a glance what is being asked about.
 const areaSituations = {
@@ -206,6 +215,8 @@ class ContentQuestion {
     this.allowNote = false,
     this.priority = 50,
     this.suggested = false,
+    this.track,
+    this.observes,
   });
 
   factory ContentQuestion.fromJson(Map<String, dynamic> json) =>
@@ -222,6 +233,8 @@ class ContentQuestion {
         allowNote: json['allow_note'] as bool? ?? false,
         priority: json['priority'] as int? ?? 50,
         suggested: json['suggested'] as bool? ?? false,
+        track: json['track'] as String?,
+        observes: json['observes'] as String?,
       );
 
   final String id, block, area, type;
@@ -235,6 +248,15 @@ class ContentQuestion {
 
   /// Suggested without a rule (the ground picture, block 1).
   final bool suggested;
+
+  /// The match mode's track, `us` (Vi har bollen) or `them` (De har
+  /// bollen); null: from the area's situation (see engine_tracks.dart).
+  final String? track;
+
+  /// `state` (one look is enough: a formation) or `pattern` (a
+  /// behaviour: confirmed when seen again); null: the ground picture and
+  /// set pieces are states, the rest patterns (see engine.dart).
+  final String? observes;
 
   bool get isMulti => multiAnswerTypes.contains(type);
 
@@ -349,6 +371,7 @@ class ContentResponse {
     this.trainingNeeds = const [],
     this.tacticsboard,
     this.hidden = false,
+    this.insights = const [],
   });
 
   factory ContentResponse.fromJson(Map<String, dynamic> json) {
@@ -400,6 +423,7 @@ class ContentResponse {
       trainingNeeds: _ids(json['training_needs']),
       tacticsboard: json['tacticsboard'] as String?,
       hidden: json['hidden'] == true,
+      insights: _ids(json['insights']),
     );
   }
 
@@ -432,6 +456,43 @@ class ContentResponse {
   /// Hidden by a club or team layer (2026-12-09, own solutions): kept in
   /// the package, never suggested.
   final bool hidden;
+
+  /// The tactical insights (`insights` ids) that give its reason when they
+  /// hold (2026-12-13, Matchläge §4).
+  final List<String> insights;
+}
+
+/// A tactical insight: what the observations add up to, as a threat or
+/// an opportunity (2026-12-13: observations → insight → threat or
+/// opportunity → solution).
+class ContentInsight {
+  const ContentInsight({
+    required this.id,
+    required this.area,
+    required this.type,
+    required this.label,
+    required this.when,
+    this.short,
+  });
+
+  factory ContentInsight.fromJson(Map<String, dynamic> json) => ContentInsight(
+    id: json['id'] as String,
+    area: json['area'] as String,
+    type: json['type'] as String,
+    label: ContentLabel.fromJson(json['label']),
+    short: _label(json['short']),
+    when: Condition.fromJson(Map<String, dynamic>.from(json['when'] as Map)),
+  );
+
+  final String id, area;
+
+  /// `threat` or `opportunity`.
+  final String type;
+
+  /// The whole insight; [short] is the one line the match mode shows.
+  final ContentLabel label;
+  final ContentLabel? short;
+  final Condition when;
 }
 
 class ContentPrinciple {
@@ -440,6 +501,9 @@ class ContentPrinciple {
   final ContentLabel label;
   final String? area;
 }
+
+/// Below this score a question is not suggested, unless the package says.
+const defaultMinQuestionScore = 40;
 
 /// One validated package.
 class AnalysisContent {
@@ -452,10 +516,12 @@ class AnalysisContent {
     this.rules = const [],
     this.responses = const [],
     this.principles = const [],
+    this.insights = const [],
     this.suggestionsPerBlock = const {},
     this.focusAreas = 3,
     this.maxSolutions = 3,
     this.solutionThreshold = 30,
+    this.minQuestionScore = defaultMinQuestionScore,
   });
 
   /// Builds the model from JSON that [validateContent] accepted.
@@ -507,6 +573,7 @@ class AnalysisContent {
           area: item['area'] as String?,
         ),
       ),
+      insights: _list(json['insights'], ContentInsight.fromJson),
       suggestionsPerBlock: {
         for (final entry
             in (settings['suggestions_per_block'] as Map? ?? const {}).entries)
@@ -515,6 +582,8 @@ class AnalysisContent {
       focusAreas: settings['focus_areas'] as int? ?? 3,
       maxSolutions: settings['max_solutions'] as int? ?? 3,
       solutionThreshold: settings['solution_threshold'] as int? ?? 30,
+      minQuestionScore:
+          settings['min_question_score'] as int? ?? defaultMinQuestionScore,
     );
   }
 
@@ -526,13 +595,19 @@ class AnalysisContent {
   final List<ContentRule> rules;
   final List<ContentResponse> responses;
   final List<ContentPrinciple> principles;
+  final List<ContentInsight> insights;
 
-  /// How many questions to suggest per block (block id → count).
+  /// Kept for older packages; no longer a cap (2026-12-13, Matchläge §7:
+  /// no hard quotas). [minQuestionScore] decides instead.
   final Map<String, int> suggestionsPerBlock;
   final int focusAreas, maxSolutions;
 
   /// From how many per cent a solution is suggested.
   final int solutionThreshold;
+
+  /// Below this score a question is not suggested by itself: what it
+  /// would add is not worth the coach's attention now.
+  final int minQuestionScore;
 
   /// `key@version`, stored with every registration made from it.
   String get versionKey => '${info.key}@${info.version}';
@@ -540,6 +615,13 @@ class AnalysisContent {
   ContentQuestion? question(String id) {
     for (final question in questions) {
       if (question.id == id) return question;
+    }
+    return null;
+  }
+
+  ContentInsight? insight(String id) {
+    for (final insight in insights) {
+      if (insight.id == id) return insight;
     }
     return null;
   }

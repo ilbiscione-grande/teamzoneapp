@@ -11,6 +11,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_solutions.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_view.dart';
 
 import 'match_live_analysis_sync_test.dart' show FakeAnalysisServer;
@@ -25,8 +26,17 @@ void main() {
 
   var seconds = 0;
 
-  /// An answer already on the server.
-  void given(FakeAnalysisServer server, String question, List<String> values) {
+  /// An answer already on the server; [times] over: a behaviour seen
+  /// again, so confirmed (2026-12-13).
+  void given(
+    FakeAnalysisServer server,
+    String question,
+    List<String> values, {
+    int times = 1,
+  }) {
+    for (var i = 1; i < times; i++) {
+      given(server, question, values);
+    }
     final id = 'a${++seconds}'.padRight(8, '0');
     final stamp = DateTime.utc(2026, 12, 6, 18, 0, seconds).toIso8601String();
     server.items[id] = {
@@ -92,8 +102,8 @@ void main() {
   ) async {
     final server = FakeAnalysisServer();
     given(server, 'q.build_up.type', ['short']);
-    given(server, 'q.bu.route', ['wide']);
-    given(server, 'q.wide.path', ['inside']);
+    given(server, 'q.bu.route', ['wide'], times: 2);
+    given(server, 'q.wide.path', ['inside'], times: 2);
     await open(tester, server);
 
     final close = find.byKey(const Key('live2-solution-resp.close_inside'));
@@ -105,14 +115,22 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: close, matching: find.textContaining('Förstahand')),
+      find.descendant(
+        of: close,
+        matching: find.textContaining('Rekommenderad'),
+      ),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: trap, matching: find.textContaining('Att undersöka')),
+      find.descendant(
+        of: trap,
+        matching: find.textContaining('Undersök vidare'),
+      ),
       findsOneWidget,
     );
-    // The first choice comes first.
+    // No percentage anywhere (2026-12-13, decision 4).
+    expect(find.byKey(const Key('live2-solution-percent')), findsNothing);
+    // Rekommenderad comes first.
     expect(tester.getTopLeft(close).dy, lessThan(tester.getTopLeft(trap).dy));
 
     // The rest is in the sheet; the open check leads to its question.
@@ -126,13 +144,25 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.byKey(const Key('live2-check-q.wide.cm_sensitive')));
     await tap(tester, find.byKey(const Key('live2-answer-yes')).last);
+    // Seen once: a behaviour, not yet a pattern.
+    expect(find.textContaining('Sett en gång'), findsOneWidget);
     expect(
-      find.descendant(of: trap, matching: find.textContaining('Förstahand')),
+      find.descendant(
+        of: trap,
+        matching: find.textContaining('Undersök vidare'),
+      ),
+      findsOneWidget,
+    );
+    // Seen again: confirmed.
+    await tap(tester, find.byKey(const Key('live2-check-q.wide.cm_sensitive')));
+    await tap(tester, find.byKey(const Key('live2-answer-yes')).last);
+    expect(
+      find.descendant(of: trap, matching: find.textContaining('Rekommenderad')),
       findsOneWidget,
     );
   });
 
-  testWidgets('a partial match shows early, red; the full one green', (
+  testWidgets('not sure yet: Undersök vidare, grey; confirmed: green', (
     tester,
   ) async {
     final server = FakeAnalysisServer();
@@ -141,32 +171,31 @@ void main() {
     final close = find.byKey(const Key('live2-solution-resp.close_inside'));
     expect(close, findsOneWidget);
     expect(
-      find.descendant(of: close, matching: find.text('33')),
-      findsOneWidget,
-    );
-    expect(
       find.descendant(
         of: close,
-        matching: find.textContaining('Delvis inprickad'),
+        matching: find.textContaining('Undersök vidare'),
       ),
       findsOneWidget,
     );
     Color border() =>
         ((tester.widget<Card>(close).shape! as RoundedRectangleBorder).side)
             .color;
-    final early = HSLColor.fromColor(border());
-    expect(early.hue, lessThan(20));
+    expect(border(), isNot(const Color(0xFF2E7D32)));
 
-    // Two more answers: all of it, green.
+    // All of it, seen again: Rekommenderad, green.
     given(server, 'q.build_up.type', ['short']);
-    given(server, 'q.wide.path', ['inside']);
+    given(server, 'q.bu.route', ['wide']);
+    given(server, 'q.wide.path', ['inside'], times: 2);
     await tester.pumpWidget(const SizedBox());
     await open(tester, server);
     expect(
-      find.descendant(of: close, matching: find.text('100')),
+      find.descendant(
+        of: close,
+        matching: find.textContaining('Rekommenderad'),
+      ),
       findsOneWidget,
     );
-    expect(HSLColor.fromColor(border()).hue, closeTo(120, 1));
+    expect(border(), const Color(0xFF2E7D32));
   });
 
   // 2026-12-09: the phase is on the card's second line, not a heading;
@@ -176,8 +205,8 @@ void main() {
   ) async {
     final server = FakeAnalysisServer();
     given(server, 'q.build_up.type', ['short']);
-    given(server, 'q.bu.route', ['wide']);
-    given(server, 'q.wide.path', ['inside']);
+    given(server, 'q.bu.route', ['wide'], times: 2);
+    given(server, 'q.wide.path', ['inside'], times: 2);
     given(server, 'q.on_loss.type', ['retreat']);
     await open(tester, server);
     final cards = find.byWidgetPredicate(
@@ -247,7 +276,10 @@ void main() {
     String standing() => tester
         .widget<Text>(find.byKey(const Key('live2-solution-standing')))
         .data!;
-    expect(standing(), contains('33 %'));
+    expect(
+      standing(),
+      allOf(contains('Undersök vidare'), isNot(contains('%'))),
+    );
 
     // Answered in the sheet: it stays open and follows.
     await tap(tester, find.byKey(const Key('live2-check-q.build_up.type')));
@@ -263,10 +295,10 @@ void main() {
     expect(sheet, findsOneWidget);
     expect(card, findsNothing);
     expect(tester.widget<Text>(build).data, startsWith('Ditt svar: '));
-    // Up at the top of the sheet: the new percentage.
+    // Up at the top of the sheet: still to look into (seen once).
     await tester.drag(sheet, const Offset(0, 600));
     await tester.pumpAndSettle();
-    expect(standing(), contains('67 %'));
+    expect(standing(), contains('Undersök vidare'));
     await tester.drag(sheet, const Offset(0, -300));
     await tester.pumpAndSettle();
 
@@ -279,11 +311,13 @@ void main() {
     expect(tester.widget(short), isA<FilledButton>());
   });
 
-  test('the tone runs from red at the threshold to green at 100 %', () {
-    double hue(int percent) => HSLColor.fromColor(matchColor(percent, 30)).hue;
-    expect(hue(30), 0);
-    expect(hue(65), closeTo(60, 1));
-    expect(hue(100), 120);
-    expect(hue(10), 0);
+  test('each category has its own colour and words', () {
+    const scheme = ColorScheme.light();
+    final colours = {
+      for (final category in SolutionCategory.values)
+        categoryColor(category, scheme),
+    };
+    expect(colours, hasLength(SolutionCategory.values.length));
+    expect(categoryText.keys, SolutionCategory.values);
   });
 }

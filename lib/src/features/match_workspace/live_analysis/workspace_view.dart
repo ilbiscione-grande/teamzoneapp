@@ -218,11 +218,6 @@ class _QuestionPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final swedish = AppStrings.of(context).isSwedish;
     final question = controller.current;
-    // The block's share is asked: "Fler frågor" sits above the solutions
-    // (2026-12-12), so nothing here.
-    if (question == null && controller.shareTaken) {
-      return const SizedBox(height: 4);
-    }
     if (question == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32),

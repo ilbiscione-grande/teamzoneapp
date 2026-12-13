@@ -91,12 +91,12 @@ void main() {
 
     test('has the ground picture in block 1 and branches after it', () {
       final content = validation.content!;
-      expect(content.versionKey, 'teamzone.example@0.5.0');
+      expect(content.versionKey, 'teamzone.example@0.6.0');
       expect(content.blocks.map((b) => b.id), ['b1', 'b2', 'b3']);
       final ground = content.questions.where((q) => q.suggested).toList();
-      // Kept short (feedback 2026-12-06): five overall observations; the
+      // The eight ground observations (Matchläge, 2026-12-13); the
       // rest of the ground picture is in Övrigt.
-      expect(ground, hasLength(5));
+      expect(ground, hasLength(8));
       expect(ground.every((q) => q.block == 'b1'), isTrue);
       // Every other question is reached by a rule (and always via Övrigt),
       // except the ground picture's details, which only Övrigt offers.

@@ -64,6 +64,7 @@ class _Checker {
   final areas = <String>{};
   final factors = <String>{};
   final responses = <String>{};
+  final insights = <String>{};
 
   /// Question id → its answer ids (standard ones included).
   final questionAnswers = <String, Set<String>>{};
@@ -225,6 +226,7 @@ class _Checker {
         'rules',
         'responses',
         'principles',
+        'insights',
       },
     );
     if (root['schema_version'] != contentSchemaVersion) {
@@ -296,9 +298,20 @@ class _Checker {
       }
     }
 
+    final insightItems = list(root['insights'], 'insights', max: 300);
+    for (var i = 0; i < insightItems.length; i++) {
+      final value = insightItems[i];
+      if (value is Map) {
+        unique(id(value['id'], 'insights[$i].id'), insights, 'insights[$i].id');
+      }
+    }
+
     // Then what refers to them.
     for (final (path, map) in questionMaps) {
       questionReferences(map, path);
+    }
+    for (var i = 0; i < insightItems.length; i++) {
+      insight(insightItems[i], 'insights[$i]');
     }
     settings(root['settings']);
     final ruleItems = list(root['rules'], 'rules', max: 1000);
@@ -367,6 +380,7 @@ class _Checker {
         'focus_areas',
         'max_solutions',
         'solution_threshold',
+        'min_question_score',
       },
     );
     if (map == null) return;
@@ -390,6 +404,28 @@ class _Checker {
       min: 1,
       max: 100,
     );
+    integer(
+      map['min_question_score'],
+      'settings.min_question_score',
+      min: 0,
+      max: 200,
+    );
+  }
+
+  /// A tactical insight: area, threat or opportunity, words, and when.
+  void insight(Object? value, String path) {
+    final map = object(
+      value,
+      path,
+      required: const {'id', 'area', 'type', 'label', 'when'},
+      allowed: const {'id', 'area', 'type', 'label', 'short', 'when'},
+    );
+    if (map == null) return;
+    areaRef(map['area'], '$path.area');
+    oneOf(map['type'], '$path.type', insightTypes, optional: false);
+    label(map['label'], '$path.label');
+    label(map['short'], '$path.short', optional: true);
+    condition(map['when'], '$path.when');
   }
 
   void block(Object? value, String path) {
@@ -440,9 +476,13 @@ class _Checker {
         'allow_note',
         'priority',
         'suggested',
+        'track',
+        'observes',
       },
     );
     if (map == null) return null;
+    oneOf(map['track'], '$path.track', questionTracks);
+    oneOf(map['observes'], '$path.observes', questionObserves);
     final questionId = id(map['id'], '$path.id');
     final type = oneOf(
       map['type'],

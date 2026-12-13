@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package": {
     "key": "teamzone.example",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "scope": "global",
     "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
     "description": {
@@ -13,7 +13,8 @@
   "settings": {
     "suggestions_per_block": {"b1": 5, "b2": 5, "b3": 4},
     "focus_areas": 3,
-    "max_solutions": 5
+    "max_solutions": 5,
+    "min_question_score": 40
   },
   "blocks": [
     {"id": "b1", "label": {"sv": "Grundbilden", "en": "The ground picture"}, "from_minute": 0, "to_minute": 5},
@@ -55,9 +56,9 @@
   "questions": [
     {"id": "q.shape.formation", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "priority": 90,
      "label": {"sv": "Grundformation", "en": "Base formation"}},
-    {"id": "q.shape.with_ball", "block": "b1", "area": "organisation", "type": "formation", "priority": 60,
+    {"id": "q.shape.with_ball", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "track": "them", "priority": 60,
      "label": {"sv": "Formation med boll", "en": "Formation with the ball"}},
-    {"id": "q.shape.without_ball", "block": "b1", "area": "organisation", "type": "formation", "priority": 60,
+    {"id": "q.shape.without_ball", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "track": "us", "priority": 60,
      "label": {"sv": "Formation utan boll", "en": "Formation without the ball"}},
     {"id": "q.press.height", "block": "b1", "area": "press", "type": "single", "suggested": true, "priority": 85,
      "label": {"sv": "Presshöjd", "en": "Press height"},
@@ -67,7 +68,7 @@
        {"id": "low", "label": {"sv": "Låg", "en": "Low"}, "factors": ["press.low"]},
        {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
      ]},
-    {"id": "q.press.character", "block": "b1", "area": "press", "type": "single", "priority": 70,
+    {"id": "q.press.character", "block": "b1", "area": "press", "type": "single", "suggested": true, "priority": 70,
      "label": {"sv": "Presskaraktär", "en": "Press character"},
      "answers": [
        {"id": "aggressive", "label": {"sv": "Aggressiv", "en": "Aggressive"}, "factors": ["press.aggressive"]},
@@ -660,8 +661,26 @@
     {"id": "r.set_piece.our_throw_in.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["throw_in"], "side": "us", "min": 2}}, "questions": ["q.sp.short_option"], "explain": {"sv": "Vårt inkast igen: kan vi spela snabbt?", "en": "Our throw-in again: can we play it quick?"}},
     {"id": "r.set_piece.our_penalty", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["penalty"], "side": "us"}}, "questions": ["q.sp.their_keeper"], "explain": {"sv": "Vår straff: inför nästa", "en": "Our penalty: for the next one"}}
   ],
+  "insights": [
+    {"id": "ins.wide_to_pressable_mid", "area": "build_up", "type": "opportunity",
+     "label": {"sv": "Deras kantuppspel går in till en central mottagare som går att pressa", "en": "Their wide build-up goes inside to a central player who can be pressed"},
+     "short": {"sv": "Kantuppspelet söker en pressbar mittfältare", "en": "The wide build-up looks for a pressable midfielder"},
+     "when": {"all": [{"answer": {"question": "q.build_up.type", "in": ["short"]}}, {"answer": {"question": "q.bu.route", "in": ["wide"]}}, {"answer": {"question": "q.wide.path", "in": ["inside"]}}]}},
+    {"id": "ins.free_player_in_press", "area": "press", "type": "opportunity",
+     "label": {"sv": "Deras press lämnar en spelare fri när vi spelar upp", "en": "Their press leaves a player free when we build up"},
+     "short": {"sv": "Pressen lämnar en fri spelare", "en": "The press leaves a player free"},
+     "when": {"all": [{"answer": {"question": "q.press.height", "in": ["high"]}}, {"answer": {"question": "q.press.free_player", "in": ["cb", "fb", "six"]}}]}},
+    {"id": "ins.weak_rest_defence", "area": "on_loss", "type": "opportunity",
+     "label": {"sv": "De går fram i återerövring men har få kvar bakom bollen", "en": "They counter-press but leave few behind the ball"},
+     "short": {"sv": "Svagt restförsvar när de återerövrar", "en": "Weak rest defence when they counter-press"},
+     "when": {"all": [{"answer": {"question": "q.on_loss.type", "in": ["counter_press"]}}, {"answer": {"question": "q.loss.rest_defence", "in": ["weak"]}}]}},
+    {"id": "ins.direct_after_win", "area": "on_win", "type": "threat",
+     "label": {"sv": "De spelar snabbt framåt direkt när de vinner bollen", "en": "They play forward fast as soon as they win the ball"},
+     "short": {"sv": "Snabbt framåt vid bollvinst", "en": "Fast forward when they win it"},
+     "when": {"answer": {"question": "q.on_win.type", "in": ["direct"]}}}
+  ],
   "responses": [
-    {"id": "resp.close_inside", "version": 1, "area": "build_up", "priority": 80,
+    {"id": "resp.close_inside", "insights": ["ins.wide_to_pressable_mid"], "version": 1, "area": "build_up", "priority": 80,
      "name": {"sv": "Stäng insidan – styr längs kanten", "en": "Close the inside – force down the line"},
      "command": {"sv": "STÄNG INSIDAN", "en": "CLOSE INSIDE"},
      "instruction": {
@@ -729,7 +748,7 @@
      "factors": ["route.wide", "build_up.short"],
      "training_needs": ["press_triggers", "rest_defence"]},
 
-    {"id": "resp.trap_middle", "version": 1, "area": "build_up", "priority": 60,
+    {"id": "resp.trap_middle", "insights": ["ins.wide_to_pressable_mid"], "version": 1, "area": "build_up", "priority": 60,
      "name": {"sv": "Locka fram passningen centralt", "en": "Invite the pass inside"},
      "command": {"sv": "FÄLLA MITTEN", "en": "MIDDLE TRAP"},
      "instruction": {
@@ -989,7 +1008,7 @@
      "factors": ["build_up.short", "fb.inside"],
      "training_needs": ["cover_shadow"]},
 
-    {"id": "resp.find_free_man", "version": 1, "area": "press", "priority": 75,
+    {"id": "resp.find_free_man", "insights": ["ins.free_player_in_press"], "version": 1, "area": "press", "priority": 75,
      "name": {"sv": "Spela via den fria spelaren", "en": "Play through the free player"},
      "command": {"sv": "HITTA FRIA", "en": "FIND THE FREE MAN"},
      "instruction": {"sv": "Uppspelet går medvetet via spelaren deras press lämnar fri. Målvakten deltar för övertal; den fria spelaren tar emot halvvänd.", "en": "The build-up goes deliberately via the player their press leaves free. The keeper joins for an overload; the free player receives half-turned."},
@@ -1207,7 +1226,7 @@
      "factors": ["on_win.direct"],
      "training_needs": ["counter_press"]},
 
-    {"id": "resp.rest_defence", "version": 1, "area": "on_win", "priority": 75,
+    {"id": "resp.rest_defence", "insights": ["ins.direct_after_win"], "version": 1, "area": "on_win", "priority": 75,
      "name": {"sv": "Säkra restförsvaret", "en": "Secure the rest defence"},
      "command": {"sv": "RESTFÖRSVAR", "en": "REST DEFENCE"},
      "instruction": {"sv": "När vi har bollen står alltid tre bakåt plus sexan. Båda ytterbackarna går aldrig upp samtidigt.", "en": "When we have the ball three always stay back plus the six. Both full-backs never go forward at the same time."},
@@ -1231,7 +1250,7 @@
      "factors": ["on_win.direct"],
      "training_needs": ["rest_defence"]},
 
-    {"id": "resp.delay_first_pass", "version": 1, "area": "on_win", "priority": 65,
+    {"id": "resp.delay_first_pass", "insights": ["ins.direct_after_win"], "version": 1, "area": "on_win", "priority": 65,
      "name": {"sv": "Fördröj första passningen", "en": "Delay the first pass"},
      "command": {"sv": "STOPPA FÖRSTA", "en": "STOP THE FIRST"},
      "instruction": {"sv": "Närmaste spelare stänger passningen framåt direkt; de övriga springer hem centralt. Hellre en bakåt- eller sidledspassning för dem än framåt.", "en": "The nearest player closes the forward pass at once; the rest run back centrally. Better a back or square pass for them than a forward one."},
@@ -1289,7 +1308,7 @@
      ],
      "training_needs": ["attacking_transition"]},
 
-    {"id": "resp.attack_weak_rest", "version": 1, "area": "on_loss", "priority": 75,
+    {"id": "resp.attack_weak_rest", "insights": ["ins.weak_rest_defence"], "version": 1, "area": "on_loss", "priority": 75,
      "name": {"sv": "Attackera deras svaga restförsvar", "en": "Attack their weak rest defence"},
      "command": {"sv": "ANFALL RESTEN", "en": "ATTACK THE REST"},
      "instruction": {"sv": "Kommer vi förbi återerövringen: gå direkt mot mål. Anfallaren och bortre ytter löper; bollhållaren driver mot deras mittback.", "en": "If we get past the counter-press: go straight for goal. The striker and the far winger run; the ball carrier drives at their centre-back."},

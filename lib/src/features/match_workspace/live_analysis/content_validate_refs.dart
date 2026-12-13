@@ -223,9 +223,20 @@ extension _References on _Checker {
         'training_needs',
         'tacticsboard',
         'hidden',
+        'insights',
       },
     );
     if (map == null) return;
+    final insightRefs = ids(map['insights'], '$path.insights');
+    for (var i = 0; i < insightRefs.length; i++) {
+      if (!insights.contains(insightRefs[i])) {
+        issue(
+          '$path.insights[$i]',
+          'reference',
+          'No insight "${insightRefs[i]}"',
+        );
+      }
+    }
     if (map['hidden'] != null && map['hidden'] is! bool) {
       issue('$path.hidden', 'type', 'Expected true or false');
     }

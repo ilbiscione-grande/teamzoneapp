@@ -83,7 +83,10 @@ void main() {
     final row = on(device, 'live2-picture-q.shape.formation');
     final toggle = on(device, 'live2-answers-toggle');
     if (row.evaluate().isNotEmpty || toggle.evaluate().isEmpty) return;
-    await tester.ensureVisible(toggle);
+    // To the middle: at the bottom edge the bar below would cover it
+    // (more solution cards since 2026-12-13).
+    await Scrollable.ensureVisible(toggle.evaluate().first, alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
   }

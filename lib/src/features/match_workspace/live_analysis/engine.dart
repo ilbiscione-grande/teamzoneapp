@@ -28,7 +28,64 @@ const blockAheadPenalty = 20;
 const blockBehindPenalty = 10;
 
 /// How many questions a block suggests when the package does not say.
+/// Kept for older packages: since 2026-12-13 no longer a cap.
 const defaultSuggestionsPerBlock = 8;
+
+/// Added to a question a solution waits for (to confirm or check): the
+/// question comes before a solution that is not yet sure (2026-12-13,
+/// Matchläge: verification asks, it does not compete).
+const wantedBonus = 20;
+
+/// A behaviour is asked about again no sooner than this many match
+/// minutes after it was seen: seen again means another moment.
+const confirmAfterMinutes = 5;
+
+/// Taken from a question asked to confirm a behaviour: it never goes
+/// before a question not asked yet.
+const confirmPenalty = 25;
+
+/// Taken from a question nobody called for once the guided blocks are
+/// over: evaluation, changes and opportunities come first, but the
+/// ground picture and behaviours can still come.
+const latePenalty = 15;
+
+/// Whether [question] asks about a behaviour (seen again before it
+/// counts) rather than a state (one look is enough). The package can say;
+/// otherwise the first block (the ground picture) and set pieces are
+/// states, the rest patterns.
+bool observesPattern(AnalysisContent content, ContentQuestion question) {
+  final said = question.observes;
+  if (said != null) return said == 'pattern';
+  if (question.block == content.blocks.firstOrNull?.id) return false;
+  final area = content.areas.where((a) => a.id == question.area).firstOrNull;
+  return area?.situation != 'set_piece';
+}
+
+/// Whether [answer] counts as confirmed: a state at once, a pattern when
+/// the same answer has been given twice (by any leader), Oklart never.
+bool answerConfirmed(AnalysisContent content, EngineAnswer answer) {
+  final question = content.question(answer.question);
+  if (question == null || !observesPattern(content, question)) return true;
+  return answer.seen >= 2;
+}
+
+/// Why a question is asked again.
+enum QuestionAsk {
+  /// Not answered yet.
+  first,
+
+  /// A behaviour seen once that a solution builds on: seen again?
+  confirm,
+
+  /// After half-time: the ground picture, the same as before?
+  halftime,
+
+  /// What it builds on has changed since it was answered.
+  verify,
+
+  /// The coach said the opponent changed here.
+  reopened,
+}
 
 /// Whether [condition] holds in [state].
 bool conditionHolds(
@@ -106,9 +163,16 @@ bool _context(ContextCondition condition, EngineContext context) {
 
 /// A question to ask, with its place and why.
 class QuestionSuggestion {
-  const QuestionSuggestion(this.question, this.score, this.why, this.rules);
+  const QuestionSuggestion(
+    this.question,
+    this.score,
+    this.why,
+    this.rules, {
+    this.ask = QuestionAsk.first,
+  });
   final ContentQuestion question;
   final int score;
+  final QuestionAsk ask;
 
   /// The explanations of the rules that brought it (the ground picture's
   /// questions have their block instead).
@@ -156,7 +220,8 @@ class EngineResult {
     required this.progress,
   });
 
-  /// In the order to ask them, at most the package's count per block.
+  /// In the order to ask them: every question worth asking now (at or
+  /// over the package's `min_question_score`, or called for).
   final List<QuestionSuggestion> suggestions;
 
   /// Questions a rule has made less relevant (not suggested; in Övrigt).
@@ -179,7 +244,14 @@ class EngineResult {
 }
 
 /// The engine.
-EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
+///
+/// [wanted]: questions a solution waits for (to check or confirm), with
+/// the reason to show (from [questionsWanted] in solutions.dart).
+EngineResult evaluateEngine(
+  AnalysisContent content,
+  EngineState state, {
+  Map<String, ContentLabel> wanted = const {},
+}) {
   final holding = [
     for (final rule in content.rules)
       if (conditionHolds(rule.when, content, state)) rule,
@@ -203,6 +275,16 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
   };
   final current = blockIndex[state.context.block] ?? 0;
   final last = state.lastAnswered;
+  final standing = _standing(content, state, activators);
+  final minute = state.context.minute;
+  final period = state.context.period ?? 1;
+  final lastBlock = content.blocks.lastOrNull;
+  // The guided blocks are over (first half past the last block, or the
+  // second half): what nobody called for weighs less.
+  final late =
+      period >= 2 ||
+      (minute != null && lastBlock != null && minute > lastBlock.toMinute);
+  final firstBlock = content.blocks.firstOrNull?.id;
 
   final candidates = <QuestionSuggestion>[];
   final demoted = <ContentQuestion>[];
@@ -230,18 +312,38 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
       continue;
     }
     relevant.add(question.id);
-    final again = state.reopened.contains(question.id);
-    if ((state.answers.containsKey(question.id) && !again) ||
-        state.skipped.contains(question.id)) {
-      continue;
-    }
+    final answer = state.answers[question.id];
+    final ask = answer == null
+        ? QuestionAsk.first
+        : state.reopened.contains(question.id)
+        ? QuestionAsk.reopened
+        : standing[question.id] == AnswerStanding.stale
+        ? QuestionAsk.verify
+        : wanted.containsKey(question.id) &&
+              !answerConfirmed(content, answer) &&
+              _confirmDue(answer, minute)
+        ? QuestionAsk.confirm
+        : period >= 2 &&
+              (answer.period ?? 1) < period &&
+              question.block == firstBlock
+        ? QuestionAsk.halftime
+        : null;
+    if (ask == null || state.skipped.contains(question.id)) continue;
+    final again = ask == QuestionAsk.reopened;
     final followUp =
         last != null && rules.any((rule) => rule.when.questions.contains(last));
     // A Problem, Möjlighet or set piece brings its questions whatever the
     // block.
     final flagged = rules.any((rule) => rule.when.readsMarks);
+    final confirming = ask == QuestionAsk.confirm;
+    final isWanted = wanted.containsKey(question.id) && !confirming;
+    // Called for: by the coach (a mark, ask again), by a solution, or by
+    // the match itself (a change upstream, half-time). A behaviour to
+    // confirm is not: it waits its turn, under the same threshold.
+    final called =
+        flagged || isWanted || (ask != QuestionAsk.first && !confirming);
     final distance = (blockIndex[question.block] ?? 0) - current;
-    final blockCost = flagged || again
+    final blockCost = called
         ? 0
         : distance > 0
         ? distance * blockAheadPenalty
@@ -249,8 +351,13 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
     final score =
         strength +
         (followUp ? followUpBonus : 0) +
-        (flagged ? flagBonus : 0) -
-        blockCost;
+        (flagged ? flagBonus : 0) +
+        (isWanted ? wantedBonus : 0) -
+        (confirming ? confirmPenalty : 0) -
+        blockCost -
+        (late && !called ? latePenalty : 0);
+    // Not worth the coach's attention now: left out until it is.
+    if (!called && score < content.minQuestionScore) continue;
     final block = content.blocks
         .where((item) => item.id == question.block)
         .firstOrNull;
@@ -260,10 +367,15 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
         score,
         [
           if (again) _askAgain,
+          if (ask == QuestionAsk.verify) _verify,
+          if (ask == QuestionAsk.confirm) _confirm,
+          if (ask == QuestionAsk.halftime) _halftime,
+          ?wanted[question.id],
           for (final rule in rules) ?rule.explain,
           if (rules.isEmpty && block != null) block.label,
         ],
         [for (final rule in rules) rule.id],
+        ask: ask,
       ),
     );
   }
@@ -280,15 +392,9 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
     if (byPriority != 0) return byPriority;
     return order[a.question.id]!.compareTo(order[b.question.id]!);
   });
-  final perBlock = <String, int>{};
-  final suggestions = [
-    for (final candidate in candidates)
-      if ((perBlock[candidate.question.block] =
-              (perBlock[candidate.question.block] ?? 0) + 1) <=
-          (content.suggestionsPerBlock[candidate.question.block] ??
-              defaultSuggestionsPerBlock))
-        candidate,
-  ];
+  // No quota per block (2026-12-13, Matchläge §7): how many show at
+  // once is the view's business; what is worth asking is the threshold's.
+  final suggestions = candidates;
 
   final focusRules = holding.where((rule) => rule.type == 'focus').toList()
     ..sort((a, b) => b.priority.compareTo(a.priority));
@@ -303,7 +409,7 @@ EngineResult evaluateEngine(AnalysisContent content, EngineState state) {
     suggestions: suggestions,
     demoted: demoted,
     focus: focus,
-    standing: _standing(content, state, activators),
+    standing: standing,
     progress: [
       for (final block in content.blocks)
         BlockProgress(
@@ -362,7 +468,7 @@ Map<String, AnswerStanding> _standing(
       return id != question.id &&
           before != null &&
           before.changed &&
-          before.order > answer.order;
+          before.changedOrder > answer.order;
     });
     result[question.id] = changedAfter
         ? AnswerStanding.stale
@@ -372,6 +478,23 @@ Map<String, AnswerStanding> _standing(
 }
 
 int _max(int? a, int b) => a == null || b > a ? b : a;
+
+/// Long enough since [answer] to look for the behaviour again; with no
+/// clock, at once.
+bool _confirmDue(EngineAnswer answer, int? minute) {
+  final at = answer.minute;
+  return at == null || minute == null || minute - at >= confirmAfterMinutes;
+}
+
+const _verify = ContentLabel(
+  'Kontrollera: det den bygger på har ändrats',
+  'Check: what it builds on has changed',
+);
+const _confirm = ContentLabel('Ser du det igen?', 'Seen it again?');
+const _halftime = ContentLabel(
+  'Efter halvtid: samma som förut?',
+  'After half-time: the same as before?',
+);
 
 /// Why a reopened question comes back (step 4a).
 const _askAgain = ContentLabel(

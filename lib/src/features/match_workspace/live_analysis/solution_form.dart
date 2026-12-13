@@ -367,8 +367,8 @@ class _SolutionFormState extends State<SolutionForm> {
             'requires',
             swedish ? 'Bygger på' : 'Builds on',
             swedish
-                ? 'Svaren som ska stämma. Väger mest i träffprocenten.'
-                : 'The answers that must hold. Weigh the most.',
+                ? 'Svaren som ska stämma. Alla måste vara sedda för Rekommenderad.'
+                : 'The answers that must hold. All seen for Recommended.',
             _draft.requires,
           ),
           picks(

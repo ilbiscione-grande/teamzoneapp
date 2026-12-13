@@ -18,8 +18,9 @@ import 'match_live_analysis_sync_test.dart' show FakeAnalysisServer;
 /// Live Analysis 2.0, step 4c: a first half simulated in match tempo.
 ///
 /// The match clock runs minute by minute through 25 minutes; at each
-/// minute the coach glances at the workspace and answers at most two of
-/// the questions it puts forward, and on the way flags a Problem, notes a
+/// minute the coach glances at the workspace and answers at most one of
+/// the questions it puts forward (2026-12-13: no quota, so the coach –
+/// not the block – decides how much), and on the way flags a Problem, notes a
 /// set piece, chooses the solution the answers bring, takes it to active
 /// and evaluates it. Every touch (a tap, or a scroll to reach a button)
 /// is counted at 2 s – reading included – and the sum must stay within
@@ -43,7 +44,10 @@ void main() {
   };
 
   const secondsPerTouch = 2;
-  const budgetSeconds = 75;
+  // Fördjupat (the deep mode, one question at a time) since 2026-12-13:
+  // with no quota the coach sets the pace, and on its side the phone
+  // scrolls a little. Matchläge gets its own simulation (step M3).
+  const budgetSeconds = 80;
 
   final sizes = {
     'small phone 360x640': const Size(360, 640),
@@ -52,38 +56,22 @@ void main() {
     'tablet 1024x768': const Size(1024, 768),
   };
 
-  testWidgets(
-    'a block rests after its share; called-for questions still come',
-    (tester) async {
-      final run = _Run(tester, content, const Size(420, 900));
-      await run.open();
-      await run.minute(2);
-      final share = content.suggestionsPerBlock['b1']!;
-      for (var i = 0; i < share; i++) {
-        expect(await run.answerShown(const {}), isTrue);
-      }
-      expect(find.byKey(const Key('live2-share-taken')), findsOneWidget);
-      expect(await run.answerShown(const {}), isFalse);
-
-      // A Möjlighet on the flank brings its questions all the same.
-      await run.touch(find.byKey(const Key('live2-opportunity')));
-      await run.touch(find.byKey(const Key('live2-area-wide_depth')));
-      expect(find.byKey(const ValueKey('live2-card-q.space.cause')), findsOne);
-      // Set aside, they leave the block at rest again.
-      while (find.byKey(const Key('live2-share-taken')).evaluate().isEmpty) {
-        await run.touch(find.byKey(const Key('live2-skip')));
-      }
-
-      // More, when the coach asks.
-      await run.touch(find.byKey(const Key('live2-more')));
-      expect(find.byKey(const Key('live2-share-taken')), findsNothing);
+  // No quota per block since 2026-12-13 (Matchläge §7): questions keep
+  // coming while they are worth asking, and a mark brings its own.
+  testWidgets('no quota: questions keep coming; a mark brings its own', (
+    tester,
+  ) async {
+    final run = _Run(tester, content, const Size(420, 900));
+    await run.open();
+    await run.minute(2);
+    for (var i = 0; i < 7; i++) {
       expect(await run.answerShown(const {}), isTrue);
-
-      // The next block has a share of its own.
-      await run.minute(7);
-      expect(find.byKey(const Key('live2-share-taken')), findsNothing);
-    },
-  );
+    }
+    // A Möjlighet on the flank brings its questions.
+    await run.touch(find.byKey(const Key('live2-opportunity')));
+    await run.touch(find.byKey(const Key('live2-area-wide_depth')));
+    expect(find.byKey(const ValueKey('live2-card-q.space.cause')), findsOne);
+  });
 
   for (final entry in sizes.entries) {
     testWidgets('25 minutes in match tempo on a ${entry.key}', (tester) async {
@@ -99,6 +87,7 @@ void main() {
 
       for (var minute = 0; minute <= 25; minute++) {
         await run.minute(minute);
+        final before = run.touches;
         if (minute == 10) {
           await run.touch(find.byKey(const Key('live2-problem')));
           await run.touch(find.byKey(const Key('live2-area-build_up')));
@@ -130,9 +119,9 @@ void main() {
           decisionId = run.kind('decision').single['id'] as String;
           chosenAt = minute;
         }
-        for (var glance = 0; glance < 2; glance++) {
-          if (!await run.answerShown(preferred)) break;
-        }
+        // One thing per glance: a minute spent on a mark, a set piece or
+        // the decision is not also spent on a question.
+        if (run.touches == before) await run.answerShown(preferred);
       }
 
       expect(tester.takeException(), isNull);

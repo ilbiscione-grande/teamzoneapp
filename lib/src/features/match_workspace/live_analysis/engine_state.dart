@@ -16,13 +16,30 @@ class EngineAnswer {
     this.values, {
     required this.order,
     int? firstOrder,
-  }) : firstOrder = firstOrder ?? order;
+    int? changedOrder,
+    this.seen = 1,
+    this.period,
+    this.minute,
+  }) : firstOrder = firstOrder ?? order,
+       changedOrder = changedOrder ?? order;
   final String question;
   final Set<String> values;
   final int order, firstOrder;
 
+  /// When these values were first given: the same answer again (to
+  /// confirm it) is not a change, so what builds on it stands.
+  final int changedOrder;
+
+  /// How many times in a row these values were given (by any leader): a
+  /// behaviour seen once is not yet a pattern (2026-12-13).
+  final int seen;
+
+  /// The half and match minute the answer was given in, if the clock ran.
+  final int? period;
+  final int? minute;
+
   /// Changed since it was first given.
-  bool get changed => order != firstOrder;
+  bool get changed => changedOrder != firstOrder;
 }
 
 /// An open Problem or Möjlighet.

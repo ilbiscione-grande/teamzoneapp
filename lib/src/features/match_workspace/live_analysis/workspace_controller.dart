@@ -15,9 +15,9 @@ import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_outbox.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_tracks.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experience_match.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experiences.dart';
@@ -96,10 +96,13 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// answered, skipped, or the coach asks for something else.
   String? _shown;
 
-  /// Blocks where the coach asked for more than the package's share.
-  final _more = <String>{};
+  /// What each match-mode track shows (track → question id), kept while
+  /// it is worth asking so nothing moves under the coach's thumb; and the
+  /// questions set aside with Byt (2026-12-13).
+  final _trackShown = <String, String>{};
+  final _passed = <String>{};
   EngineResult? _result;
-  List<SolutionSuggestion>? _solutions;
+  List<SolutionSuggestion>? _all;
 
   /// The team's experiences (step 3c), what they show against the match
   /// now, and whether they have been asked for.
@@ -160,16 +163,52 @@ class LiveWorkspaceController extends ChangeNotifier {
     ),
   );
 
-  EngineResult get result => _result ??= evaluateEngine(content, state);
+  /// The questions worth asking now. A solution that is not sure yet
+  /// asks for what it needs (2026-12-13).
+  EngineResult get result => _result ??= evaluateEngine(
+    content,
+    state,
+    wanted: questionsWanted(content, allSolutions),
+  );
 
-  /// The solutions to suggest now (step 2a), the strongest first.
-  List<SolutionSuggestion> get solutions => _solutions ??= suggestSolutions(
+  /// Every solution over the threshold, the strongest first.
+  List<SolutionSuggestion> get allSolutions => _all ??= allSolutionsFor(
     content,
     state,
     experience: {
       for (final entry in summaries.entries) entry.key: entry.value.bonus,
     },
   );
+
+  /// The solutions to suggest now (step 2a), the strongest first.
+  List<SolutionSuggestion> get solutions =>
+      allSolutions.take(content.maxSolutions).toList();
+
+  /// The match mode's questions: at most one per track, Vi har bollen
+  /// first. A question stays in its track until it is answered, set
+  /// aside or no longer worth asking.
+  Map<String, QuestionSuggestion> get trackQuestions {
+    final picked = pickTracks(
+      content,
+      result.suggestions,
+      shown: _trackShown,
+      passed: _passed,
+    );
+    _trackShown
+      ..clear()
+      ..addAll({
+        for (final entry in picked.entries) entry.key: entry.value.question.id,
+      });
+    return picked;
+  }
+
+  /// Byt: the next question in [track]; this one comes back later.
+  void pass(String track) {
+    final id = _trackShown.remove(track);
+    if (id == null) return;
+    _passed.add(id);
+    _changed();
+  }
 
   /// Earlier similar situations per solution (step 3c).
   Map<String, ExperienceSummary> get summaries => _summaries ??=
@@ -181,8 +220,8 @@ class LiveWorkspaceController extends ChangeNotifier {
   Map<String, AnalysisItem> get answers => currentAnswerItems(analysis);
   List<AnalysisItem> get flags => openFlags(analysis);
 
-  /// The question to ask now, or null when the block has nothing left –
-  /// or has had its share (see [shareTaken]).
+  /// The question to ask now (Fördjupat), or null when nothing is worth
+  /// asking now. No quota per block since 2026-12-13.
   ContentQuestion? get current {
     final shown = _shown == null ? null : content.question(_shown!);
     if (shown != null &&
@@ -191,55 +230,10 @@ class LiveWorkspaceController extends ChangeNotifier {
         !_skipped.contains(shown.id)) {
       return shown;
     }
-    final next = shareTaken
-        ? result.suggestions.where(_calledFor).firstOrNull?.question
-        : result.next?.question;
+    final next = result.next?.question;
     _shown = next?.id;
     return next;
   }
-
-  /// How many questions the block has put forward: answers given in its
-  /// minutes (or to its questions, with no clock) and questions skipped.
-  int _putForward(String block) {
-    String? blockOf(AnalysisItem item) {
-      final seconds = item.elapsedSeconds;
-      if (seconds != null) return blockAt(content, seconds ~/ 60)?.id;
-      return content.question(item.definitionKey ?? '')?.block;
-    }
-
-    return answers.values.where((item) => blockOf(item) == block).length +
-        _skipped.where((id) => content.question(id)?.block == block).length;
-  }
-
-  /// The block has had the package's share of questions
-  /// (`suggestions_per_block`, §12: the lever on screen time). Then only
-  /// what the coach called for comes forward by itself – questions brought
-  /// by a Problem or Möjlighet, and questions asked again – until
-  /// [askMore].
-  bool get shareTaken {
-    final id = block;
-    final share = content.suggestionsPerBlock[id];
-    return id != null &&
-        share != null &&
-        !_more.contains(id) &&
-        _putForward(id) >= share;
-  }
-
-  /// More questions in the block than its share.
-  void askMore() {
-    final id = block;
-    if (id == null) return;
-    _more.add(id);
-    _shown = null;
-    _changed();
-  }
-
-  bool _calledFor(QuestionSuggestion suggestion) =>
-      reopenedQuestions.contains(suggestion.question.id) ||
-      suggestion.rules.any((id) {
-        final rule = content.rules.where((rule) => rule.id == id).firstOrNull;
-        return rule != null && _mentionsMark(rule.when);
-      });
 
   /// What comes after [current], for a glance ahead.
   List<QuestionSuggestion> upcoming([int count = 3]) {
@@ -265,16 +259,24 @@ class LiveWorkspaceController extends ChangeNotifier {
 
   /// [values] as the answer to [question]; a change replaces the answer
   /// before (kept in the history). The same answer again changes nothing,
-  /// unless the answer was to verify: then it confirms it.
+  /// unless the question was asked again (to verify, to confirm a
+  /// behaviour, after half-time): then it confirms it.
   Future<void> answer(ContentQuestion question, Set<String> values) async {
     if (!canEdit || !validAnswer(question, values)) return;
     final previous = answers[question.id];
+    final engineAnswer = state.answers[question.id];
+    final askedAgain =
+        result.suggestions.any(
+          (s) => s.question.id == question.id && s.ask != QuestionAsk.first,
+        ) ||
+        // A behaviour seen once, seen again: that confirms it.
+        (engineAnswer != null && !answerConfirmed(content, engineAnswer));
     if (previous != null &&
         setEquals(answerValues(previous), values) &&
-        result.standing[question.id] != AnswerStanding.stale &&
-        !reopenedQuestions.contains(question.id)) {
+        !askedAgain) {
       return;
     }
+    _passed.remove(question.id);
     final item = records.answer(
       question,
       values,
@@ -459,7 +461,7 @@ class LiveWorkspaceController extends ChangeNotifier {
   void _changed() {
     if (_disposed) return;
     _result = null;
-    _solutions = null;
+    _all = null;
     _summaries = null;
     if (!_bankAsked && analysis.teamId != null) unawaited(_loadBank());
     if (experiences.waiting > 0) unawaited(_flushExperiences());
@@ -473,11 +475,3 @@ class LiveWorkspaceController extends ChangeNotifier {
     super.dispose();
   }
 }
-
-bool _mentionsMark(Condition condition) => switch (condition) {
-  FlagCondition() || SetPieceCondition() => true,
-  AllCondition(:final items) ||
-  AnyCondition(:final items) => items.any(_mentionsMark),
-  NotCondition() => false,
-  _ => false,
-};

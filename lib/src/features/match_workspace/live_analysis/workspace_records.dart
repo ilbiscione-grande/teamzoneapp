@@ -8,6 +8,7 @@
 /// back on every device, with nothing to rewrite.
 library;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
@@ -94,11 +95,20 @@ EngineState engineStateFrom(
     order++;
     final question = item.definitionKey!;
     final before = answers[question];
+    final values = answerValues(item);
+    final same = before != null && setEquals(before.values, values);
     answers[question] = EngineAnswer(
       question,
-      answerValues(item),
+      values,
       order: order,
       firstOrder: before?.firstOrder,
+      changedOrder: same ? before.changedOrder : order,
+      seen: same ? before.seen + 1 : 1,
+      period: item.period,
+      minute: switch (item.elapsedSeconds) {
+        final seconds? => seconds ~/ 60,
+        null => null,
+      },
     );
   }
   return EngineState(

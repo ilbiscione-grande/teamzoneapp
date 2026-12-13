@@ -7,6 +7,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_tracks.dart';
 
 /// A match being analysed: answers in the order given, as the workspace
 /// will register them.
@@ -63,9 +64,13 @@ void main() {
       'q.build_up.type',
       'q.on_win.type',
       'q.on_loss.type',
+      // The eight ground observations since package 0.6.0 (2026-12-13).
+      'q.press.character',
+      'q.shape.with_ball',
+      'q.shape.without_ball',
     ]);
     expect(m.result.next!.why.single.sv, 'Grundbilden');
-    expect(m.result.progress.first.relevant, 5);
+    expect(m.result.progress.first.relevant, 8);
   });
 
   // Acceptance 3 and 4.
@@ -279,7 +284,9 @@ void main() {
     expect(theirs.suggested, isNot(contains('q.sp.their_defending')));
   });
 
-  test('a block suggests at most its count', () {
+  // 2026-12-13 (Matchläge §7): no quota per block; the package's
+  // min_question_score decides what is worth asking.
+  test('no quota per block; below the threshold nothing comes', () {
     final m = match()
       ..answer('q.build_up.type', ['short'])
       ..answer('q.press.height', ['high'])
@@ -288,7 +295,101 @@ void main() {
     final inBlock2 = m.result.suggestions.where(
       (s) => s.question.block == 'b2',
     );
-    expect(inBlock2, hasLength(5));
+    expect(inBlock2.length, greaterThan(5));
+    for (final s in m.result.suggestions) {
+      expect(s.score, greaterThanOrEqualTo(content.minQuestionScore));
+    }
+  });
+
+  test('the eight ground questions are suggested from the start', () {
+    expect(match().suggested.take(8).toSet(), {
+      'q.shape.formation',
+      'q.shape.with_ball',
+      'q.shape.without_ball',
+      'q.press.height',
+      'q.press.character',
+      'q.build_up.type',
+      'q.on_win.type',
+      'q.on_loss.type',
+    });
+  });
+
+  test('after half-time the ground picture is checked again', () {
+    final answers = {
+      'q.shape.formation': const EngineAnswer(
+        'q.shape.formation',
+        {'4-3-3'},
+        order: 1,
+        period: 1,
+      ),
+    };
+    QuestionSuggestion? of(int period) =>
+        evaluateEngine(
+              content,
+              EngineState(
+                answers: answers,
+                context: EngineContext(block: 'b3', period: period, minute: 50),
+              ),
+            ).suggestions
+            .where((s) => s.question.id == 'q.shape.formation')
+            .firstOrNull;
+    expect(of(1), isNull);
+    expect(of(2)?.ask, QuestionAsk.halftime);
+  });
+
+  test('a behaviour seen once is asked again when a solution needs it', () {
+    final answers = {
+      'q.build_up.type': const EngineAnswer('q.build_up.type', {
+        'short',
+      }, order: 1),
+      'q.bu.route': const EngineAnswer('q.bu.route', {'wide'}, order: 2),
+    };
+    final state = EngineState(
+      answers: answers,
+      context: const EngineContext(block: 'b2'),
+    );
+    expect(answerConfirmed(content, answers['q.bu.route']!), isFalse);
+    final plain = evaluateEngine(content, state).suggestions;
+    expect(plain.any((s) => s.question.id == 'q.bu.route'), isFalse);
+    final wanted = evaluateEngine(
+      content,
+      state,
+      wanted: const {'q.bu.route': ContentLabel('Behövs', 'Needed')},
+    ).suggestions.firstWhere((s) => s.question.id == 'q.bu.route');
+    expect(wanted.ask, QuestionAsk.confirm);
+    expect(
+      answerConfirmed(
+        content,
+        const EngineAnswer('q.bu.route', {'wide'}, order: 2, seen: 2),
+      ),
+      isTrue,
+    );
+  });
+
+  test('two tracks: Vi har bollen and De har bollen, kept in place', () {
+    final suggestions = match().result.suggestions;
+    final picked = pickTracks(content, suggestions);
+    expect(picked.keys, [trackUs, trackThem]);
+    for (final entry in picked.entries) {
+      expect(trackOf(content, entry.value.question), entry.key);
+    }
+    // What a track shows stays while it is worth asking.
+    final other = suggestions.lastWhere(
+      (s) => trackOf(content, s.question) == trackThem,
+    );
+    final kept = pickTracks(
+      content,
+      suggestions,
+      shown: {trackThem: other.question.id},
+    );
+    expect(kept[trackThem]!.question.id, other.question.id);
+    // Byt: set aside, the next comes.
+    final passed = pickTracks(
+      content,
+      suggestions,
+      passed: {picked[trackUs]!.question.id},
+    );
+    expect(passed[trackUs]!.question.id, isNot(picked[trackUs]!.question.id));
   });
 
   test('context, count and decision conditions', () {

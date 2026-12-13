@@ -327,3 +327,46 @@ gäller detta.
   textstorlek, knappstorlek (minst 48 px) och att ytan inte hoppar: spår
   och rutor har fasta platser, och en ny rekommendation ersätter inte den
   som visas förrän nästa svar eller tryck.
+
+## 14. Byggt: M1 motorn (2026-12-13)
+
+- **Ingen kvot per block.** `suggestions_per_block` finns kvar för äldre
+  paket men begränsar inget. Paketinställningen `min_question_score`
+  (standard 40) avgör i stället vad som är värt att fråga. Det som
+  tränaren eller matchen kallat fram (markering, fråga igen, ändrat
+  underlag, halvtid) kommer även under tröskeln. "Fler frågor" är borta.
+- **Efter sista blocket** (eller i andra halvlek) dras 15 från frågor som
+  ingen kallat fram. De kan fortfarande komma, men utvärdering,
+  förändringar och möjligheter går först. Ingen hård gräns vid minut 25.
+- **Halvtid:** grundbildens svar från första halvlek frågas igen i andra
+  ("Efter halvtid: samma som förut?").
+- **Tillstånd eller mönster** (`observes` på frågan): block 1 och fasta
+  situationer är tillstånd, resten mönster om paketet inte säger annat.
+  Ett mönster räknas som bekräftat när samma svar getts två gånger (av
+  vilken ledare som helst). Fram till dess är kontrollen "Sett en gång"
+  och lösningen Undersök vidare. Samma svar igen är aldrig en ändring, så
+  det som bygger på svaret står kvar.
+- **Bekräftelse kräver inget extra tryck.** Frågan kommer tillbaka bara
+  om en lösning väntar på den, tidigast 5 matchminuter senare och aldrig
+  före en fråga som inte ställts än ("Ser du det igen?"). Avvikelse från
+  förslaget: inga omformulerade frågetexter. Skillnaden visas med
+  bekräftelsesteget i stället, eftersom observationsbanken inte ska
+  byggas ut i detta uppdrag.
+- **Kategorier** (`SolutionCategory`): Rekommenderad bara när alla krav
+  och kontroller håller och är bekräftade. Situationsberoende när något
+  håller ibland eller en kontroll inte håller. Undersök vidare när något
+  är okänt, Oklart eller sett en gång; då ber den om sina frågor
+  (`questionsWanted`, +20, de tre främsta). Olämpliga (motsagda eller
+  blockerade) visas inte. Markering (+15 eget område, +5 samma fas) och
+  erfarenhet ordnar bara inom kategorin.
+- **Procenten är borta** från kort, ark och editorns hjälptext (beslut 4).
+  Den finns kvar internt för ordningen.
+- **Samband:** `insights` i paketet och `insights` på lösningen. Kortets
+  motivering är det första sambandet som håller, annars lösningens
+  varför. Paket 0.6.0 har fyra samband för funktionstest och alla åtta
+  grundfrågor föreslagna.
+- **Spår:** `engine_tracks.dart` väljer en fråga per spår (Vi har bollen
+  först). Den ligger kvar tills den är besvarad eller inte längre är
+  värd att fråga, och Byt lägger den sist. Vyn byggs i M3.
+- **Simuleringen** av Fördjupat (en fråga i taget) gör en sak per blick
+  och har budget 80 s. Matchläget får en egen simulering i M3.

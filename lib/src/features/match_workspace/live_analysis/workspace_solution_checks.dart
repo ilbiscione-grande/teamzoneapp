@@ -48,6 +48,8 @@ class _SolutionCheckRowState extends State<SolutionCheckRow> {
         : answerText(question, check.wanted, swedish: swedish);
     final (icon, color) = switch (check.state) {
       CheckState.holds => (Icons.check_circle, Colors.green.shade700),
+      // A behaviour seen once: holds, not confirmed yet.
+      CheckState.once => (Icons.check_circle_outline, Colors.green.shade700),
       CheckState.partly => (Icons.adjust, Colors.orange.shade800),
       CheckState.unknown => (
         Icons.help_outline,
@@ -59,7 +61,11 @@ class _SolutionCheckRowState extends State<SolutionCheckRow> {
       now == null
           ? (swedish ? 'Inte besvarad än' : 'Not answered yet')
           : (swedish ? 'Ditt svar: $now' : 'Your answer: $now'),
-      if (check.state != CheckState.holds && wanted.isNotEmpty)
+      if (check.state == CheckState.once)
+        swedish ? 'Sett en gång – se det igen' : 'Seen once – see it again',
+      if (check.state != CheckState.holds &&
+          check.state != CheckState.once &&
+          wanted.isNotEmpty)
         swedish ? 'Passar: $wanted' : 'Fits: $wanted',
     ];
     return Column(

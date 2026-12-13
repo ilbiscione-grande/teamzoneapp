@@ -17,7 +17,8 @@
     "questions": {"type": "array", "maxItems": 600, "items": {"$ref": "#/$defs/question"}},
     "rules": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/rule"}},
     "responses": {"type": "array", "maxItems": 300, "items": {"$ref": "#/$defs/response"}},
-    "principles": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/principle"}}
+    "principles": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/principle"}},
+    "insights": {"type": "array", "maxItems": 300, "items": {"$ref": "#/$defs/insight"}, "description": "Taktiska samband (2026-12-13): vad observationerna tillsammans betyder, som hot eller möjlighet."}
   },
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,79}$"},
@@ -57,7 +58,8 @@
         },
         "focus_areas": {"type": "integer", "minimum": 1, "maximum": 6},
         "max_solutions": {"type": "integer", "minimum": 1, "maximum": 5},
-        "solution_threshold": {"type": "integer", "minimum": 1, "maximum": 100}
+        "solution_threshold": {"type": "integer", "minimum": 1, "maximum": 100},
+        "min_question_score": {"type": "integer", "minimum": 0, "maximum": 200, "description": "Under detta värde föreslås en fråga inte av sig själv (2026-12-13, ersätter kvoten per block)."}
       }
     },
     "block": {
@@ -129,7 +131,9 @@
         "allow_other": {"type": "boolean", "default": false},
         "allow_note": {"type": "boolean", "default": false},
         "priority": {"$ref": "#/$defs/priority"},
-        "suggested": {"type": "boolean", "description": "Föreslås utan regel (normalt block 1). Andra frågor föreslås av regler och nås alltid via Övrigt.", "default": false}
+        "suggested": {"type": "boolean", "description": "Föreslås utan regel (normalt block 1). Andra frågor föreslås av regler och nås alltid via Övrigt.", "default": false},
+        "track": {"enum": ["us", "them"], "description": "Matchlägets spår: us = Vi har bollen, them = De har bollen. Utan: från områdets situation."},
+        "observes": {"enum": ["state", "pattern"], "description": "state: en blick räcker. pattern: ett beteende, bekräftat när samma svar ges igen. Utan: block 1 och fasta situationer är state, resten pattern."}
       }
     },
     "condition": {
@@ -273,7 +277,21 @@
         "priority": {"$ref": "#/$defs/priority"},
         "training_needs": {"$ref": "#/$defs/ids"},
         "tacticsboard": {"type": "string", "maxLength": 120},
-        "hidden": {"type": "boolean"}
+        "hidden": {"type": "boolean"},
+        "insights": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/id"}, "description": "De taktiska samband som motiverar lösningen."}
+      }
+    },
+    "insight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "area", "type", "label", "when"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "area": {"$ref": "#/$defs/id"},
+        "type": {"enum": ["threat", "opportunity"]},
+        "label": {"$ref": "#/$defs/label"},
+        "short": {"$ref": "#/$defs/label"},
+        "when": {"$ref": "#/$defs/condition"}
       }
     },
     "principle": {

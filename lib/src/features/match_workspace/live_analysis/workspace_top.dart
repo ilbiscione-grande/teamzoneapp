@@ -190,10 +190,7 @@ class SolutionsHeading extends StatelessWidget {
   final bool label;
 
   static bool needed(LiveWorkspaceController controller) =>
-      controller.flags.isNotEmpty || _rests(controller);
-
-  static bool _rests(LiveWorkspaceController controller) =>
-      controller.current == null && controller.shareTaken;
+      controller.flags.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -237,16 +234,6 @@ class SolutionsHeading extends StatelessWidget {
             ],
           ),
         ),
-        // The block's share is asked (step 4c): rest, more is one tap away.
-        if (_rests(controller))
-          TextButton(
-            key: const Key('live2-share-taken'),
-            onPressed: controller.askMore,
-            child: Text(
-              swedish ? 'Fler frågor' : 'More questions',
-              key: const Key('live2-more'),
-            ),
-          ),
       ],
     );
   }
