@@ -84,7 +84,12 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
 
   void _setPart(bool analysis) {
     setState(() => _analysis = analysis);
-    widget.onCompact?.call(!analysis && _reportingCompact);
+    // Analys has the whole screen (Matchläge M4, 2026-12-13): the match's
+    // app bar folds into one slim row with the switch.
+    // Only the new analysis: the old flow is left as it was.
+    widget.onCompact?.call(
+      (analysis && LiveAnalysis2.enabled) || _reportingCompact,
+    );
   }
 
   @override
@@ -93,6 +98,7 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
     final sync = _sync;
     final available = sync != null && sync.available;
     final slim = _reportingCompact && !_analysis;
+    final analysisHead = available && _analysis && LiveAnalysis2.enabled;
     // The tree keeps its shape whether or not Analys is offered, so
     // Rapportering is never rebuilt from scratch when the answer comes.
     return Column(
@@ -103,7 +109,16 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
         // while Rapportering has the whole screen.
         // Without the page's app bar (Planläge) it is the top of the screen:
         // below the phone's status bar, which then is taken here.
-        if (available)
+        if (analysisHead)
+          SafeArea(
+            bottom: false,
+            child: _AnalysisHead(
+              sides: widget.sides,
+              onPhase: widget.onPhase,
+              onPart: _setPart,
+            ),
+          )
+        else if (available)
           SafeArea(
             bottom: false,
             child: Padding(
@@ -185,6 +200,97 @@ class _MatchLivePhaseState extends State<_MatchLivePhase>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The match's header while Analys is open (Matchläge M4, 2026-12-13): one
+/// slim row – back, against whom, Rapportering ⇄ Analys, and the other
+/// phases in a menu. Score and minute are in the analysis's own top row;
+/// date, Förberedelse and Efteranalys need no room during the match.
+class _AnalysisHead extends StatelessWidget {
+  const _AnalysisHead({
+    required this.sides,
+    required this.onPhase,
+    required this.onPart,
+  });
+  final _MatchSides sides;
+  final ValueChanged<_MatchPhase>? onPhase;
+  final ValueChanged<bool> onPart;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final opponent = sides.opponent?.trim();
+    return Material(
+      key: const Key('match-live-compact-header'),
+      color: theme.colorScheme.surfaceContainerHigh,
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          children: [
+            IconButton(
+              key: const Key('match-live-back'),
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              icon: const BackButtonIcon(),
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+            Expanded(
+              child: Text(
+                opponent == null || opponent.isEmpty
+                    ? strings.pick('Match', 'Match')
+                    : '${strings.feature('Mot')} $opponent',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            SegmentedButton<bool>(
+              key: const Key('match-live-part'),
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  tooltip: strings.pick('Rapportering', 'Reporting'),
+                  icon: const Icon(Icons.scoreboard_outlined),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: const Icon(Icons.insights_outlined),
+                  label: Text(strings.pick('Analys', 'Analysis')),
+                ),
+              ],
+              selected: const {true},
+              onSelectionChanged: (value) => onPart(value.first),
+            ),
+            if (onPhase != null)
+              PopupMenuButton<_MatchPhase>(
+                key: const Key('match-live-phases'),
+                tooltip: strings.pick('Fler', 'More'),
+                onSelected: onPhase,
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: _MatchPhase.preparation,
+                    child: Text(strings.feature('Förberedelse')),
+                  ),
+                  PopupMenuItem(
+                    value: _MatchPhase.analysis,
+                    child: Text(strings.feature('Efteranalys')),
+                  ),
+                ],
+              )
+            else
+              const SizedBox(width: 8),
+          ],
+        ),
+      ),
     );
   }
 }

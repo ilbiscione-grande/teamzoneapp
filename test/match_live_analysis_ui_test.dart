@@ -89,6 +89,47 @@ void main() {
     }
   }
 
+  testWidgets('Analys folds the match header into one row (M4)', (
+    tester,
+  ) async {
+    LiveAnalysis2.enabled = true;
+    addTearDown(() => LiveAnalysis2.enabled = false);
+    final server = FakeAnalysisServer();
+    // A standing tablet: Rapportering keeps the page's header there.
+    await openLive(tester, server);
+    expect(find.byKey(const Key('module-match-header')), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('match-live-part')),
+        matching: find.text('Analys'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Date and phases make room for the analysis; the switch stays.
+    expect(find.byKey(const Key('module-match-header')), findsNothing);
+    final head = find.byKey(const Key('match-live-compact-header'));
+    expect(head, findsOneWidget);
+    expect(tester.getSize(head).height, lessThanOrEqualTo(56));
+    expect(find.byKey(const Key('mm-track-us')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // Förberedelse and Efteranalys are a menu away.
+    await tester.tap(find.byKey(const Key('match-live-phases')));
+    await tester.pumpAndSettle();
+    expect(find.text('Efteranalys'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 600));
+    await tester.pumpAndSettle();
+    // Back to Rapportering: the header as before.
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('match-live-part')),
+        matching: find.byIcon(Icons.scoreboard_outlined),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('module-match-header')), findsOneWidget);
+    expect(head, findsNothing);
+  });
+
   testWidgets('Live Analysis 2.0 is Analys where it is on (step 1e)', (
     tester,
   ) async {
@@ -116,11 +157,11 @@ void main() {
     await tester.tap(formation);
     await tester.pumpAndSettle();
     expect(server.items.values.single['kind'], 'answer');
-    // Rapportering is where it was.
+    // Rapportering is where it was (an icon in the slim header).
     await tester.tap(
       find.descendant(
         of: find.byKey(const Key('match-live-part')),
-        matching: find.text('Rapportering'),
+        matching: find.byIcon(Icons.scoreboard_outlined),
       ),
     );
     await tester.pumpAndSettle();

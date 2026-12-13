@@ -446,3 +446,19 @@ gäller detta.
   till 3 svar kräva skroll, eftersom verifieringsfrågor nu går först och
   fyller kortet. På större telefoner gäller fortfarande 0. Fördjupat är
   vyn för den som har tid.
+
+## 17. Byggt: M4 kompakt matchhuvud (2026-12-13)
+
+- **När Analys är öppen fälls matchens appfält ihop till en rad på 52
+  px.** Raden har bakåt, "Mot X", växeln Rapportering ⇄ Analys och en
+  meny med Förberedelse och Efteranalys. Rapportering visas som en ikon
+  och Analys med ikon och text. Resultat och minut står redan i analysens
+  egen topprad.
+- **Datum, föregående och nästa match och fasflikarna tar ingen plats
+  under matchen.** På en telefon är det ungefär 120 px som går till
+  svarsknapparna i stället.
+- **Rapportering är som förut.** Där finns sidans huvud, eller Planlägets
+  eget huvud. Den gamla Analys-vyn påverkas inte (bara
+  `LiveAnalysis2.enabled`).
+- Testet `match_module_dates_test` ("Next match · Tomorrow") fallerar
+  också utan denna ändring. Det beror på datumet och hör inte till M4.
