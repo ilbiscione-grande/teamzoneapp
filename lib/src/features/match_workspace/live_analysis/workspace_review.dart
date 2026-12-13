@@ -263,6 +263,9 @@ class _Review extends StatelessWidget {
               (item.relatedIds.isNotEmpty
                   ? (swedish ? ' (ändrat)' : ' (changed)')
                   : '');
+        case LiveKind.flag when item.detail['type'] == changeFlag:
+          return '${swedish ? 'De har ändrat sig' : 'They changed'}: '
+              '${areaName(item.detail['area'])}';
         case LiveKind.flag:
           return '${item.detail['type'] == 'problem' ? 'Problem' : (swedish ? 'Möjlighet' : 'Opportunity')}: '
               '${areaName(item.detail['area'])}'

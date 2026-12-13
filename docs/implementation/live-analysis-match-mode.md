@@ -370,3 +370,30 @@ gäller detta.
   värd att fråga, och Byt lägger den sist. Vyn byggs i M3.
 - **Simuleringen** av Fördjupat (en fråga i taget) gör en sak per blick
   och har budget 80 s. Matchläget får en egen simulering i M3.
+
+## 15. Byggt: M2 utvärdering och erfarenheter (2026-12-13)
+
+- **Utvärdering och livscykel är skilda** (beslut 5). Varken snabb eller
+  fördjupad utvärdering ändrar beslutets status. Instruktionen står kvar
+  som aktiv och kan utvärderas igen. Bara den fördjupade utvärderingens
+  uttryckliga val Ändra eller Avsluta rör beslutet. Status `evaluated`
+  finns kvar på servern men sätts inte längre av appen.
+- **Snabbutvärdering blir en preliminär erfarenhet** (`preliminary`). Det
+  blir en rad per beslut, som förut, så upprepade tryck är inte
+  oberoende test. En fördjupad utvärdering ersätter alltid en snabb. En
+  snabb ersätter aldrig en fördjupad, varken i enhetens kö eller på
+  servern. För tidigt blir `insufficient_data` och räknas varken som
+  positiv eller negativ.
+- **Vikt:** en preliminär erfarenhet väger 0,3 mot ett riktigt test, både
+  i balansen och i säkerheten. En enda preliminär flyttar därför nästan
+  inget, men fyra gör det. Erfarenhet ordnar bara inom en kategori och
+  gör aldrig en lösning Rekommenderad.
+- **"De har ändrat sig" delas.** Den sparas som en markering av typen
+  `change` i området. Alla ledares enheter frågar då områdets besvarade
+  frågor igen. Den syns inte som Problem eller Möjlighet och står i
+  efteranalysen som "De har ändrat sig: område".
+- **Migrering 20270610090000_live_analysis_match_mode** (additiv, körd
+  och loggad på test-DB hgcshgunvooyudvrcpig 2026-12-13, inte på live).
+  Den vidgar två kontroller (flaggtyp `change` och klassen
+  `preliminary`) och byter ut `internal.save_tactical_experience_for_actor`.
+  Ingen data rörs.

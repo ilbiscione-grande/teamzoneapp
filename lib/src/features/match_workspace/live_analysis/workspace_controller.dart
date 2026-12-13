@@ -360,28 +360,47 @@ class LiveWorkspaceController extends ChangeNotifier {
     _changed();
   }
 
+  /// Area → when it was reopened: by any leader (a shared `change`
+  /// flag, 2026-12-13), or on this device before that.
+  Map<String, DateTime> get _reopenedAreas {
+    final shared = changedAreas(analysis);
+    if (_reopened.isEmpty) return shared;
+    return {
+      ..._reopened,
+      for (final entry in shared.entries)
+        if (_reopened[entry.key] case final DateTime local
+            when local.isAfter(entry.value))
+          entry.key: local
+        else
+          entry.key: entry.value,
+    };
+  }
+
   /// Answered questions to ask again: in a reopened area, answered before
   /// it was reopened.
   Set<String> get reopenedQuestions {
-    if (_reopened.isEmpty) return const {};
+    final areas = _reopenedAreas;
+    if (areas.isEmpty) return const {};
     return {
       for (final entry in answers.entries)
-        if (_reopened[content.question(entry.key)?.area] case final DateTime at
+        if (areas[content.question(entry.key)?.area] case final DateTime at
             when entry.value.recordedAt.isBefore(at))
           entry.key,
     };
   }
 
   /// When [area] was reopened, if it was.
-  DateTime? reopenedAt(String area) => _reopened[area];
+  DateTime? reopenedAt(String area) => _reopenedAreas[area];
 
   /// The opponent changed in [area] (second half, a substitution, a new
-  /// shape): its questions are asked again, one at a time. The answers
-  /// stand until answered again, so nothing starts over; the history keeps
-  /// both.
+  /// shape): its questions are asked again, one at a time, on every
+  /// leader's device. The answers stand until answered again, so nothing
+  /// starts over; the history keeps both.
   Future<void> reopen(ContentArea area) async {
     if (!canEdit) return;
-    _reopened[area.id] = DateTime.now().toUtc();
+    final item = records.flag(changeFlag, area, time: _clock());
+    _reopened[area.id] = item.recordedAt;
+    unawaited(_record(item));
     final unskipped = [
       for (final id in _skipped)
         if (content.question(id)?.area == area.id) id,

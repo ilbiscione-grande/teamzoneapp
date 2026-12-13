@@ -110,6 +110,7 @@ class MatchPicture {
       for (final item in analysis.items.values)
         if (item.isActive &&
             item.kind == LiveKind.flag &&
+            item.detail['type'] != changeFlag &&
             (item.status == 'open' || scope.covers(item.period)))
           item,
     ]..sort((a, b) => a.recordedAt.compareTo(b.recordedAt));

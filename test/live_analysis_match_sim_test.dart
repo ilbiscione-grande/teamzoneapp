@@ -147,7 +147,8 @@ void main() {
       expect(run.kind('set_piece'), hasLength(1));
       expect(decisionId, isNotNull, reason: 'STÄNG INSIDAN came up');
       // Active, then evaluated.
-      expect(run.server.items[decisionId]!['status'], 'evaluated');
+      // Still in force: evaluating is not its life (2026-12-13).
+      expect(run.server.items[decisionId]!['status'], 'active');
       expect(evaluated, isTrue);
       expect(run.kind('evaluation'), hasLength(1));
       expect(screenTime, lessThanOrEqualTo(budgetSeconds));

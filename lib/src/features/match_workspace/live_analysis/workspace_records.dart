@@ -73,12 +73,37 @@ Map<String, AnalysisItem> currentAnswerItems(MatchAnalysis analysis) => {
   for (final item in answerItems(analysis)) item.definitionKey!: item,
 };
 
+/// The flag type for "De har ändrat sig" (2026-12-13): shared, so every
+/// leader's device asks the area again.
+const changeFlag = 'change';
+
 /// The open Problem/Möjlighet flags, oldest first.
 List<AnalysisItem> openFlags(MatchAnalysis analysis) => [
   for (final item in analysis.items.values)
-    if (item.isActive && item.kind == LiveKind.flag && item.status == 'open')
+    if (item.isActive &&
+        item.kind == LiveKind.flag &&
+        item.status == 'open' &&
+        item.detail['type'] != changeFlag)
       item,
 ]..sort(_byMade);
+
+/// Area → the last time the coach said the opponent changed there.
+Map<String, DateTime> changedAreas(MatchAnalysis analysis) {
+  final found = <String, DateTime>{};
+  for (final item in analysis.items.values) {
+    if (!item.isActive ||
+        item.kind != LiveKind.flag ||
+        item.detail['type'] != changeFlag) {
+      continue;
+    }
+    final area = '${item.detail['area']}';
+    final before = found[area];
+    if (before == null || item.recordedAt.isAfter(before)) {
+      found[area] = item.recordedAt;
+    }
+  }
+  return found;
+}
 
 /// What the engine reads, from the registrations. [skipped] and the
 /// context are the device's.
@@ -240,7 +265,8 @@ class LiveRecords {
     );
   }
 
-  /// A Problem (`problem`) or Möjlighet (`opportunity`) in [area].
+  /// A Problem (`problem`), Möjlighet (`opportunity`) or "De har
+  /// ändrat sig" (`change`) in [area].
   AnalysisItem flag(
     String type,
     ContentArea area, {

@@ -23,6 +23,7 @@ const classText = {
   ),
   'not_fair_test': ContentLabel('Ej rättvisande test', 'Not a fair test'),
   'insufficient_data': ContentLabel('För lite underlag', 'Too little to go on'),
+  'preliminary': ContentLabel('Preliminär', 'Preliminary'),
 };
 
 const _resultText = {

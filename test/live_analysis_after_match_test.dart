@@ -177,6 +177,12 @@ void main() {
       find.byKey(const ValueKey('live2-card-q.shape.formation')),
       findsOneWidget,
     );
+    // Shared (2026-12-13): a change flag every leader's device reads.
+    final change = kind(server, 'flag').single;
+    expect((change['detail'] as Map)['type'], 'change');
+    expect((change['detail'] as Map)['area'], 'organisation');
+    // It is no Problem or Möjlighet on screen.
+    expect(find.byKey(Key('live2-flag-${change['id']}')), findsNothing);
     // The same answer again confirms it: a new registration.
     await tap(tester, 'live2-answer-4-3-3');
     final answers = kind(server, 'answer');

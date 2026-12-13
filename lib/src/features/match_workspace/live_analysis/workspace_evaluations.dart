@@ -6,8 +6,13 @@ part of 'workspace_controller.dart';
 /// when an instruction has gone unevaluated for a while.
 ///
 /// Recording an evaluation needs the analysis right; what it changes on
-/// the decision (evaluated, adjusted, closed) needs the plan right, as on
-/// the server.
+/// the decision (adjusted, closed) needs the plan right, as on the server.
+///
+/// Since 2026-12-13 (Matchläge, decision 5) an evaluation never changes
+/// the decision's status by itself: the instruction stays in force until
+/// the coach ends or replaces it. Evaluating and the instruction's life
+/// are two things. Only the deep evaluation's explicit choice – change or
+/// stop – touches the decision.
 extension LiveEvaluations on LiveWorkspaceController {
   /// The statuses a decision can be evaluated in: it is on the pitch.
   static const evaluable = {'active', 'evaluated', 'adjusted'};
@@ -21,12 +26,20 @@ extension LiveEvaluations on LiveWorkspaceController {
   bool canEvaluate(AnalysisItem decision) =>
       canEdit && evaluable.contains(decision.status);
 
-  /// One tap: what it gave. Anything but "too early" marks the decision
-  /// evaluated.
+  /// One tap: what it gave. The instruction stays active; it can be
+  /// evaluated again. Kept as a preliminary experience (one per decision:
+  /// repeated taps are not independent tests).
   Future<void> evaluateQuick(AnalysisItem decision, String result) async {
     if (!canEvaluate(decision)) return;
-    await _record(records.evaluation(decision, result, time: _clock()));
-    if (result != 'too_early') await _settle(decision, 'evaluated');
+    final evaluation = records.evaluation(decision, result, time: _clock());
+    await _record(evaluation);
+    await experiences.add(
+      decision.id,
+      evaluation.id,
+      experienceExtra(content, analysis, decision, evaluation),
+      deep: false,
+    );
+    unawaited(_saveExperience());
   }
 
   /// The deep evaluation; [next] decides what follows: keep, change (with
@@ -61,7 +74,7 @@ extension LiveEvaluations on LiveWorkspaceController {
       evaluation.id,
       experienceExtra(content, analysis, decision, evaluation),
     );
-    unawaited(_flushExperiences());
+    unawaited(_saveExperience());
     final current = analysis.items[decision.id] ?? decision;
     switch (decide) {
       case 'stop':
@@ -69,7 +82,7 @@ extension LiveEvaluations on LiveWorkspaceController {
       case 'change' when instruction != null:
         await adjust(current, instruction);
       default:
-        if (result != 'too_early') await _settle(current, 'evaluated');
+      // Keep: the instruction stays as it is.
     }
   }
 
@@ -109,10 +122,14 @@ extension LiveEvaluations on LiveWorkspaceController {
     return now - since >= remindAfterSeconds;
   }
 
-  Future<void> _settle(AnalysisItem decision, String status) async {
-    if (!canDecide) return;
-    final current = analysis.items[decision.id] ?? decision;
-    if (current.status == status) return;
-    await sync.update(current, {'status': status});
+  /// Saves the waiting experience once its evaluation is on the server:
+  /// the evaluation goes first, then the experience follows.
+  Future<void> _saveExperience() async {
+    try {
+      await sync.flush();
+    } catch (error) {
+      AppErrors.caught('live_workspace.experienceFlush', error);
+    }
+    await _flushExperiences();
   }
 }

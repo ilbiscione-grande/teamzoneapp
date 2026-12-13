@@ -116,7 +116,8 @@ void main() {
     expect(evaluation['status'], 'working');
     expect(evaluation['related_ids'], [decisionId]);
     expect((evaluation['detail'] as Map)['type'], 'quick');
-    expect(decision(server)['status'], 'evaluated');
+    // Evaluating does not end or change the instruction (2026-12-13).
+    expect(decision(server)['status'], 'active');
     expect(find.byKey(const Key('live2-solution-resp.keep')), findsOneWidget);
 
     // What was said is in the sheet.

@@ -184,14 +184,24 @@ class ExperienceQueue {
   Future<void> add(
     String decisionId,
     String evaluationId,
-    Map<String, dynamic> extra,
-  ) async {
+    Map<String, dynamic> extra, {
+    bool deep = true,
+  }) async {
     final entries = await _load();
+    // A quick evaluation waits behind a deep one, never instead of it
+    // (2026-12-13: the server keeps the deep one too).
+    if (!deep &&
+        entries.any(
+          (entry) => entry['decision'] == decisionId && entry['deep'] != false,
+        )) {
+      return;
+    }
     entries
       ..removeWhere((entry) => entry['decision'] == decisionId)
       ..add({
         'decision': decisionId,
         'evaluation': evaluationId,
+        'deep': deep,
         'extra': extra,
       });
     await _save();

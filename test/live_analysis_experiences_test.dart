@@ -145,15 +145,50 @@ void main() {
     },
   );
 
-  test('quick evaluations do not go into the bank', () async {
+  // 2026-12-13 (Matchläge): a quick evaluation is a preliminary
+  // experience; the server keeps one row per decision and a deep one
+  // before any quick one.
+  test('a quick evaluation goes into the bank as preliminary', () async {
+    final server = server0();
     final bank = _Bank();
-    final (_, controller) = await start(server0(), bank, MemoryAnalysisStore());
+    final (_, controller) = await start(server, bank, MemoryAnalysisStore());
     await controller.evaluateQuick(
       controller.analysis.items[decisionId]!,
       'working',
     );
     await pumpEventQueue();
-    expect(bank.saved, isEmpty);
+    final saved = bank.saved.single;
+    expect(saved.decision, decisionId);
+    expect(
+      (server.items[saved.evaluation]?['detail'] as Map?)?['type'],
+      'quick',
+    );
+    // The decision stays as it was: evaluating is not its life.
+    expect(server.items[decisionId]?['status'], 'active');
+  });
+
+  test('a quick evaluation waits behind a deep one, not instead', () async {
+    final server = server0();
+    final bank = _Bank()..fail = Exception('offline');
+    final (_, controller) = await start(server, bank, MemoryAnalysisStore());
+    await evaluate(controller);
+    await controller.evaluateQuick(
+      controller.analysis.items[decisionId]!,
+      'not_working',
+    );
+    await pumpEventQueue();
+    expect(controller.experiences.waiting, 1);
+    bank.fail = null;
+    await controller.evaluateQuick(
+      controller.analysis.items[decisionId]!,
+      'working',
+    );
+    await pumpEventQueue();
+    final saved = bank.saved.single;
+    expect(
+      (server.items[saved.evaluation]?['detail'] as Map?)?['type'],
+      'deep',
+    );
   });
 
   test('offline it waits, also across a restart', () async {

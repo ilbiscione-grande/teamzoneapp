@@ -151,6 +151,43 @@ void main() {
     expect(summary.bonus, greaterThan(0));
   });
 
+  // 2026-12-13: a quick evaluation counts, for less; too early counts
+  // neither way; it is never a test of its own.
+  test('preliminary experience weighs less; too early is neutral', () {
+    ExperienceSummary of(List<Map<String, dynamic>> rows) =>
+        ExperienceSummary.of(
+          close,
+          similarExperiences(content, close, {
+            'build_up.short',
+            'route.wide',
+          }, bank(rows)),
+        );
+    final tested = of([
+      for (var i = 0; i < 4; i++)
+        row('resp.close_inside', 'working', execution: 'good'),
+    ]);
+    final quick = of([
+      for (var i = 0; i < 4; i++)
+        row('resp.close_inside', 'working', classification: 'preliminary'),
+    ]);
+    final early = of([
+      row(
+        'resp.close_inside',
+        'too_early',
+        classification: 'insufficient_data',
+      ),
+    ]);
+    expect(quick.preliminary, 4);
+    expect(quick.tests, 0);
+    expect(quick.bonus, greaterThan(0));
+    expect(quick.bonus, lessThan(tested.bonus));
+    expect(early.bonus, 0);
+    final quickEarly = of([
+      row('resp.close_inside', 'too_early', classification: 'preliminary'),
+    ]);
+    expect(quickEarly.bonus, 0);
+  });
+
   test('experience moves the order a little, never past the conditions', () {
     final state = EngineState(
       answers: {
