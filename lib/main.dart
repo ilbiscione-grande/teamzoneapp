@@ -11,17 +11,20 @@ import 'package:teamzone_app/src/core/observability/app_errors.dart';
 import 'package:teamzone_app/src/core/observability/app_observability.dart';
 import 'package:teamzone_app/src/core/observability/firebase_crash_reporter.dart';
 import 'package:teamzone_app/src/core/observability/web_error_reporter.dart';
+import 'package:teamzone_app/src/core/platform/orientation.dart';
 import 'package:teamzone_app/src/core/push/push_services.dart';
 import 'package:teamzone_app/src/core/routing/app_url_strategy.dart';
 import 'package:teamzone_app/src/core/supabase/supabase_bootstrap.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Portrait only: turning the phone never rotates the app. A view that
-  // needs landscape sets its own orientations and restores these after.
-  await SystemChrome.setPreferredOrientations(const [
-    DeviceOrientation.portraitUp,
-  ]);
+  // A phone is portrait only: turning it never rotates the app. A tablet
+  // (shortest side from 600 px) turns freely, lying or standing, as Live
+  // has layouts for both (2026-12-13). A view that needs landscape on a
+  // phone sets its own orientations and restores these after.
+  await SystemChrome.setPreferredOrientations(
+    isTablet() ? DeviceOrientation.values : phoneOrientations,
+  );
   configureAppUrlStrategy();
   const environment = AppEnvironment.fromDefines();
   final observability = AppObservability(

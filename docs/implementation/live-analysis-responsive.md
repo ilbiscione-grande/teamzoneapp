@@ -283,16 +283,17 @@ rapportering fanns kvar.
 3. En fysisk surfplatta. Det finns ingen här, så den står kvar som
    manuell verifiering.
 
-## 11. Telefonen bara stående (beslut 2026-12-13)
+## 11. Telefonen stående, surfplattan fritt (beslut 2026-12-13)
 
-Telefonen används aldrig liggande. Appen är redan låst i stående läge
-(`SystemChrome.setPreferredOrientations` i `lib/main.dart`, bara
-`portraitUp`). Liggande telefon behöver alltså varken testas eller
-byggas om.
+Telefonen används aldrig liggande och är låst i stående läge.
+Surfplattan får vridas fritt, både stående och liggande.
 
-Den låga layouten (`MatchLayout.short`) finns kvar. Den används inte på
-telefonen utan bara när en webbläsare har ett lågt och brett fönster,
-till exempel vid delad skärm.
+Det avgörs när appen startar, av skärmens kortaste sida. Från 600 px
+räknas den som en surfplatta, samma gräns som layouterna använder
+(`lib/src/core/platform/orientation.dart`, anropas från
+`lib/main.dart`). Testet ligger i `test/orientation_test.dart`. iOS
+tillåter redan alla lägen på iPad i `Info.plist`.
 
-Låset gäller hela den installerade appen, även på en surfplatta. Liggande
-surfplatta finns därför i dag bara i webbläsaren.
+Liggande telefon utgår alltså ur verifieringen. Den låga layouten
+(`MatchLayout.short`) finns kvar för låga webbläsarfönster, till exempel
+vid delad skärm.
