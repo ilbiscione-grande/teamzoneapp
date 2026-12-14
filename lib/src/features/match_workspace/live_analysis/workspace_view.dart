@@ -19,6 +19,8 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_lay
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_view.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_answers.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_deep_tabs.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_focus.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_decide.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_question.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_sheets.dart';
@@ -183,7 +185,17 @@ class _Workspace extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 840;
-        final question = _QuestionPane(controller: controller);
+        // A tab of its own (2026-12-14): the question picked there, then
+        // the area's questions by level.
+        final question = controller.deepTab == suggestedTab
+            ? _QuestionPane(controller: controller)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_inTab(controller)) _QuestionPane(controller: controller),
+                  DeepAreaList(controller: controller),
+                ],
+              );
         final side = [
           LiveSolutions(controller: controller),
           OwnInstructionButton(controller: controller),
@@ -193,8 +205,15 @@ class _Workspace extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            LiveTopBar(controller: controller),
+            // Narrow: the area tabs as a menu in the top bar.
+            LiveTopBar(controller: controller, deepMenu: !wide),
+            if (controller.focus != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: FocusBand(controller: controller),
+              ),
             ActiveInstructions(controller: controller),
+            if (wide) DeepTabs(controller: controller),
             Expanded(
               child: wide
                   ? Row(
@@ -231,6 +250,16 @@ class _Workspace extends StatelessWidget {
       },
     );
   }
+}
+
+/// The question on screen belongs to the open tab.
+bool _inTab(LiveWorkspaceController controller) {
+  final question = controller.current;
+  if (question == null) return false;
+  final area = controller.content.areas
+      .where((a) => a.id == question.area)
+      .firstOrNull;
+  return area != null && tabOf(area) == controller.deepTab;
 }
 
 class _QuestionPane extends StatelessWidget {

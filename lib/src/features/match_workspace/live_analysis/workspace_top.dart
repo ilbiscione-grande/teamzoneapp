@@ -14,14 +14,22 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_lay
 
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_picture.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_deep_tabs.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_picture.dart';
 
 /// Past this minute no match is still on: the clock was left running.
 const overdueMinute = 150;
 
 class LiveTopBar extends StatelessWidget {
-  const LiveTopBar({super.key, required this.controller});
+  const LiveTopBar({
+    super.key,
+    required this.controller,
+    this.deepMenu = false,
+  });
   final LiveWorkspaceController controller;
+
+  /// Fördjupat on a narrow screen: the area tabs as a menu here.
+  final bool deepMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +72,8 @@ class LiveTopBar extends StatelessWidget {
           // No blocks and no counters (2026-12-14): the analysis follows
           // what we know, not the clock.
           const Spacer(),
+          // Fördjupat on a phone: the area tabs as one menu (2026-12-14).
+          if (deepMenu) DeepTabMenu(controller: controller),
           // Matchläge ⇄ Fördjupat (2026-12-13), on this device.
           IconButton(
             key: const Key('live2-mode'),

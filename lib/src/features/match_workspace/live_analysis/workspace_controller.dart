@@ -92,6 +92,7 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// The question on screen: it is not swapped while open (§6), only when
   /// answered, skipped, or the coach asks for something else.
   String? _shown;
+  var _pinned = false;
 
   /// Each match-mode track's group (2026-12-14, svepbara frågor): the
   /// questions in their places, and the one in front of the coach. Kept
@@ -119,6 +120,15 @@ class LiveWorkspaceController extends ChangeNotifier {
 
   /// Whether Matchbilden is open on a phone: kept here, so it stays open
   /// while the list scrolls it away and back.
+  /// Fördjupat's tab (2026-12-14): `suggested` or a tactical area.
+  String get deepTab => _deepTab;
+  var _deepTab = 'suggested';
+  set deepTab(String tab) {
+    if (tab == _deepTab) return;
+    _deepTab = tab;
+    notifyListeners();
+  }
+
   bool get answersOpen => _answersOpen;
   var _answersOpen = false;
   set answersOpen(bool open) {
@@ -260,12 +270,16 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// asking now. No quota per block since 2026-12-13.
   ContentQuestion? get current {
     final shown = _shown == null ? null : content.question(_shown!);
+    // Put there by the coach (an area tab, the list ahead): it stays,
+    // answered or not, so an answer can be looked at and corrected.
+    if (shown != null && _pinned) return shown;
     if (shown != null &&
         (!answers.containsKey(shown.id) ||
             reopenedQuestions.contains(shown.id)) &&
         !_skipped.contains(shown.id)) {
       return shown;
     }
+    _pinned = false;
     final next = result.next?.question;
     _shown = next?.id;
     return next;
@@ -289,6 +303,7 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// Puts [question] on screen (from the list ahead or Övrigt).
   void show(ContentQuestion question) {
     _shown = question.id;
+    _pinned = true;
     if (_skipped.remove(question.id)) unawaited(_saveSkipped());
     _changed();
   }

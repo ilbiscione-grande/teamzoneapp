@@ -101,6 +101,40 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  // 2026-12-14: area tabs instead of the block menu – going deeper by
+  // hand, free of the engine's order.
+  testWidgets('Fördjupat: an area tab, a question picked, answered there', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await open(tester, server);
+    expect(find.byKey(const Key('live2-tabs')), findsOneWidget);
+    expect(find.byKey(const Key('live2-blocks')), findsNothing);
+    // On a phone the tabs are a menu where the block menu stood.
+    await tap(tester, 'live2-tabs');
+    await tap(tester, 'live2-tab-press');
+    expect(find.byKey(const Key('live2-area-list-press')), findsOneWidget);
+    // A level-3 question, picked by hand though nothing calls for it.
+    // The list sits under the question: scrolled to first.
+    final tile = find.byKey(const Key('live2-area-q-q.six.space'));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tap(tester, 'live2-area-q-q.six.space');
+    expect(card('q.six.space'), findsOneWidget);
+    expect(find.byKey(const Key('live2-stage')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: card('q.six.space'),
+        matching: find.text('Taktiska samband och möjligheter'),
+      ),
+      findsOneWidget,
+    );
+    // Back to what is suggested.
+    await tap(tester, 'live2-tabs');
+    await tap(tester, 'live2-tab-suggested');
+    expect(card('q.six.space'), findsOneWidget);
+  });
+
   testWidgets('one tap answers; the next question comes; the picture grows', (
     tester,
   ) async {
