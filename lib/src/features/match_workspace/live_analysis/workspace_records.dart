@@ -122,13 +122,17 @@ EngineState engineStateFrom(
     final before = answers[question];
     final values = answerValues(item);
     final same = before != null && setEquals(before.values, values);
+    // Only an answer given when asked again counts as a second sighting
+    // (2026-12-14). Registrations from before the mark do not: a repeat
+    // then may have been a second tap in the same moment.
+    final again = item.detail['again'] == true;
     answers[question] = EngineAnswer(
       question,
       values,
       order: order,
       firstOrder: before?.firstOrder,
       changedOrder: same ? before.changedOrder : order,
-      seen: same ? before.seen + 1 : 1,
+      seen: same ? before.seen + (again ? 1 : 0) : 1,
       period: item.period,
       minute: switch (item.elapsedSeconds) {
         final seconds? => seconds ~/ 60,
@@ -240,6 +244,8 @@ class LiveRecords {
     Set<String> values, {
     required AnalysisTime time,
     AnalysisItem? previous,
+    bool again = false,
+    String? revision,
   }) {
     final ordered = [
       for (final answer in question.allAnswers)
@@ -259,6 +265,11 @@ class LiveRecords {
       detail: {
         'values': [for (final answer in ordered) answer.id],
         'content': content.versionKey,
+        // Asked again (to confirm, verify, after a change): counts as
+        // another sighting. Revision: `correction` (it was wrong) or
+        // `change` (the opponent changed), 2026-12-14.
+        if (again) 'again': true,
+        'revision': ?revision,
       },
       relatedIds: [?previous?.id],
       status: 'current',

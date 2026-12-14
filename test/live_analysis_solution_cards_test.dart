@@ -52,7 +52,13 @@ void main() {
       'definition_snapshot': {'sv': question, 'en': question},
       'recorded_at': stamp,
       'updated_at': stamp,
-      'detail': {'values': values, 'content': content.versionKey},
+      'detail': {
+        'values': values,
+        'content': content.versionKey,
+        // Seen again: asked again, as the workspace marks it.
+        if (server.items.values.any((i) => i['definition_key'] == question))
+          'again': true,
+      },
       'related_ids': <String>[],
       'status': 'current',
       'state': 'active',
@@ -159,12 +165,24 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Seen again: confirmed.
+    // The same tap again at once is not a second sighting (2026-12-14):
+    // still to look into.
     await tap(tester, find.byKey(const Key('live2-check-q.wide.cm_sensitive')));
     await tap(tester, find.byKey(const Key('live2-answer-yes')).last);
     expect(
-      find.descendant(of: trap, matching: find.textContaining('Rekommenderad')),
+      find.descendant(
+        of: trap,
+        matching: find.textContaining('Undersök vidare'),
+      ),
       findsOneWidget,
+    );
+    expect(
+      server.items.values.where(
+        (item) =>
+            item['kind'] == 'answer' &&
+            item['definition_key'] == 'q.wide.cm_sensitive',
+      ),
+      hasLength(1),
     );
   });
 

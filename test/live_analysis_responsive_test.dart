@@ -288,7 +288,11 @@ class _Run {
         'definition_snapshot': {'sv': question, 'en': question},
         'recorded_at': stamp,
         'updated_at': stamp,
-        'detail': {'values': values, 'content': content.versionKey},
+        'detail': {
+          'values': values,
+          'content': content.versionKey,
+          if (i > 0) 'again': true,
+        },
         'related_ids': <String>[],
         'status': 'current',
         'state': 'active',

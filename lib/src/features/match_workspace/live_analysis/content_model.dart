@@ -101,11 +101,14 @@ class ContentPackageInfo {
   final List<String> extendsKeys;
 }
 
+/// An analysis level (2026-12-14): Grundstruktur, Beteenden och mönster,
+/// Taktiska samband och möjligheter, in the order they stand. The minutes
+/// older packages carry are read but never used.
 class ContentBlock {
-  const ContentBlock(this.id, this.label, this.fromMinute, this.toMinute);
+  const ContentBlock(this.id, this.label, [this.fromMinute, this.toMinute]);
   final String id;
   final ContentLabel label;
-  final int fromMinute, toMinute;
+  final int? fromMinute, toMinute;
 }
 
 class ContentArea {
@@ -541,8 +544,8 @@ class AnalysisContent {
         (item) => ContentBlock(
           item['id'] as String,
           ContentLabel.fromJson(item['label']),
-          item['from_minute'] as int,
-          item['to_minute'] as int,
+          item['from_minute'] as int?,
+          item['to_minute'] as int?,
         ),
       ),
       areas: _list(

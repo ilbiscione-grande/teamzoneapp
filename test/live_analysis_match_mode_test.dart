@@ -152,7 +152,7 @@ void main() {
     await run.open();
     await run.touch(find.byKey(const Key('live2-mode')));
     expect(find.byKey(const Key('mm-track-us')), findsNothing);
-    expect(find.byKey(const Key('live2-blocks')), findsOneWidget);
+    expect(find.byKey(const Key('live2-mode')), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('teamzone.analysis.live2.mode'), 'deep');
     await run.touch(find.byKey(const Key('live2-mode')));
@@ -280,7 +280,11 @@ class _Run {
         'definition_snapshot': {'sv': question, 'en': question},
         'recorded_at': stamp,
         'updated_at': stamp,
-        'detail': {'values': values, 'content': content.versionKey},
+        'detail': {
+          'values': values,
+          'content': content.versionKey,
+          if (i > 0) 'again': true,
+        },
         'related_ids': <String>[],
         'status': 'current',
         'state': 'active',

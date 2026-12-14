@@ -76,7 +76,15 @@ void main() {
     // A Möjlighet on the flank brings its questions.
     await run.touch(find.byKey(const Key('live2-opportunity')));
     await run.touch(find.byKey(const Key('live2-area-wide_depth')));
-    expect(find.byKey(const ValueKey('live2-card-q.space.cause')), findsOne);
+    final own = content.rules
+        .singleWhere((r) => r.id == 'r.opportunity.wide_depth')
+        .questions;
+    expect(
+      own.any(
+        (id) => find.byKey(ValueKey('live2-card-$id')).evaluate().isNotEmpty,
+      ),
+      isTrue,
+    );
   });
 
   for (final entry in sizes.entries) {
@@ -115,7 +123,7 @@ void main() {
             if (run.server.items[decisionId]!['status'] == 'active') {
               activeAt = minute;
             }
-          } else if (status == 'active' && minute >= activeAt! + 4) {
+          } else if (status == 'active' && minute >= activeAt! + 2) {
             await run.touch(chip);
             await run.touch(find.byKey(const Key('live2-eval-working')));
             evaluated = true;

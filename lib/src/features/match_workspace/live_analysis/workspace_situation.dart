@@ -165,24 +165,16 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// The stage a question belongs to, from the package's blocks:
-/// "Grundbilden 0–5 min"; the last block goes on ("från 16 min").
+/// The level a question belongs to, from the package's blocks
+/// ("Beteenden och mönster"): no minutes since 2026-12-14 – the analysis
+/// follows what we know, not the clock.
 String stageText(
   AnalysisContent content,
   String blockId, {
   required bool swedish,
 }) {
-  final index = content.blocks.indexWhere((block) => block.id == blockId);
-  if (index < 0) return '';
-  final block = content.blocks[index];
-  final name = block.label.of(swedish: swedish);
-  final last = index == content.blocks.length - 1;
-  final minutes = last
-      ? (swedish
-            ? 'från ${block.fromMinute} min'
-            : 'from ${block.fromMinute} min')
-      : '${block.fromMinute}–${block.toMinute} min';
-  return '$name $minutes';
+  final block = content.blocks.where((b) => b.id == blockId).firstOrNull;
+  return block?.label.of(swedish: swedish) ?? '';
 }
 
 /// Over a question: its situation, then its stage.

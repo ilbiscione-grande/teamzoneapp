@@ -95,10 +95,14 @@ class SolutionCheck {
     this.label,
     this.state, {
     this.wanted = const {},
+    this.required = false,
   });
   final String question;
   final ContentLabel label;
   final CheckState state;
+
+  /// One of the solution's `requires` (critical), not a check.
+  final bool required;
 
   /// The answers the solution looks for.
   final Set<String> wanted;
@@ -236,7 +240,7 @@ List<SolutionSuggestion> allSolutionsFor(
     // What it builds on: the requirements' questions, then the checks.
     final seen = <String>{};
     final checks = [
-      for (final leaf in response.requires.expand(_answerLeaves))
+      for (final leaf in response.requires.expand(answerLeaves))
         if (seen.add(leaf.question))
           SolutionCheck(
             leaf.question,
@@ -244,6 +248,7 @@ List<SolutionSuggestion> allSolutionsFor(
                 ContentLabel(leaf.question, leaf.question),
             _leafState(leaf, content, state),
             wanted: leaf.answers,
+            required: true,
           ),
       for (final check in verifyChecks)
         if (seen.add(check.question)) check,
@@ -411,10 +416,11 @@ CheckState _leafState(
 }
 
 /// The answers a condition asks for, for the list of what it builds on.
-Iterable<AnswerCondition> _answerLeaves(Condition condition) =>
+/// The answer conditions inside [condition] (through all and any).
+Iterable<AnswerCondition> answerLeaves(Condition condition) =>
     switch (condition) {
       AnswerCondition() => [condition],
       AllCondition(:final items) ||
-      AnyCondition(:final items) => items.expand(_answerLeaves),
+      AnyCondition(:final items) => items.expand(answerLeaves),
       _ => const [],
     };

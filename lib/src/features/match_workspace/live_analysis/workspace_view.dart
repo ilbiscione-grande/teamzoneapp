@@ -362,6 +362,7 @@ class _Actions extends StatelessWidget {
         ),
       );
     }
+
     return Material(
       elevation: 3,
       child: SafeArea(

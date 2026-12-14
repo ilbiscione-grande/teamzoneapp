@@ -1,7 +1,14 @@
 /// The dependency engine (Live Analysis 2.0, step 1b): from a content
 /// package and the state of the match, which questions to suggest and in
-/// which order, why, which focus areas apply in block 3, and which earlier
-/// answers need verifying again. Pure and deterministic: no I/O, no AI.
+/// which order, why, which focus areas apply, and which earlier answers
+/// need verifying again. Pure and deterministic: no I/O, no AI.
+///
+/// Knowledge, not the clock (2026-12-14): the package's blocks are three
+/// levels – Grundstruktur, Beteenden och mönster, Taktiska samband och
+/// möjligheter – that only order questions of equal worth. What a
+/// question can add to a tactical branch ([questionNeeds]) moves it up;
+/// one that adds nothing clear moves down. The minute is context and
+/// history, never a condition to go on.
 ///
 /// Dependencies only move suggestions: every question can still be
 /// answered from Övrigt, and nothing is ever removed.
@@ -9,45 +16,31 @@ library;
 
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_branches.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
 
 /// Added when a rule reads the question answered last: the follow-up
 /// comes at once.
 const followUpBonus = 15;
 
-/// Added when the coach has marked a Problem or Möjlighet the rule reads:
-/// what the coach points at comes first.
+/// Added when the coach has marked a Problem or Möjlighet, or a set
+/// piece, the rule reads. What the coach points at also goes first in
+/// the order (2026-12-14): a priority, not a lock – the rest stays.
 const flagBonus = 10;
-
-/// Taken per block a question lies ahead of the current one: the blocks
-/// guide, so the next block's questions wait (but stay suggested).
-const blockAheadPenalty = 20;
-
-/// Taken per block a question lies behind: an earlier block's open
-/// questions stay, after the current block's.
-const blockBehindPenalty = 10;
 
 /// How many questions a block suggests when the package does not say.
 /// Kept for older packages: since 2026-12-13 no longer a cap.
 const defaultSuggestionsPerBlock = 8;
 
-/// Added to a question a solution waits for (to confirm or check): the
-/// question comes before a solution that is not yet sure (2026-12-13,
-/// Matchläge: verification asks, it does not compete).
-const wantedBonus = 20;
-
-/// A behaviour is asked about again no sooner than this many match
-/// minutes after it was seen: seen again means another moment.
-const confirmAfterMinutes = 5;
-
 /// Taken from a question asked to confirm a behaviour no solution waits
 /// for: it never goes before a question not asked yet.
 const confirmPenalty = 25;
 
-/// Taken from a question nobody called for once the guided blocks are
-/// over: evaluation, changes and opportunities come first, but the
-/// ground picture and behaviours can still come.
-const latePenalty = 15;
+/// Taken from a question beyond the ground structure that no branch
+/// needs and nobody called for: no clear tactical use now (2026-12-14,
+/// a test value). Below the package's threshold it is not suggested, so
+/// the app can be quiet.
+const noUsePenalty = 15;
 
 /// Whether [question] asks about a behaviour (seen again before it
 /// counts) rather than a state (one look is enough). The package can say;
@@ -56,7 +49,7 @@ const latePenalty = 15;
 bool observesPattern(AnalysisContent content, ContentQuestion question) {
   final said = question.observes;
   if (said != null) return said == 'pattern';
-  if (question.block == content.blocks.firstOrNull?.id) return false;
+  if (levelOf(content, question) == 0) return false;
   final area = content.areas.where((a) => a.id == question.area).firstOrNull;
   return area?.situation != 'set_piece';
 }
@@ -141,10 +134,10 @@ bool _unclear(AnalysisContent content, EngineState state, String id) {
 }
 
 bool _context(ContextCondition condition, EngineContext context) {
-  if (condition.blocks.isNotEmpty &&
-      !condition.blocks.contains(context.block)) {
-    return false;
-  }
+  // Time blocks are gone (2026-12-14): a rule that asks for one never
+  // holds, so an older rule cannot fire at the wrong moment. Import
+  // stops such a package; reading an older one turns only the rule off.
+  if (condition.blocks.isNotEmpty) return false;
   if (condition.periods.isNotEmpty &&
       !condition.periods.contains(context.period)) {
     return false;
@@ -169,15 +162,26 @@ class QuestionSuggestion {
     this.why,
     this.rules, {
     this.ask = QuestionAsk.first,
+    this.need,
   });
   final ContentQuestion question;
   final int score;
   final QuestionAsk ask;
 
-  /// The explanations of the rules that brought it (the ground picture's
-  /// questions have their block instead).
+  /// Why it is asked: what it can add first ([need]), then the rules
+  /// that brought it.
   final List<ContentLabel> why;
   final List<String> rules;
+
+  /// What it can add to a tactical branch, if anything.
+  final QuestionNeed? need;
+}
+
+/// The level of [question] (0 Grundstruktur, 1 Beteenden och mönster,
+/// 2 Taktiska samband och möjligheter): the package's blocks in order.
+int levelOf(AnalysisContent content, ContentQuestion question) {
+  final index = content.blocks.indexWhere((b) => b.id == question.block);
+  return index < 0 ? 0 : index;
 }
 
 /// A focus area in force (block 3), with how far it has come.
@@ -202,22 +206,12 @@ enum AnswerStanding {
   historical,
 }
 
-class BlockProgress {
-  const BlockProgress(this.block, this.relevant, this.answered, this.skipped);
-  final ContentBlock block;
-
-  /// Questions in play in the block: suggested or brought by a rule.
-  final int relevant;
-  final int answered, skipped;
-}
-
 class EngineResult {
   const EngineResult({
     required this.suggestions,
     required this.demoted,
     required this.focus,
     required this.standing,
-    required this.progress,
   });
 
   /// In the order to ask them: every question worth asking now (at or
@@ -232,7 +226,6 @@ class EngineResult {
 
   /// Every answered question's standing.
   final Map<String, AnswerStanding> standing;
-  final List<BlockProgress> progress;
 
   QuestionSuggestion? get next => suggestions.firstOrNull;
 
@@ -245,12 +238,12 @@ class EngineResult {
 
 /// The engine.
 ///
-/// [wanted]: questions a solution waits for (to check or confirm), with
-/// the reason to show (from [questionsWanted] in solutions.dart).
+/// [needs]: what each question can add to a tactical branch now, from
+/// [questionNeeds].
 EngineResult evaluateEngine(
   AnalysisContent content,
   EngineState state, {
-  Map<String, ContentLabel> wanted = const {},
+  Map<String, QuestionNeed> needs = const {},
 }) {
   final holding = [
     for (final rule in content.rules)
@@ -270,23 +263,12 @@ EngineResult evaluateEngine(
     }
   }
 
-  final blockIndex = {
-    for (var i = 0; i < content.blocks.length; i++) content.blocks[i].id: i,
-  };
-  final current = blockIndex[state.context.block] ?? 0;
   final last = state.lastAnswered;
   final standing = _standing(content, state, activators);
-  final minute = state.context.minute;
   final period = state.context.period ?? 1;
-  final lastBlock = content.blocks.lastOrNull;
-  // The guided blocks are over (first half past the last block, or the
-  // second half): what nobody called for weighs less.
-  final late =
-      period >= 2 ||
-      (minute != null && lastBlock != null && minute > lastBlock.toMinute);
-  final firstBlock = content.blocks.firstOrNull?.id;
 
   final candidates = <QuestionSuggestion>[];
+  final marked = <String>{};
   final demoted = <ContentQuestion>[];
   final relevant = <String>{};
   // Where the strongest rule lists a question: the package's own order
@@ -319,51 +301,45 @@ EngineResult evaluateEngine(
         ? QuestionAsk.reopened
         : standing[question.id] == AnswerStanding.stale
         ? QuestionAsk.verify
-        : wanted.containsKey(question.id) &&
+        : needs.containsKey(question.id) &&
               !answerConfirmed(content, answer) &&
-              _confirmDue(answer, minute)
+              _confirmDue(answer, state)
         ? QuestionAsk.confirm
         : period >= 2 &&
               (answer.period ?? 1) < period &&
-              question.block == firstBlock
+              levelOf(content, question) == 0
         ? QuestionAsk.halftime
         : null;
     if (ask == null || state.skipped.contains(question.id)) continue;
     final again = ask == QuestionAsk.reopened;
     final followUp =
         last != null && rules.any((rule) => rule.when.questions.contains(last));
-    // A Problem, Möjlighet or set piece brings its questions whatever the
-    // block.
+    // A Problem, Möjlighet or set piece brings its questions whatever
+    // the level.
     final flagged = rules.any((rule) => rule.when.readsMarks);
-    // A solution waits for it: to check it, or – once it is due, at
-    // least [confirmAfterMinutes] later – to see a behaviour again.
-    // Verifying comes before opening new branches (2026-12-13).
-    final isWanted = wanted.containsKey(question.id);
-    final confirming = ask == QuestionAsk.confirm && !isWanted;
-    // Called for: by the coach (a mark, ask again), by a solution, or by
+    // What it can add to a branch: a solution's requirement or check, the
+    // coach's situation, an insight under way (2026-12-14). Verifying
+    // comes before opening new branches (2026-12-13).
+    final need = needs[question.id];
+    final confirming = ask == QuestionAsk.confirm && need == null;
+    // Called for: by the coach (a mark, ask again), by a branch, or by
     // the match itself (a change upstream, half-time). A behaviour to
-    // confirm that no solution waits for is not: it waits its turn.
+    // confirm that no branch waits for is not: it waits its turn.
     final called =
-        flagged || isWanted || (ask != QuestionAsk.first && !confirming);
-    final distance = (blockIndex[question.block] ?? 0) - current;
-    final blockCost = called
-        ? 0
-        : distance > 0
-        ? distance * blockAheadPenalty
-        : -distance * blockBehindPenalty;
+        flagged || need != null || (ask != QuestionAsk.first && !confirming);
+    // Beyond the ground structure, with no branch and no call: no clear
+    // tactical use now.
+    final noUse = !called && levelOf(content, question) > 0;
     final score =
         strength +
         (followUp ? followUpBonus : 0) +
         (flagged ? flagBonus : 0) +
-        (isWanted ? wantedBonus : 0) -
+        (need?.bonus ?? 0) -
         (confirming ? confirmPenalty : 0) -
-        blockCost -
-        (late && !called ? latePenalty : 0);
+        (noUse ? noUsePenalty : 0);
     // Not worth the coach's attention now: left out until it is.
     if (!called && score < content.minQuestionScore) continue;
-    final block = content.blocks
-        .where((item) => item.id == question.block)
-        .firstOrNull;
+    if (flagged) marked.add(question.id);
     candidates.add(
       QuestionSuggestion(
         question,
@@ -373,12 +349,12 @@ EngineResult evaluateEngine(
           if (ask == QuestionAsk.verify) _verify,
           if (ask == QuestionAsk.confirm) _confirm,
           if (ask == QuestionAsk.halftime) _halftime,
-          ?wanted[question.id],
+          ?need?.why,
           for (final rule in rules) ?rule.explain,
-          if (rules.isEmpty && block != null) block.label,
         ],
         [for (final rule in rules) rule.id],
         ask: ask,
+        need: need,
       ),
     );
   }
@@ -387,8 +363,18 @@ EngineResult evaluateEngine(
       content.questions[i].id: i,
   };
   candidates.sort((a, b) {
+    final byMark = (marked.contains(b.question.id) ? 1 : 0).compareTo(
+      marked.contains(a.question.id) ? 1 : 0,
+    );
+    if (byMark != 0) return byMark;
     final byScore = b.score.compareTo(a.score);
     if (byScore != 0) return byScore;
+    // Equal worth: the ground structure first.
+    final byLevel = levelOf(
+      content,
+      a.question,
+    ).compareTo(levelOf(content, b.question));
+    if (byLevel != 0) return byLevel;
     final byPlace = place[a.question.id]!.compareTo(place[b.question.id]!);
     if (byPlace != 0) return byPlace;
     final byPriority = b.question.priority.compareTo(a.question.priority);
@@ -413,38 +399,15 @@ EngineResult evaluateEngine(
     demoted: demoted,
     focus: focus,
     standing: standing,
-    progress: [
-      for (final block in content.blocks)
-        BlockProgress(
-          block,
-          content.questions
-              .where((q) => q.block == block.id && relevant.contains(q.id))
-              .length,
-          content.questions
-              .where(
-                (q) =>
-                    q.block == block.id &&
-                    relevant.contains(q.id) &&
-                    state.answers.containsKey(q.id),
-              )
-              .length,
-          content.questions
-              .where(
-                (q) =>
-                    q.block == block.id &&
-                    relevant.contains(q.id) &&
-                    !state.answers.containsKey(q.id) &&
-                    state.skipped.contains(q.id),
-              )
-              .length,
-        ),
-    ],
   );
 }
 
 /// Each answer's standing. Historical: not a ground-picture question and
 /// no rule brings it now. Stale: a question its rules read was changed
-/// after it was answered.
+/// after it was answered, and no rule that reads the changed question
+/// brings it any more (2026-12-14: only what the change affects is
+/// looked at again – a press that drops from high to mid does not undo
+/// what we know about their build-up).
 Map<String, AnswerStanding> _standing(
   AnalysisContent content,
   EngineState state,
@@ -458,6 +421,11 @@ Map<String, AnswerStanding> _standing(
       upstream.putIfAbsent(id, () => {}).addAll(rule.when.questions);
     }
   }
+  // Whether a rule reading [changed] still brings [question].
+  bool stillBrought(String question, String changed) =>
+      (activators[question] ?? const <ContentRule>[]).any(
+        (rule) => rule.when.questions.contains(changed),
+      );
   final result = <String, AnswerStanding>{};
   for (final question in content.questions) {
     final answer = state.answers[question.id];
@@ -471,7 +439,8 @@ Map<String, AnswerStanding> _standing(
       return id != question.id &&
           before != null &&
           before.changed &&
-          before.changedOrder > answer.order;
+          before.changedOrder > answer.order &&
+          !stillBrought(question.id, id);
     });
     result[question.id] = changedAfter
         ? AnswerStanding.stale
@@ -482,12 +451,14 @@ Map<String, AnswerStanding> _standing(
 
 int _max(int? a, int b) => a == null || b > a ? b : a;
 
-/// Long enough since [answer] to look for the behaviour again; with no
-/// clock, at once.
-bool _confirmDue(EngineAnswer answer, int? minute) {
-  final at = answer.minute;
-  return at == null || minute == null || minute - at >= confirmAfterMinutes;
-}
+/// Whether to look for the behaviour again: only once something else
+/// has been registered since (2026-12-14: another moment in the match,
+/// not a number of minutes), so a second tap is never a confirmation.
+bool _confirmDue(EngineAnswer answer, EngineState state) =>
+    state.answers.values.any(
+      (other) =>
+          other.question != answer.question && other.order > answer.order,
+    );
 
 const _verify = ContentLabel(
   'Kontrollera: det den bygger på har ändrats',

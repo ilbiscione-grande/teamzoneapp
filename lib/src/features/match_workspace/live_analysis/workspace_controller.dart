@@ -3,8 +3,8 @@
 /// [AnalysisSync] (outbox first, so nothing waits for the network). The
 /// engine runs again after every change.
 ///
-/// Kept on this device only: questions skipped (Hoppa) and the block the
-/// coach chose. Ångra undoes this device's own last step in this session.
+/// Kept on this device only: questions skipped (Hoppa). Ångra undoes this
+/// device's own last step in this session.
 library;
 
 import 'dart:async';
@@ -17,6 +17,7 @@ import 'package:teamzone_app/src/features/match_workspace/analysis_outbox.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_branches.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_tracks.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/experience_match.dart';
@@ -88,10 +89,6 @@ class LiveWorkspaceController extends ChangeNotifier {
   final _reopened = <String, DateTime>{};
   final _steps = <_Step>[];
 
-  /// The block chosen by the coach, and the block the minute gave then: a
-  /// choice holds until the minute moves on to another block.
-  String? _chosen, _chosenAt;
-
   /// The question on screen: it is not swapped while open (§6), only when
   /// answered, skipped, or the coach asks for something else.
   String? _shown;
@@ -132,22 +129,6 @@ class LiveWorkspaceController extends ChangeNotifier {
 
   set match(WorkspaceMatch value) {
     _match = value;
-    if (_chosen != null && _autoBlock != _chosenAt) _chosen = null;
-    _changed();
-  }
-
-  String? get _autoBlock => _match.minute == null
-      ? content.blocks.firstOrNull?.id
-      : blockAt(content, _match.minute!)?.id;
-
-  /// The block the workspace is in.
-  String? get block => _chosen ?? _autoBlock;
-
-  void chooseBlock(String id) {
-    if (id == block) return;
-    _chosen = id;
-    _chosenAt = _autoBlock;
-    _shown = null;
     _changed();
   }
 
@@ -156,20 +137,22 @@ class LiveWorkspaceController extends ChangeNotifier {
     skipped: _skipped,
     reopened: reopenedQuestions,
     context: EngineContext(
-      block: block,
       period: _match.period,
       minute: _match.minute,
       score: scoreState(_match.us, _match.them),
     ),
   );
 
-  /// The questions worth asking now. A solution that is not sure yet
+  /// The questions worth asking now: what each can add to a tactical
+  /// branch moves it up (2026-12-14). A solution that is not sure yet
   /// asks for what it needs (2026-12-13).
-  EngineResult get result => _result ??= evaluateEngine(
-    content,
-    state,
-    wanted: questionsWanted(content, allSolutions),
-  );
+  EngineResult get result =>
+      _result ??= evaluateEngine(content, state, needs: needs);
+
+  /// What each question can add now (2026-12-14, §3).
+  Map<String, QuestionNeed> get needs =>
+      _needs ??= questionNeeds(content, state, allSolutions);
+  Map<String, QuestionNeed>? _needs;
 
   /// Every solution over the threshold, the strongest first.
   List<SolutionSuggestion> get allSolutions => _all ??= allSolutionsFor(
@@ -299,23 +282,24 @@ class LiveWorkspaceController extends ChangeNotifier {
 
   /// [values] as the answer to [question]; a change replaces the answer
   /// before (kept in the history). The same answer again changes nothing,
-  /// unless the question was asked again (to verify, to confirm a
-  /// behaviour, after half-time): then it confirms it.
+  /// unless the question was asked again (to verify, "Ser du det igen?",
+  /// after half-time, Fråga igen): then it confirms it (2026-12-14: only
+  /// then – a second tap is not a second sighting).
+  ///
+  /// A different answer is a correction (the earlier one was wrong),
+  /// unless the question was asked again because the opponent changed –
+  /// De har ändrat sig or half-time: then it is a change. No dialog: the
+  /// way the coach got there says which (2026-12-14).
   Future<void> answer(ContentQuestion question, Set<String> values) async {
     if (!canEdit || !validAnswer(question, values)) return;
     final previous = answers[question.id];
-    final engineAnswer = state.answers[question.id];
-    final askedAgain =
-        result.suggestions.any(
-          (s) => s.question.id == question.id && s.ask != QuestionAsk.first,
-        ) ||
-        // A behaviour seen once, seen again: that confirms it.
-        (engineAnswer != null && !answerConfirmed(content, engineAnswer));
-    if (previous != null &&
-        setEquals(answerValues(previous), values) &&
-        !askedAgain) {
-      return;
-    }
+    final ask = result.suggestions
+        .where((s) => s.question.id == question.id)
+        .firstOrNull
+        ?.ask;
+    final askedAgain = ask != null && ask != QuestionAsk.first;
+    final same = previous != null && setEquals(answerValues(previous), values);
+    if (same && !askedAgain) return;
     _passed.remove(question.id);
     _recommended = null;
     final item = records.answer(
@@ -323,6 +307,12 @@ class LiveWorkspaceController extends ChangeNotifier {
       values,
       time: _clock(),
       previous: previous,
+      again: askedAgain,
+      revision: previous == null || same
+          ? null
+          : ask == QuestionAsk.reopened || ask == QuestionAsk.halftime
+          ? 'change'
+          : 'correction',
     );
     if (_skipped.remove(question.id)) unawaited(_saveSkipped());
     if (_shown == question.id) _shown = null;
@@ -523,6 +513,7 @@ class LiveWorkspaceController extends ChangeNotifier {
     if (_disposed) return;
     _result = null;
     _all = null;
+    _needs = null;
     _summaries = null;
     if (!_bankAsked && analysis.teamId != null) unawaited(_loadBank());
     if (experiences.waiting > 0) unawaited(_flushExperiences());

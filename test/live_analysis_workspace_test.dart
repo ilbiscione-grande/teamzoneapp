@@ -109,7 +109,8 @@ void main() {
     expect(card('q.shape.formation'), findsOneWidget);
     expect(find.text('Grundformation'), findsOneWidget);
     expect(find.text('ORGANISATION'), findsOneWidget);
-    expect(find.text('Grundbilden 0–5 min'), findsOneWidget);
+    // The level, no minutes (2026-12-14).
+    expect(find.text('Grundbilden'), findsOneWidget);
 
     await tap(tester, 'live2-answer-4-3-3');
     final answer = kind(server, 'answer').single;
@@ -226,21 +227,13 @@ void main() {
     expect(kind(server, 'answer').single['detail']['values'], ['1-2']);
   });
 
-  // 2026-12-12: the block is a small menu in the top row, not a row of
-  // tabs of its own.
-  testWidgets('the top row names the block; its menu lists them all', (
-    tester,
-  ) async {
+  // 2026-12-14: no block menu and no counter – the analysis follows
+  // what we know, not the clock.
+  testWidgets('the top row has no block menu and no counter', (tester) async {
     await open(tester, FakeAnalysisServer());
-    String chosen() =>
-        tester.widget<Text>(find.byKey(const Key('live2-block-chosen'))).data!;
-    expect(chosen(), startsWith('Grundbilden'));
-    expect(find.byKey(const Key('live2-blocks')), findsOneWidget);
+    expect(find.byKey(const Key('live2-blocks')), findsNothing);
+    expect(find.textContaining('/8'), findsNothing);
     expect(find.text('Synkat'), findsNothing);
-    await tap(tester, 'live2-blocks');
-    expect(find.byKey(const Key('live2-block-b1')), findsOneWidget);
-    await tap(tester, 'live2-block-b2');
-    expect(chosen(), startsWith('Beteenden'));
   });
 
   testWidgets('Oklart is an answer of its own', (tester) async {
@@ -304,8 +297,14 @@ void main() {
     expect(flag['status'], 'open');
     await tap(tester, 'live2-opportunity');
     await tap(tester, 'live2-area-wide_depth');
-    // A Möjlighet on the flank brings its questions at once.
-    expect(card('q.space.cause'), findsOneWidget);
+    // A mark on the flank brings its questions at once.
+    final marked = {
+      for (final type in ['problem', 'opportunity'])
+        ...content.rules
+            .singleWhere((r) => r.id == 'r.$type.wide_depth')
+            .questions,
+    };
+    expect(marked.any((id) => card(id).evaluate().isNotEmpty), isTrue);
 
     await tester.tap(
       find.descendant(
@@ -388,11 +387,9 @@ void main() {
     expect(state.answers['q.press.height']!.changed, isFalse);
   });
 
-  test('the stage: name and minutes; the last one goes on', () {
-    expect(stageText(content, 'b1', swedish: true), 'Grundbilden 0–5 min');
-    expect(stageText(content, 'b2', swedish: true), 'Beteenden 6–15 min');
-    expect(stageText(content, 'b3', swedish: true), 'Fördjupning från 16 min');
-    expect(stageText(content, 'b3', swedish: false), 'In depth from 16 min');
+  test('the stage: the level, no minutes', () {
+    expect(stageText(content, 'b1', swedish: true), 'Grundbilden');
+    expect(stageText(content, 'b3', swedish: false), 'In depth');
   });
 
   test('the bundled package is used when the server has none', () async {

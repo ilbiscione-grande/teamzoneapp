@@ -148,7 +148,7 @@ void main() {
             '4-3-3',
           }, order: 1),
         },
-        context: const EngineContext(block: 'b1'),
+        context: const EngineContext(),
         reopened: reopened,
       ),
     );

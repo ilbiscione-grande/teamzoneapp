@@ -6,8 +6,10 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_branches.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_tracks.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 
 /// A match being analysed: answers in the order given, as the workspace
 /// will register them.
@@ -18,7 +20,6 @@ class _Match {
   final skipped = <String>{};
   final flags = <EngineFlag>[];
   final setPieces = <EngineSetPiece>[];
-  String block = 'b1';
   var _order = 0;
 
   _Match answer(String question, List<String> values) {
@@ -32,15 +33,19 @@ class _Match {
     return this;
   }
 
+  EngineState get state => EngineState(
+    answers: answers,
+    skipped: skipped,
+    flags: flags,
+    setPieces: setPieces,
+  );
+
+  /// As the workspace runs it: what each question can add to a branch
+  /// moves it (2026-12-14).
   EngineResult get result => evaluateEngine(
     content,
-    EngineState(
-      answers: answers,
-      skipped: skipped,
-      flags: flags,
-      setPieces: setPieces,
-      context: EngineContext(block: block),
-    ),
+    state,
+    needs: questionNeeds(content, state, allSolutionsFor(content, state)),
   );
 
   List<String> get suggested => [
@@ -69,27 +74,25 @@ void main() {
       'q.shape.with_ball',
       'q.shape.without_ball',
     ]);
-    expect(m.result.next!.why.single.sv, 'Grundbilden');
-    expect(m.result.progress.first.relevant, 8);
+    // A ground question needs no generic reason (2026-12-14).
+    expect(m.result.next!.why, isEmpty);
   });
 
   // Acceptance 3 and 4.
   test('short and long build-up open different branches', () {
     final short = match()..answer('q.build_up.type', ['short']);
-    // In block 1 the ground picture goes on; the branch is suggested …
-    expect(short.result.next!.question.block, 'b1');
-    expect(short.suggested, contains('q.bu.first_line'));
-    // … and leads the moment the coach is in block 2.
-    short.block = 'b2';
-    expect(short.result.next!.question.id, 'q.bu.first_line');
-    expect(short.result.next!.why.single.sv, 'Kort uppspel');
-    expect(short.suggested, containsAll(['q.bu.route', 'q.bu.keeper']));
+    // No waiting for minute 6 (2026-12-14): what a solution needs for
+    // the short build-up comes at once, with what it is for.
+    expect(short.result.next!.question.id, 'q.bu.route');
+    expect(short.result.next!.why.map((w) => w.sv), [
+      'Behövs för SKUGGA SEXAN',
+      'Kort uppspel',
+    ]);
+    expect(short.suggested, containsAll(['q.bu.first_line', 'q.bu.keeper']));
     expect(short.suggested, isNot(contains('q.long.target')));
 
-    final long = match()
-      ..answer('q.build_up.type', ['long'])
-      ..block = 'b2';
-    expect(long.result.next!.question.id, 'q.long.target');
+    final long = match()..answer('q.build_up.type', ['long']);
+    expect(long.suggested.first, 'q.long.target');
     expect(long.suggested, contains('q.long.second_ball'));
     expect(long.suggested, isNot(contains('q.bu.first_line')));
   });
@@ -113,13 +116,14 @@ void main() {
     final m = match()
       ..answer('q.press.height', ['high'])
       ..answer('q.press.our_six', ['yes']);
-    m.block = 'b3';
     expect(m.result.focus.single.focus.id, 'f.our_six');
     expect(m.result.next!.question.id, 'q.six.follow');
 
     m.answer('q.six.follow', ['sometimes']);
-    expect(m.result.next!.question.id, 'q.six.who');
-    expect(m.suggested, containsAll(['q.six.space', 'q.six.eight_use']));
+    expect(
+      m.suggested,
+      containsAll(['q.six.who', 'q.six.space', 'q.six.eight_use']),
+    );
     expect(m.suggested, isNot(contains('q.six.rotation')));
     expect(m.result.focus.single.answered, 1);
   });
@@ -130,8 +134,7 @@ void main() {
       ..answer('q.press.height', ['high'])
       ..answer('q.press.our_six', ['yes'])
       ..answer('q.six.follow', ['no']);
-    m.block = 'b3';
-    expect(m.result.next!.question.id, 'q.six.rotation');
+    expect(m.suggested, contains('q.six.rotation'));
     expect(
       m.result.demoted.map((q) => q.id),
       containsAll(['q.six.who', 'q.six.space', 'q.six.eight_use']),
@@ -144,14 +147,11 @@ void main() {
     final m = match();
     m.skipped.add('q.shape.formation');
     expect(m.result.next!.question.id, 'q.press.height');
-    // Going ahead to block 2 with block 1 half done.
-    m
-      ..answer('q.build_up.type', ['short'])
-      ..block = 'b2';
+    // Going on with the ground structure half known.
+    m.answer('q.build_up.type', ['short']);
     expect(m.result.next!.question.block, 'b2');
     expect(m.suggested, contains('q.press.height'));
-    final progress = m.result.progress.first;
-    expect((progress.answered, progress.skipped), (1, 1));
+    expect(m.suggested, isNot(contains('q.shape.formation')));
   });
 
   // Acceptance 11: anything can be answered, suggested or not; an answer
@@ -161,7 +161,11 @@ void main() {
     expect(m.result.standing['q.low.gaps'], AnswerStanding.historical);
     m.answer('q.press.height', ['low']);
     expect(m.result.standing['q.low.gaps'], AnswerStanding.current);
-    expect(m.suggested, isNot(contains('q.low.gaps')));
+    // Not asked as new; at most to see the behaviour again.
+    final gaps = m.result.suggestions
+        .where((s) => s.question.id == 'q.low.gaps')
+        .firstOrNull;
+    expect(gaps?.ask, anyOf(isNull, QuestionAsk.confirm));
   });
 
   // Acceptance 12.
@@ -172,10 +176,10 @@ void main() {
       ..answer('q.six.follow', ['yes'])
       ..answer('q.six.who', ['cf']);
     expect(m.result.standing['q.six.who'], AnswerStanding.current);
-    // The parent changes: the branch still holds, so verify.
+    // The parent changes but still brings it: nothing to look at again
+    // (2026-12-14: only what the change affects).
     m.answer('q.six.follow', ['sometimes']);
-    expect(m.result.toVerify, ['q.six.who']);
-    m.answer('q.six.who', ['cf']);
+    expect(m.result.standing['q.six.who'], AnswerStanding.current);
     expect(m.result.toVerify, isEmpty);
     // The press is not high after all: the branch is history, kept.
     m.answer('q.press.height', ['mid']);
@@ -219,8 +223,12 @@ void main() {
 
     final space = match();
     space.flags.add(const EngineFlag('opportunity', 'wide_depth'));
-    // Block 3 questions, ahead of their block, still come first.
-    expect(space.result.next!.question.id, 'q.space.cause');
+    // Its own questions come first, whatever their level.
+    final rule = content.rules.singleWhere(
+      (r) => r.id == 'r.opportunity.wide_depth',
+    );
+    expect(rule.questions, contains(space.result.next!.question.id));
+    expect(space.suggested.take(3), contains('q.space.cause'));
   });
 
   // Package 0.4.1 (2026-12-09, the user's wish): a Problem or Möjlighet in
@@ -284,9 +292,9 @@ void main() {
     expect(theirs.suggested, isNot(contains('q.sp.their_defending')));
   });
 
-  // 2026-12-13 (Matchläge §7): no quota per block; the package's
+  // 2026-12-13 (Matchläge §7): no quota; the package's
   // min_question_score decides what is worth asking.
-  test('no quota per block; below the threshold nothing comes', () {
+  test('no quota; below the threshold nothing comes', () {
     final m = match()
       ..answer('q.build_up.type', ['short'])
       ..answer('q.press.height', ['high'])
@@ -328,7 +336,7 @@ void main() {
               content,
               EngineState(
                 answers: answers,
-                context: EngineContext(block: 'b3', period: period, minute: 50),
+                context: EngineContext(period: period, minute: 50),
               ),
             ).suggestions
             .where((s) => s.question.id == 'q.shape.formation')
@@ -337,26 +345,38 @@ void main() {
     expect(of(2)?.ask, QuestionAsk.halftime);
   });
 
+  // 2026-12-14: no minutes – asked again once something else has been
+  // registered since, never straight after the first tap.
   test('a behaviour seen once is asked again when a solution needs it', () {
-    final answers = {
+    const need = {
+      'q.bu.route': QuestionNeed(
+        NeedKind.confirm,
+        ContentLabel('Behövs', 'Needed'),
+      ),
+    };
+    var answers = {
       'q.build_up.type': const EngineAnswer('q.build_up.type', {
         'short',
       }, order: 1),
       'q.bu.route': const EngineAnswer('q.bu.route', {'wide'}, order: 2),
     };
-    final state = EngineState(
-      answers: answers,
-      context: const EngineContext(block: 'b2'),
-    );
     expect(answerConfirmed(content, answers['q.bu.route']!), isFalse);
-    final plain = evaluateEngine(content, state).suggestions;
-    expect(plain.any((s) => s.question.id == 'q.bu.route'), isFalse);
-    final wanted = evaluateEngine(
-      content,
-      state,
-      wanted: const {'q.bu.route': ContentLabel('Behövs', 'Needed')},
-    ).suggestions.firstWhere((s) => s.question.id == 'q.bu.route');
-    expect(wanted.ask, QuestionAsk.confirm);
+    QuestionSuggestion? route(Map<String, QuestionNeed> needs) =>
+        evaluateEngine(
+          content,
+          EngineState(answers: answers),
+          needs: needs,
+        ).suggestions.where((s) => s.question.id == 'q.bu.route').firstOrNull;
+    expect(route(const {}), isNull);
+    // Just answered: not straight back.
+    expect(route(need), isNull);
+    answers = {
+      ...answers,
+      'q.press.height': const EngineAnswer('q.press.height', {
+        'high',
+      }, order: 3),
+    };
+    expect(route(need)?.ask, QuestionAsk.confirm);
     expect(
       answerConfirmed(
         content,
@@ -396,12 +416,7 @@ void main() {
     final m = match()..answer('q.press.height', ['high']);
     final state = EngineState(
       answers: m.answers,
-      context: const EngineContext(
-        block: 'b2',
-        period: 1,
-        minute: 12,
-        score: 'trailing',
-      ),
+      context: const EngineContext(period: 1, minute: 12, score: 'trailing'),
       decisions: const [EngineDecision('resp.lock_wide', 'active')],
     );
     bool holds(Condition condition) =>
@@ -409,7 +424,6 @@ void main() {
     expect(
       holds(
         const ContextCondition(
-          blocks: {'b2'},
           periods: {1},
           fromMinute: 10,
           toMinute: 15,
@@ -419,6 +433,8 @@ void main() {
       isTrue,
     );
     expect(holds(const ContextCondition(scores: {'leading'})), isFalse);
+    // A time block never holds (2026-12-14): an older rule cannot fire.
+    expect(holds(const ContextCondition(blocks: {'b2'})), isFalse);
     expect(holds(const CountCondition('press', 1)), isTrue);
     expect(holds(const CountCondition('press', 2)), isFalse);
     expect(
@@ -448,13 +464,6 @@ void main() {
     expect(validAnswer(who, {'cf', 'unclear'}), isFalse);
     expect(validAnswer(height, {'high', 'low'}), isFalse);
     expect(validAnswer(height, const {}), isFalse);
-  });
-
-  test('the block follows the minute', () {
-    expect(blockAt(content, 0)!.id, 'b1');
-    expect(blockAt(content, 9)!.id, 'b2');
-    expect(blockAt(content, 25)!.id, 'b3');
-    expect(blockAt(content, 70)!.id, 'b3');
   });
 }
 

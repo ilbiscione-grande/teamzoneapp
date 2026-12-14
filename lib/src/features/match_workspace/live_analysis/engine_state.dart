@@ -30,8 +30,11 @@ class EngineAnswer {
   /// confirm it) is not a change, so what builds on it stands.
   final int changedOrder;
 
-  /// How many times in a row these values were given (by any leader): a
-  /// behaviour seen once is not yet a pattern (2026-12-13).
+  /// How many times in a row these values were given (by any leader)
+  /// when the question was asked again – "Ser du det igen?", Fråga igen,
+  /// half-time: a behaviour seen once is not yet a pattern (2026-12-13),
+  /// and a second tap in the same moment is not a second sighting
+  /// (2026-12-14).
   final int seen;
 
   /// The half and match minute the answer was given in, if the clock ran.
@@ -80,15 +83,10 @@ String scoreState(int us, int them) => us > them
 
 /// Where in the match.
 class EngineContext {
-  const EngineContext({
-    this.block,
-    this.period,
-    this.minute,
-    this.score = 'level',
-  });
+  const EngineContext({this.period, this.minute, this.score = 'level'});
 
-  /// The block the workspace is in (the coach can go ahead or stay).
-  final String? block;
+  /// Context and history only (2026-12-14): the minute never decides
+  /// what comes next.
   final int? period;
   final int? minute;
   final String score;
@@ -127,17 +125,6 @@ class EngineState {
     }
     return last?.question;
   }
-}
-
-/// The block a minute falls in: the one whose range holds it, else the
-/// last one started; the first before any.
-ContentBlock? blockAt(AnalysisContent content, int minute) {
-  ContentBlock? started;
-  for (final block in content.blocks) {
-    if (minute >= block.fromMinute && minute <= block.toMinute) return block;
-    if (block.fromMinute <= minute) started = block;
-  }
-  return started ?? content.blocks.firstOrNull;
 }
 
 /// The answers after a tap on [answer] in [question], given [current]:

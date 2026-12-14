@@ -186,7 +186,6 @@ extension LiveDecisions on LiveWorkspaceController {
       'period': ?time.period,
       'minute': ?time.displayMinute,
       'score': {'us': _match.us, 'them': _match.them},
-      'block': ?block,
       if (solution != null) 'standing': solution.standing.name,
       if (solution != null) 'category': solution.category.name,
       'answers': {

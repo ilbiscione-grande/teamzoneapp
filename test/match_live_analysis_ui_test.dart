@@ -1573,7 +1573,12 @@ void _seed(FakeAnalysisServer server) {
       'definition_snapshot': {'sv': question, 'en': question},
       'recorded_at': at,
       'updated_at': at,
-      'detail': {'values': values, 'content': content.versionKey},
+      'detail': {
+        'values': values,
+        'content': content.versionKey,
+        if (server.items.values.any((i) => i['definition_key'] == question))
+          'again': true,
+      },
       'related_ids': <String>[],
       'status': 'current',
       'state': 'active',

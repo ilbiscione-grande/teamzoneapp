@@ -281,3 +281,34 @@ ledare på olika enheter samtidigt.
 7. **`context.blocks`:** stoppas vid import och stängs av vid läsning, aldrig
    uppfyllt.
 8. **Innehållet:** tre kompletta kedjor (§10) och högst ett fåtal nya frågor.
+
+## 14. Godkännande 2026-12-14 och kompletteringar
+
+Alla åtta beslut godkändes, med dessa kompletteringar:
+
+1. **Bekräftelse utan tid.** Femminutersregeln tas bort. Ett beteende räknas
+   som bekräftat först när tränaren svarar samma sak på frågan **"Ser du det
+   igen?"**. Den frågan ställs först när något annat svar har registrerats
+   efter det första, alltså vid ett annat tillfälle i matchen. Att trycka samma
+   svar igen i samma visning räknas aldrig. Datamodellen kan inte skilja två
+   matchsituationer åt på annat sätt, så ingen annan upprepning räknas.
+2. **Fokus är prioritering, inte exklusivitet.** Svep, båda spåren och andra
+   lösningar fungerar som vanligt. Fokus kan avslutas eller bytas.
+3. **Ändrade svar utan dialogruta.**
+   - **Ångra** tar tillbaka den senaste registreringen (felregistrering).
+   - **Ändrat svar** på en besvarad fråga (svep bakåt eller Matchbilden) är en
+     rättelse.
+   - **Ändrat svar** när frågan ställs igen efter **De har ändrat sig** eller
+     halvtid är en förändring.
+
+   Skillnaden sparas i registreringen. Beroende slutsatser omprövas bara när
+   deras villkor inte längre håller.
+4. **Synlig väg mot en lösning.** Matchläge visar den mest relevanta möjliga
+   lösningen under Undersök vidare: namn, grund (det som redan håller) och
+   det som återstår (frågan den väntar på). Det är ett kort och ingen lista.
+   När förutsättningarna är bekräftade blir den en rekommendation.
+5. **Aktiva instruktioner** har en fast plats överst i mittrutan, oavsett
+   fråga, område, fokus, nya lösningar eller utvärdering. En utvärdering
+   avslutar inte instruktionen.
+6. **Nya beslut sparar inget block.** Poster från tidigare matcher behåller
+   sitt.
