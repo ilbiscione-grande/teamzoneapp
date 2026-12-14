@@ -66,25 +66,62 @@ Future<void> showLiveQuestionSheet(
   );
 });
 
-/// Problem (`problem`) or Möjlighet (`opportunity`): one tap on the area.
+/// Problem (`problem`) or Möjlighet (`opportunity`): one tap on a
+/// concrete situation ("Vi fastnar i uppspelet", 2026-12-14), or – below,
+/// and for a package without situations – on the area.
 Future<void> showLiveFlagSheet(
   BuildContext context,
   LiveWorkspaceController controller,
   String type,
 ) => _sheet(context, (sheetContext) {
+  final theme = Theme.of(sheetContext);
   final swedish = AppStrings.of(sheetContext).isSwedish;
   final areas = controller.content.areas.where((area) => area.flaggable);
+  final situations = controller.content.situations.where(
+    (situation) => situation.type == type,
+  );
+  final current = controller.focus?.situation.id;
   return ListView(
     shrinkWrap: true,
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
     children: [
       Text(
-        type == 'problem'
+        situations.isNotEmpty
+            ? (type == 'problem'
+                  ? (swedish ? 'Vilket problem?' : 'Which problem?')
+                  : (swedish ? 'Vilken möjlighet?' : 'Which opportunity?'))
+            : type == 'problem'
             ? (swedish ? 'Problem – var?' : 'Problem – where?')
             : (swedish ? 'Möjlighet – var?' : 'Opportunity – where?'),
-        style: Theme.of(sheetContext).textTheme.titleLarge,
+        style: theme.textTheme.titleLarge,
       ),
       const SizedBox(height: 12),
+      for (final situation in situations)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: FilledButton(
+            key: Key('live2-situation-${situation.id}'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+              alignment: Alignment.centerLeft,
+            ),
+            onPressed: situation.id == current
+                ? null
+                : () {
+                    Navigator.of(sheetContext).pop();
+                    unawaited(controller.chooseSituation(situation));
+                  },
+            child: Text(situation.label.of(swedish: swedish)),
+          ),
+        ),
+      if (situations.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(
+          swedish ? 'Eller ett område' : 'Or an area',
+          style: theme.textTheme.labelLarge,
+        ),
+        const SizedBox(height: 8),
+      ],
       for (final area in areas)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),

@@ -56,6 +56,42 @@ ContentValidation validateContent(Object? json, {int? length}) {
   return ContentValidation(const [], AnalysisContent.fromJson(root));
 }
 
+/// Rules that ask for a time block (`context.block`), which no longer
+/// exist (2026-12-14). Import stops a package that has one; a package
+/// already stored is read, and only such a rule is off (it never holds,
+/// see engine.dart) – never treated as met, so an older rule cannot fire
+/// at the wrong moment.
+List<ContentIssue> timeBlockConditions(Object? json) {
+  final found = <ContentIssue>[];
+  void walk(Object? value, String path) {
+    if (value is Map) {
+      for (final entry in value.entries) {
+        final at = path.isEmpty ? '${entry.key}' : '$path.${entry.key}';
+        if (entry.key == 'context' &&
+            entry.value is Map &&
+            (entry.value as Map).containsKey('block')) {
+          found.add(
+            ContentIssue(
+              '$at.block',
+              'time_block',
+              'Time blocks are gone: the analysis follows what is known, '
+                  'not the clock. Remove the block condition.',
+            ),
+          );
+        }
+        walk(entry.value, at);
+      }
+    } else if (value is List) {
+      for (var i = 0; i < value.length; i++) {
+        walk(value[i], '$path[$i]');
+      }
+    }
+  }
+
+  walk(json, '');
+  return found;
+}
+
 class _Checker {
   final issues = <ContentIssue>[];
 
@@ -227,6 +263,7 @@ class _Checker {
         'responses',
         'principles',
         'insights',
+        'situations',
       },
     );
     if (root['schema_version'] != contentSchemaVersion) {
@@ -321,6 +358,11 @@ class _Checker {
     }
     for (var i = 0; i < responseItems.length; i++) {
       response(responseItems[i], 'responses[$i]');
+    }
+    final situationItems = list(root['situations'], 'situations', max: 60);
+    final situationIds = <String>{};
+    for (var i = 0; i < situationItems.length; i++) {
+      situation(situationItems[i], 'situations[$i]', situationIds);
     }
     final principleItems = list(root['principles'], 'principles', max: 60);
     final principleIds = <String>{};
@@ -432,7 +474,8 @@ class _Checker {
     final map = object(
       value,
       path,
-      required: const {'id', 'label', 'from_minute', 'to_minute'},
+      // A level (2026-12-14): the minutes are read, never used.
+      required: const {'id', 'label'},
       allowed: const {'id', 'label', 'from_minute', 'to_minute'},
     );
     if (map == null) return;
@@ -443,15 +486,8 @@ class _Checker {
       '$path.from_minute',
       min: 0,
       max: 130,
-      optional: false,
     );
-    final to = integer(
-      map['to_minute'],
-      '$path.to_minute',
-      min: 0,
-      max: 130,
-      optional: false,
-    );
+    final to = integer(map['to_minute'], '$path.to_minute', min: 0, max: 130);
     if (from != null && to != null && to < from) {
       issue('$path.to_minute', 'range', 'Ends before it starts');
     }
@@ -478,11 +514,13 @@ class _Checker {
         'suggested',
         'track',
         'observes',
+        'hint',
       },
     );
     if (map == null) return null;
     oneOf(map['track'], '$path.track', questionTracks);
     oneOf(map['observes'], '$path.observes', questionObserves);
+    label(map['hint'], '$path.hint', optional: true);
     final questionId = id(map['id'], '$path.id');
     final type = oneOf(
       map['type'],
@@ -550,6 +588,56 @@ class _Checker {
       final refs = ids(answer['factors'], '$path.answers[$i].factors');
       for (var j = 0; j < refs.length; j++) {
         factorRef(refs[j], '$path.answers[$i].factors[$j]');
+      }
+    }
+  }
+
+  /// A concrete situation for Problem or Möjlighet (2026-12-14).
+  void situation(Object? value, String path, Set<String> seen) {
+    final map = object(
+      value,
+      path,
+      required: const {'id', 'type', 'label'},
+      allowed: const {
+        'id',
+        'type',
+        'label',
+        'area',
+        'questions',
+        'insights',
+        'responses',
+      },
+    );
+    if (map == null) return;
+    unique(id(map['id'], '$path.id'), seen, '$path.id');
+    oneOf(map['type'], '$path.type', const {
+      'problem',
+      'opportunity',
+    }, optional: false);
+    label(map['label'], '$path.label');
+    if (map['area'] != null) areaRef(map['area'], '$path.area');
+    final questionIds = ids(map['questions'], '$path.questions');
+    for (var i = 0; i < questionIds.length; i++) {
+      questionRef(questionIds[i], '$path.questions[$i]');
+    }
+    final insightIds = ids(map['insights'], '$path.insights');
+    for (var i = 0; i < insightIds.length; i++) {
+      if (!insights.contains(insightIds[i])) {
+        issue(
+          '$path.insights[$i]',
+          'reference',
+          'No insight "${insightIds[i]}"',
+        );
+      }
+    }
+    final responseIds = ids(map['responses'], '$path.responses');
+    for (var i = 0; i < responseIds.length; i++) {
+      if (!responses.contains(responseIds[i])) {
+        issue(
+          '$path.responses[$i]',
+          'reference',
+          'No response "${responseIds[i]}"',
+        );
       }
     }
   }

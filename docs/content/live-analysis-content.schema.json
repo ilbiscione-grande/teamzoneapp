@@ -18,6 +18,7 @@
     "rules": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/rule"}},
     "responses": {"type": "array", "maxItems": 300, "items": {"$ref": "#/$defs/response"}},
     "principles": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/principle"}},
+    "situations": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/situation"}, "description": "Konkreta situationer bakom Problem och Möjlighet (2026-12-14): vad tränaren pekar på, och vilka frågor, samband och lösningar det ger företräde."},
     "insights": {"type": "array", "maxItems": 300, "items": {"$ref": "#/$defs/insight"}, "description": "Taktiska samband (2026-12-13): vad observationerna tillsammans betyder, som hot eller möjlighet."}
   },
   "$defs": {
@@ -65,12 +66,13 @@
     "block": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label", "from_minute", "to_minute"],
+      "required": ["id", "label"],
+      "description": "En analysnivå (2026-12-14): Grundstruktur, Beteenden och mönster, Taktiska samband och möjligheter, i den ordning de står. Minuterna läses men används inte.",
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "label": {"$ref": "#/$defs/label"},
-        "from_minute": {"type": "integer", "minimum": 0, "maximum": 130},
-        "to_minute": {"type": "integer", "minimum": 0, "maximum": 130}
+        "from_minute": {"type": "integer", "minimum": 0, "maximum": 130, "description": "Används inte sedan 2026-12-14."},
+        "to_minute": {"type": "integer", "minimum": 0, "maximum": 130, "description": "Används inte sedan 2026-12-14."}
       }
     },
     "area": {
@@ -133,6 +135,7 @@
         "priority": {"$ref": "#/$defs/priority"},
         "suggested": {"type": "boolean", "description": "Föreslås utan regel (normalt block 1). Andra frågor föreslås av regler och nås alltid via Övrigt.", "default": false},
         "track": {"enum": ["us", "them"], "description": "Matchlägets spår: us = Vi har bollen, them = De har bollen. Utan: från områdets situation."},
+        "hint": {"$ref": "#/$defs/label", "description": "En kort rad under frågan när den behövs, till exempel 'Den som oftast blir fri när de pressar'. Ingen generisk text visas annars (2026-12-14)."},
         "observes": {"enum": ["state", "pattern"], "description": "state: en blick räcker. pattern: ett beteende, bekräftat när samma svar ges igen. Utan: block 1 och fasta situationer är state, resten pattern."}
       }
     },
@@ -179,7 +182,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "block": {"$ref": "#/$defs/ids"},
+            "block": {"$ref": "#/$defs/ids", "description": "Tidsblock finns inte längre (2026-12-14). Import stoppar ett paket med detta villkor; i ett redan sparat paket är regeln avstängd."},
             "period": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 6}},
             "from_minute": {"type": "integer", "minimum": 0, "maximum": 130},
             "to_minute": {"type": "integer", "minimum": 0, "maximum": 130},
@@ -279,6 +282,20 @@
         "tacticsboard": {"type": "string", "maxLength": 120},
         "hidden": {"type": "boolean"},
         "insights": {"type": "array", "maxItems": 60, "items": {"$ref": "#/$defs/id"}, "description": "De taktiska samband som motiverar lösningen."}
+      }
+    },
+    "situation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "label"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "type": {"enum": ["problem", "opportunity"]},
+        "label": {"$ref": "#/$defs/label"},
+        "area": {"$ref": "#/$defs/id", "description": "Området markeringen sparas under."},
+        "questions": {"$ref": "#/$defs/ids", "description": "Går först i sina spår när situationen är vald."},
+        "insights": {"$ref": "#/$defs/ids"},
+        "responses": {"$ref": "#/$defs/ids", "description": "Går först i sin kategori när situationen är vald."}
       }
     },
     "insight": {

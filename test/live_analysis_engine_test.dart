@@ -465,6 +465,97 @@ void main() {
     expect(validAnswer(height, {'high', 'low'}), isFalse);
     expect(validAnswer(height, const {}), isFalse);
   });
+  // 2026-12-14 (§6): a concrete situation is a priority, not a lock.
+  test('a chosen situation puts its questions and solutions first', () {
+    final m = match()..answer('q.press.height', ['high']);
+    final before = m.suggested;
+    m.flags.add(
+      const EngineFlag(
+        'problem',
+        'our_build_up',
+        situation: 'sit.stuck_build_up',
+      ),
+    );
+    final own = content.situation('sit.stuck_build_up')!.questions;
+    // Its open questions first, the rest still there.
+    expect(own, contains(m.result.next!.question.id));
+    expect(m.suggested.toSet(), containsAll(before.toSet().difference({})));
+    // Answered already: not asked again.
+    expect(m.suggested, isNot(contains('q.press.height')));
+    // Its solution first in its category.
+    final solutions = allSolutionsFor(content, m.state);
+    final investigate = solutions
+        .where((s) => s.category == SolutionCategory.investigate)
+        .map((s) => s.response.id)
+        .toList();
+    expect(
+      content.situation('sit.stuck_build_up')!.responses,
+      contains(investigate.first),
+    );
+  });
+
+  test('a solution can be recommended while other questions are open', () {
+    final m = match()
+      ..answer('q.press.height', ['high'])
+      ..answer('q.press.free_player', ['fb'])
+      ..answer('q.build_up.type', ['short'])
+      ..answer('q.press.free_player', ['fb']);
+    // Seen again when asked again: confirmed (the helper stands for it).
+    m.answers['q.press.free_player'] = EngineAnswer(
+      'q.press.free_player',
+      {'fb'},
+      order: 4,
+      firstOrder: 2,
+      changedOrder: 2,
+      seen: 2,
+    );
+    final find = allSolutionsFor(
+      content,
+      m.state,
+    ).firstWhere((s) => s.response.id == 'resp.find_free_man');
+    expect(find.category, SolutionCategory.recommended);
+    expect(m.suggested, isNotEmpty);
+  });
+
+  test('the tracks move on apart', () {
+    final m = match()
+      ..answer('q.build_up.type', ['short'])
+      ..answer('q.bu.route', ['wide']);
+    final picked = pickTracks(content, m.result.suggestions);
+    // De har bollen is into their wide build-up (level 3) while Vi har
+    // bollen still has the ground structure of their press to map.
+    expect(levelOf(content, picked[trackThem]!.question), 2);
+    expect(levelOf(content, picked[trackUs]!.question), 0);
+  });
+
+  test('their press changes: only what builds on it is looked at again', () {
+    final m = match()
+      ..answer('q.build_up.type', ['short'])
+      ..answer('q.bu.route', ['wide'])
+      ..answer('q.press.height', ['high'])
+      ..answer('q.press.free_player', ['fb'])
+      ..answer('q.press.height', ['mid']);
+    final standing = m.result.standing;
+    // The build-up stands.
+    expect(standing['q.bu.route'], AnswerStanding.current);
+    // The high-press branch is history, kept.
+    expect(standing['q.press.free_player'], AnswerStanding.historical);
+    expect(m.answers, contains('q.press.free_player'));
+  });
+
+  test('nothing worth asking: quiet', () {
+    final quiet = AnalysisContent(
+      info: content.info,
+      blocks: content.blocks,
+      areas: content.areas,
+      questions: [
+        for (final q in content.questions)
+          if (!q.suggested) q,
+      ],
+      rules: const [],
+    );
+    expect(evaluateEngine(quiet, const EngineState()).suggestions, isEmpty);
+  });
 }
 
 EngineState _state(_Match m) => EngineState(answers: m.answers);

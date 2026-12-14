@@ -2,7 +2,7 @@
   "schema_version": 1,
   "package": {
     "key": "teamzone.example",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "scope": "global",
     "title": {"sv": "Exempelpaket (inte slutgiltigt)", "en": "Example package (not final)"},
     "description": {
@@ -11,15 +11,14 @@
     }
   },
   "settings": {
-    "suggestions_per_block": {"b1": 5, "b2": 5, "b3": 4},
     "focus_areas": 3,
     "max_solutions": 5,
     "min_question_score": 40
   },
   "blocks": [
-    {"id": "b1", "label": {"sv": "Grundbilden", "en": "The ground picture"}, "from_minute": 0, "to_minute": 5},
-    {"id": "b2", "label": {"sv": "Beteenden", "en": "Behaviours"}, "from_minute": 6, "to_minute": 15},
-    {"id": "b3", "label": {"sv": "Fördjupning", "en": "In depth"}, "from_minute": 16, "to_minute": 25}
+    {"id": "b1", "label": {"sv": "Grundstruktur", "en": "Ground structure"}},
+    {"id": "b2", "label": {"sv": "Beteenden och mönster", "en": "Behaviours and patterns"}},
+    {"id": "b3", "label": {"sv": "Taktiska samband och möjligheter", "en": "Tactical links and opportunities"}}
   ],
   "areas": [
     {"id": "organisation", "label": {"sv": "Organisation", "en": "Organisation"}, "situation": "shape"},
@@ -178,6 +177,7 @@
        {"id": "theirs", "label": {"sv": "De vinner", "en": "They win"}}
      ]},
     {"id": "q.long.second_ball", "block": "b2", "area": "build_up", "type": "outcome", "priority": 70,
+     "hint": {"sv": "Vem som oftast vinner den", "en": "Who usually wins it"},
      "label": {"sv": "Andrabollen", "en": "Second ball"},
      "answers": [
        {"id": "ours", "label": {"sv": "Vi vinner", "en": "We win"}},
@@ -248,6 +248,7 @@
     {"id": "q.press.keeper", "block": "b2", "area": "press", "type": "yes_no_sometimes", "priority": 55,
      "label": {"sv": "Pressar de vår målvakt?", "en": "Do they press our keeper?"}},
     {"id": "q.press.free_player", "block": "b2", "area": "press", "type": "position", "priority": 60,
+     "hint": {"sv": "Den som oftast blir fri när de pressar", "en": "The one usually left free when they press"},
      "label": {"sv": "Vem blir fri uppspelare?", "en": "Who is the free player?"},
      "answers": [
        {"id": "cb", "label": {"sv": "MB", "en": "CB"}},
@@ -374,6 +375,7 @@
        {"id": "none", "label": {"sv": "Ingen", "en": "None"}, "meaning": "absent"}
      ]},
     {"id": "q.loss.rest_defence", "block": "b2", "area": "on_loss", "type": "single", "priority": 50,
+     "hint": {"sv": "Hur många de brukar lämna bakom bollen", "en": "How many they usually leave behind the ball"},
      "label": {"sv": "Deras restförsvar", "en": "Their rest defence"},
      "answers": [
        {"id": "strong", "label": {"sv": "Starkt", "en": "Strong"}},
@@ -660,6 +662,38 @@
     {"id": "r.set_piece.our_throw_in", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["throw_in"], "side": "us"}}, "questions": ["q.sp.throw_press"], "explain": {"sv": "Vårt inkast: hur gör de?", "en": "Our throw-in: what do they do?"}},
     {"id": "r.set_piece.our_throw_in.again", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["throw_in"], "side": "us", "min": 2}}, "questions": ["q.sp.short_option"], "explain": {"sv": "Vårt inkast igen: kan vi spela snabbt?", "en": "Our throw-in again: can we play it quick?"}},
     {"id": "r.set_piece.our_penalty", "type": "activate", "priority": 90, "when": {"set_piece": {"type": ["penalty"], "side": "us"}}, "questions": ["q.sp.their_keeper"], "explain": {"sv": "Vår straff: inför nästa", "en": "Our penalty: for the next one"}}
+  ],
+  "situations": [
+    {"id": "sit.stuck_build_up", "type": "problem", "area": "our_build_up",
+     "label": {"sv": "Vi fastnar i uppspelet", "en": "We get stuck in our build-up"},
+     "questions": ["q.press.height", "q.press.first_line", "q.press.free_player", "q.press.our_six", "q.press.direction"],
+     "insights": ["ins.free_player_in_press"],
+     "responses": ["resp.find_free_man", "resp.play_inside", "resp.over_the_press"]},
+    {"id": "sit.past_our_press", "type": "problem", "area": "build_up",
+     "label": {"sv": "De spelar förbi vår press", "en": "They play past our press"},
+     "questions": ["q.build_up.type", "q.bu.route", "q.wide.path", "q.wide.cm_sensitive"],
+     "insights": ["ins.wide_to_pressable_mid"],
+     "responses": ["resp.close_inside", "resp.trap_middle"]},
+    {"id": "sit.through_centre", "type": "problem", "area": "build_up",
+     "label": {"sv": "De spelar igenom oss centralt", "en": "They play through us centrally"},
+     "questions": ["q.bu.route", "q.bu.central_options", "q.bu.dropping_mid", "q.bu.under_press"],
+     "insights": [],
+     "responses": ["resp.shadow_pivot", "resp.mid_block"]},
+    {"id": "sit.second_balls", "type": "problem", "area": "build_up",
+     "label": {"sv": "Vi förlorar andrabollar", "en": "We lose the second balls"},
+     "questions": ["q.build_up.type", "q.long.target", "q.long.second_ball"],
+     "insights": [],
+     "responses": ["resp.second_balls"]},
+    {"id": "sit.space_behind_fb", "type": "opportunity", "area": "wide_depth",
+     "label": {"sv": "Det finns yta bakom deras ytterbackar", "en": "There is space behind their full-backs"},
+     "questions": ["q.space.cause", "q.space.use", "q.low.full_backs"],
+     "insights": [],
+     "responses": ["resp.behind_full_back"]},
+    {"id": "sit.space_behind_press", "type": "opportunity", "area": "press",
+     "label": {"sv": "Det finns yta centralt bakom deras press", "en": "There is space centrally behind their press"},
+     "questions": ["q.press.our_six", "q.six.follow", "q.six.space", "q.six.eight_use", "q.press.free_player"],
+     "insights": ["ins.free_player_in_press"],
+     "responses": ["resp.drag_six", "resp.find_free_man"]}
   ],
   "insights": [
     {"id": "ins.wide_to_pressable_mid", "area": "build_up", "type": "opportunity",

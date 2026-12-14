@@ -336,6 +336,48 @@ class LiveWorkspaceController extends ChangeNotifier {
     await _record(records.flag(type, area, time: _clock()));
   }
 
+  /// The coach's chosen situation in force (2026-12-14), with its flag:
+  /// one at a time.
+  ({ContentSituation situation, AnalysisItem flag})? get focus {
+    for (final flag in flags.reversed) {
+      final id = flag.detail['situation'];
+      final situation = id is String ? content.situation(id) : null;
+      if (situation != null) return (situation: situation, flag: flag);
+    }
+    return null;
+  }
+
+  /// Problem or Möjlighet as a concrete situation (2026-12-14): its
+  /// questions and solutions go first – a priority, not a lock. Choosing
+  /// another ends the one before (kept in the history).
+  Future<void> chooseSituation(ContentSituation situation) async {
+    if (!canEdit) return;
+    final area =
+        content.areas.where((a) => a.id == situation.area).firstOrNull ??
+        content.areas.firstOrNull;
+    if (area == null) return;
+    final before = [
+      for (final flag in flags)
+        if (flag.detail['situation'] != null) flag,
+    ];
+    _shown = null;
+    _trackShown.clear();
+    await _record(
+      records.flag(situation.type, area, time: _clock(), situation: situation),
+    );
+    for (final flag in before) {
+      await sync.update(flag, {'status': 'resolved'});
+    }
+  }
+
+  /// Avsluta: the chosen situation is dealt with; the ordinary guided
+  /// analysis takes over.
+  Future<void> endFocus() async {
+    final current = focus;
+    if (current == null) return;
+    await resolve(current.flag);
+  }
+
   /// A flag dealt with: it stays in the history, resolved.
   Future<void> resolve(AnalysisItem flag) async {
     if (!canEdit) return;

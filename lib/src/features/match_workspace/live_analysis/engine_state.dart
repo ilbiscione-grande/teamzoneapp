@@ -47,11 +47,14 @@ class EngineAnswer {
 
 /// An open Problem or Möjlighet.
 class EngineFlag {
-  const EngineFlag(this.type, this.area);
+  const EngineFlag(this.type, this.area, {this.situation});
 
   /// `problem` or `opportunity`.
   final String type;
   final String area;
+
+  /// The concrete situation chosen (2026-12-14), if any.
+  final String? situation;
 }
 
 /// A set piece registered in the match.
@@ -116,6 +119,9 @@ class EngineState {
   /// Answered questions to ask again: the opponent changed in their area
   /// (step 4a). Their answers still hold until answered again.
   final Set<String> reopened;
+
+  /// The coach's chosen situations, in force.
+  Set<String> get situations => {for (final flag in flags) ?flag.situation};
 
   /// The question answered last, if any.
   String? get lastAnswered {

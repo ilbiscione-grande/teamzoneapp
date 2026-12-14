@@ -279,10 +279,20 @@ List<SolutionSuggestion> allSolutionsFor(
     for (var i = 0; i < content.responses.length; i++)
       content.responses[i].id: i,
   };
+  // The coach's chosen situations (2026-12-14): their solutions first in
+  // their category. The category stays: a solution still to look into
+  // is never put before a recommended one.
+  final focused = {
+    for (final id in state.situations) ...?content.situation(id)?.responses,
+  };
   // The category first: experience and marks only order within it.
   found.sort((a, b) {
     final byCategory = a.category.index.compareTo(b.category.index);
     if (byCategory != 0) return byCategory;
+    final byFocus = (focused.contains(b.response.id) ? 1 : 0).compareTo(
+      focused.contains(a.response.id) ? 1 : 0,
+    );
+    if (byFocus != 0) return byFocus;
     final byPercent = b.percent.compareTo(a.percent);
     if (byPercent != 0) return byPercent;
     final byScore = b.score.compareTo(a.score);

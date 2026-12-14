@@ -91,7 +91,7 @@ void main() {
 
     test('has the ground picture in block 1 and branches after it', () {
       final content = validation.content!;
-      expect(content.versionKey, 'teamzone.example@0.6.0');
+      expect(content.versionKey, 'teamzone.example@0.7.0');
       expect(content.blocks.map((b) => b.id), ['b1', 'b2', 'b3']);
       final ground = content.questions.where((q) => q.suggested).toList();
       // The eight ground observations (Matchläge, 2026-12-13); the
@@ -112,7 +112,15 @@ void main() {
         expect(targets, contains(question.id), reason: question.id);
       }
       expect(content.rules.where((r) => r.type == 'focus'), hasLength(4));
-      expect(content.suggestionsPerBlock, {'b1': 5, 'b2': 5, 'b3': 4});
+      // Levels, not time (2026-12-14): no minutes, no quota.
+      expect(content.suggestionsPerBlock, isEmpty);
+      expect(content.blocks.map((b) => b.fromMinute), everyElement(isNull));
+      expect(content.blocks.map((b) => b.label.sv), [
+        'Grundstruktur',
+        'Beteenden och mönster',
+        'Taktiska samband och möjligheter',
+      ]);
+      expect(content.situations, hasLength(6));
     });
 
     test('carries the reference solutions of §13', () {
@@ -400,5 +408,26 @@ void main() {
         'responses[0].evaluate[0].sign': 'enum',
       });
     });
+  });
+
+  // 2026-12-14: time blocks are gone. Import stops a rule that asks for
+  // one; a stored package is still read, and that rule never holds.
+  test('a time-block condition is named at import, never met', () {
+    final json = {
+      'rules': [
+        {
+          'id': 'r.old',
+          'when': {
+            'context': {
+              'block': ['b2'],
+            },
+          },
+        },
+      ],
+    };
+    final found = timeBlockConditions(json);
+    expect(found.single.code, 'time_block');
+    expect(found.single.path, 'rules[0].when.context.block');
+    expect(timeBlockConditions({'rules': []}), isEmpty);
   });
 }

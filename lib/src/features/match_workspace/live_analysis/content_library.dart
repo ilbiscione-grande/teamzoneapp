@@ -216,6 +216,8 @@ ContentImportCheck checkContentImport(
     );
   }
   final json = Map<String, dynamic>.from(decoded);
+  final timeBlocks = timeBlockConditions(json);
+  if (timeBlocks.isNotEmpty) return ContentImportCheck(issues: timeBlocks);
   final package = json['package'];
   final fileScope = package is Map ? package['scope'] : null;
   if (fileScope != scope) {

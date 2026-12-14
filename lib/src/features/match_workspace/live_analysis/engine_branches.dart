@@ -63,9 +63,8 @@ const neededSolutions = 3;
 Map<String, QuestionNeed> questionNeeds(
   AnalysisContent content,
   EngineState state,
-  List<SolutionSuggestion> solutions, {
-  Map<String, ContentLabel> focus = const {},
-}) {
+  List<SolutionSuggestion> solutions,
+) {
   final needs = <String, QuestionNeed>{};
   void add(String question, QuestionNeed need) {
     final before = needs[question];
@@ -74,12 +73,23 @@ Map<String, QuestionNeed> questionNeeds(
     }
   }
 
+  final situations = [
+    for (final id in state.situations) ?content.situation(id),
+  ];
+  final focusedResponses = {
+    for (final situation in situations) ...situation.responses,
+  };
   // Solutions still to look into: their open requirements are critical,
-  // their open checks confirm.
-  for (final solution
-      in solutions
-          .where((s) => s.category == SolutionCategory.investigate)
-          .take(neededSolutions)) {
+  // their open checks confirm. A chosen situation's own always ask.
+  final investigate = solutions
+      .where((s) => s.category == SolutionCategory.investigate)
+      .toList();
+  for (final solution in [
+    ...investigate.take(neededSolutions),
+    ...investigate
+        .skip(neededSolutions)
+        .where((s) => focusedResponses.contains(s.response.id)),
+  ]) {
     final command = solution.response.command;
     final why = ContentLabel(
       'Behövs för ${command.sv}',
@@ -100,8 +110,18 @@ Map<String, QuestionNeed> questionNeeds(
     }
   }
 
-  for (final entry in focus.entries) {
-    add(entry.key, QuestionNeed(NeedKind.focus, entry.value));
+  for (final situation in situations) {
+    final label = situation.label;
+    for (final question in situation.questions) {
+      add(
+        question,
+        QuestionNeed(
+          NeedKind.focus,
+          ContentLabel('Fokus: ${label.sv}', 'Focus: ${label.en}'),
+          branch: situation.id,
+        ),
+      );
+    }
   }
 
   // Insights under way: one condition holds, none contradicts, the rest

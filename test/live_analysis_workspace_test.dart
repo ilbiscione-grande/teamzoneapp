@@ -110,7 +110,7 @@ void main() {
     expect(find.text('Grundformation'), findsOneWidget);
     expect(find.text('ORGANISATION'), findsOneWidget);
     // The level, no minutes (2026-12-14).
-    expect(find.text('Grundbilden'), findsOneWidget);
+    expect(find.text('Grundstruktur'), findsOneWidget);
 
     await tap(tester, 'live2-answer-4-3-3');
     final answer = kind(server, 'answer').single;
@@ -388,8 +388,11 @@ void main() {
   });
 
   test('the stage: the level, no minutes', () {
-    expect(stageText(content, 'b1', swedish: true), 'Grundbilden');
-    expect(stageText(content, 'b3', swedish: false), 'In depth');
+    expect(stageText(content, 'b1', swedish: true), 'Grundstruktur');
+    expect(
+      stageText(content, 'b3', swedish: false),
+      'Tactical links and opportunities',
+    );
   });
 
   test('the bundled package is used when the server has none', () async {

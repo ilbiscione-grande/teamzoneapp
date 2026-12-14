@@ -265,6 +265,11 @@ EngineResult evaluateEngine(
 
   final last = state.lastAnswered;
   final standing = _standing(content, state, activators);
+  // The coach's chosen situations (2026-12-14): their questions are
+  // marked like a rule reading a mark – first, never a lock.
+  final focused = {
+    for (final id in state.situations) ...?content.situation(id)?.questions,
+  };
   final period = state.context.period ?? 1;
 
   final candidates = <QuestionSuggestion>[];
@@ -276,12 +281,13 @@ EngineResult evaluateEngine(
   final place = <String, int>{};
   for (final question in content.questions) {
     final rules = activators[question.id] ?? const <ContentRule>[];
-    if (!question.suggested && rules.isEmpty) {
+    final inFocus = focused.contains(question.id);
+    if (!question.suggested && rules.isEmpty && !inFocus) {
       if (demoters.containsKey(question.id)) demoted.add(question);
       continue;
     }
     final strength = [
-      if (question.suggested) question.priority,
+      if (question.suggested || inFocus) question.priority,
       for (final rule in rules) rule.priority,
     ].reduce((a, b) => a > b ? a : b);
     final strongest = rules.where((rule) => rule.priority == strength);
@@ -316,7 +322,7 @@ EngineResult evaluateEngine(
         last != null && rules.any((rule) => rule.when.questions.contains(last));
     // A Problem, Möjlighet or set piece brings its questions whatever
     // the level.
-    final flagged = rules.any((rule) => rule.when.readsMarks);
+    final flagged = inFocus || rules.any((rule) => rule.when.readsMarks);
     // What it can add to a branch: a solution's requirement or check, the
     // coach's situation, an insight under way (2026-12-14). Verifying
     // comes before opening new branches (2026-12-13).

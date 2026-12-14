@@ -145,7 +145,11 @@ EngineState engineStateFrom(
     skipped: skipped,
     flags: [
       for (final item in openFlags(analysis))
-        EngineFlag('${item.detail['type']}', '${item.detail['area']}'),
+        EngineFlag(
+          '${item.detail['type']}',
+          '${item.detail['area']}',
+          situation: item.detail['situation'] as String?,
+        ),
     ],
     setPieces: [
       for (final item in analysis.items.values)
@@ -277,16 +281,23 @@ class LiveRecords {
   }
 
   /// A Problem (`problem`), Möjlighet (`opportunity`) or "De har
-  /// ändrat sig" (`change`) in [area].
+  /// ändrat sig" (`change`) in [area]; for a concrete [situation]
+  /// (2026-12-14), its name is what the history shows.
   AnalysisItem flag(
     String type,
     ContentArea area, {
     required AnalysisTime time,
+    ContentSituation? situation,
   }) => _item(
     kind: LiveKind.flag,
     time: time,
-    snapshot: area.label.toJson(),
-    detail: {'type': type, 'area': area.id, 'content': content.versionKey},
+    snapshot: (situation?.label ?? area.label).toJson(),
+    detail: {
+      'type': type,
+      'area': area.id,
+      'situation': ?situation?.id,
+      'content': content.versionKey,
+    },
     status: 'open',
   );
 

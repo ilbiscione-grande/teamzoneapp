@@ -220,6 +220,7 @@ class ContentQuestion {
     this.suggested = false,
     this.track,
     this.observes,
+    this.hint,
   });
 
   factory ContentQuestion.fromJson(Map<String, dynamic> json) =>
@@ -238,6 +239,7 @@ class ContentQuestion {
         suggested: json['suggested'] as bool? ?? false,
         track: json['track'] as String?,
         observes: json['observes'] as String?,
+        hint: _label(json['hint']),
       );
 
   final String id, block, area, type;
@@ -260,6 +262,11 @@ class ContentQuestion {
   /// behaviour: confirmed when seen again); null: the ground picture and
   /// set pieces are states, the rest patterns (see engine.dart).
   final String? observes;
+
+  /// A short line under the question when it needs one ("Det de brukar
+  /// göra när de bygger kort"); none is shown otherwise (2026-12-14: no
+  /// generic text on every behaviour).
+  final ContentLabel? hint;
 
   bool get isMulti => multiAnswerTypes.contains(type);
 
@@ -498,6 +505,43 @@ class ContentInsight {
   final Condition when;
 }
 
+/// A concrete situation the coach can point at with Problem or Möjlighet
+/// (2026-12-14): "Vi fastnar i uppspelet". Choosing it puts its questions
+/// first in their tracks and its solutions first in their category – a
+/// priority, not a lock.
+class ContentSituation {
+  const ContentSituation({
+    required this.id,
+    required this.type,
+    required this.label,
+    this.area,
+    this.questions = const [],
+    this.insights = const [],
+    this.responses = const [],
+  });
+
+  factory ContentSituation.fromJson(Map<String, dynamic> json) =>
+      ContentSituation(
+        id: json['id'] as String,
+        type: json['type'] as String,
+        label: ContentLabel.fromJson(json['label']),
+        area: json['area'] as String?,
+        questions: _ids(json['questions']),
+        insights: _ids(json['insights']),
+        responses: _ids(json['responses']),
+      );
+
+  final String id;
+
+  /// `problem` or `opportunity`.
+  final String type;
+  final ContentLabel label;
+
+  /// The area a flag for it is filed under (older readers see the area).
+  final String? area;
+  final List<String> questions, insights, responses;
+}
+
 class ContentPrinciple {
   const ContentPrinciple(this.id, this.label, {this.area});
   final String id;
@@ -520,6 +564,7 @@ class AnalysisContent {
     this.responses = const [],
     this.principles = const [],
     this.insights = const [],
+    this.situations = const [],
     this.suggestionsPerBlock = const {},
     this.focusAreas = 3,
     this.maxSolutions = 3,
@@ -577,6 +622,7 @@ class AnalysisContent {
         ),
       ),
       insights: _list(json['insights'], ContentInsight.fromJson),
+      situations: _list(json['situations'], ContentSituation.fromJson),
       suggestionsPerBlock: {
         for (final entry
             in (settings['suggestions_per_block'] as Map? ?? const {}).entries)
@@ -599,6 +645,9 @@ class AnalysisContent {
   final List<ContentResponse> responses;
   final List<ContentPrinciple> principles;
   final List<ContentInsight> insights;
+
+  /// What Problem and Möjlighet offer (2026-12-14).
+  final List<ContentSituation> situations;
 
   /// Kept for older packages; no longer a cap (2026-12-13, Matchläge §7:
   /// no hard quotas). [minQuestionScore] decides instead.
@@ -632,6 +681,13 @@ class AnalysisContent {
   ContentResponse? response(String id) {
     for (final response in responses) {
       if (response.id == id) return response;
+    }
+    return null;
+  }
+
+  ContentSituation? situation(String id) {
+    for (final situation in situations) {
+      if (situation.id == id) return situation;
     }
     return null;
   }
