@@ -178,6 +178,53 @@ void main() {
     }
   }
 
+  // S5 (2026-12-14): the swipe groups, what we know, the way towards a
+  // solution – whole and in reach at every size, with bigger text too.
+  for (final size in sizes) {
+    testWidgets('groups and the way to a solution at '
+        '${size.width.toInt()}x${size.height.toInt()}, text 1.3', (
+      tester,
+    ) async {
+      final run = _Run(tester, long, size, textScale: 1.3);
+      run.given('q.press.height', ['high'], times: 2);
+      run.given('q.press.free_player', ['fb']);
+      await run.open();
+      expect(tester.takeException(), isNull);
+      for (final paragraph in tester.renderObjectList<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('mm-body')),
+          matching: find.byType(RichText),
+        ),
+      )) {
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: paragraph.text.toPlainText(),
+        );
+      }
+      // The way towards HITTA FRIA, whole.
+      expect(find.byKey(const Key('mm-path')), findsOneWidget);
+      expect(find.byKey(const Key('mm-path-left')), findsOneWidget);
+      // Each track can be swiped by its arrows, big enough to hit.
+      for (final track in const ['us', 'them']) {
+        final next = find.byKey(Key('mm-next-$track'));
+        if (next.evaluate().isEmpty) continue;
+        expect(
+          tester.getSize(next).height,
+          greaterThanOrEqualTo(48),
+          reason: '$track at $size',
+        );
+      }
+      final next = find.byKey(const Key('mm-next-them'));
+      if (next.hitTestable().evaluate().isNotEmpty) {
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(run.kind('answer'), hasLength(3));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('wide: both instructions, then the recommendation under them', (
     tester,
   ) async {

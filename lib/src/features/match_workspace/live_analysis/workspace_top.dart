@@ -8,6 +8,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/core/localization/app_strings.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_layout.dart';
@@ -147,13 +148,20 @@ class SolutionsHeading extends StatelessWidget {
   final bool label;
 
   static bool needed(LiveWorkspaceController controller) =>
-      controller.flags.isNotEmpty;
+      _areaFlags(controller).isNotEmpty;
+
+  /// A chosen situation has its own band (2026-12-14): only area flags
+  /// here.
+  static List<AnalysisItem> _areaFlags(LiveWorkspaceController controller) => [
+    for (final flag in controller.flags)
+      if (flag.detail['situation'] == null) flag,
+  ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final swedish = AppStrings.of(context).isSwedish;
-    final flags = controller.flags;
+    final flags = _areaFlags(controller);
     final muted = theme.textTheme.labelMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );

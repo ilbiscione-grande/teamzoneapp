@@ -109,6 +109,36 @@ void main() {
     );
   }
 
+  // S5 (2026-12-14): a situation one leader picks is the other's focus
+  // too, and either can end it.
+  testWidgets('a problem chosen on one device is in focus on the other', (
+    tester,
+  ) async {
+    final server = FakeAnalysisServer();
+    await open(tester, server);
+    await tap(tester, 'a', 'live2-problem');
+    // The sheet opens over both devices (one app in the test).
+    await tester.tap(
+      find.byKey(const Key('live2-situation-sit.past_our_press')),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(on('a', 'live2-focus'), findsOneWidget);
+    expect(on('b', 'live2-focus'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('b')),
+        matching: find.textContaining('De spelar förbi vår press'),
+      ),
+      findsOneWidget,
+    );
+    // B ends it; A's band goes too.
+    await tap(tester, 'b', 'live2-focus-end');
+    expect(on('a', 'live2-focus'), findsNothing);
+    expect(on('b', 'live2-focus'), findsNothing);
+  });
+
   testWidgets('an answer, a change and an undo reach the other device', (
     tester,
   ) async {

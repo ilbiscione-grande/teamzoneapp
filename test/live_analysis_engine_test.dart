@@ -558,6 +558,91 @@ void main() {
     expect(m.answers, contains('q.press.free_player'));
   });
 
+  // S5 (2026-12-14): the analysis moves with what we know, not the clock.
+  test(
+    'the ground structure after 3 or after 15 minutes: the same next step',
+    () {
+      EngineResult at(int minute) {
+        final m = match()
+          ..answer('q.shape.formation', ['4-4-2'])
+          ..answer('q.build_up.type', ['short'])
+          ..answer('q.press.height', ['high']);
+        final needs = questionNeeds(
+          content,
+          m.state,
+          allSolutionsFor(content, m.state),
+        );
+        return evaluateEngine(
+          content,
+          EngineState(
+            answers: m.answers,
+            context: EngineContext(period: 1, minute: minute),
+          ),
+          needs: needs,
+        );
+      }
+
+      final early = at(3), late = at(15);
+      expect(
+        early.suggestions.map((s) => s.question.id),
+        late.suggestions.map((s) => s.question.id),
+      );
+      expect(
+        early.suggestions.map((s) => s.score),
+        late.suggestions.map((s) => s.score),
+      );
+      // Straight into the branches: behaviours come before the rest of the
+      // ground structure once a branch needs them.
+      expect(levelOf(content, early.next!.question), greaterThan(0));
+    },
+  );
+
+  test('ten minutes away: nothing waits, nothing is overdue', () {
+    final m = match()..answer('q.press.height', ['high']);
+    EngineResult at(int minute) => evaluateEngine(
+      content,
+      EngineState(
+        answers: m.answers,
+        context: EngineContext(period: 1, minute: minute),
+      ),
+    );
+    final before = at(8), after = at(18);
+    expect(
+      after.suggestions.map((s) => s.question.id),
+      before.suggestions.map((s) => s.question.id),
+    );
+    expect(
+      after.suggestions.map((s) => s.score),
+      before.suggestions.map((s) => s.score),
+    );
+  });
+
+  test('an opportunity chosen leads to its concrete solution', () {
+    final m = match()
+      ..flags.add(
+        const EngineFlag(
+          'opportunity',
+          'wide_depth',
+          situation: 'sit.space_behind_fb',
+        ),
+      );
+    final own = content.situation('sit.space_behind_fb')!;
+    expect(own.questions, contains(m.result.next!.question.id));
+    m
+      ..answer('q.space.cause', ['fb_steps'])
+      ..answer('q.space.use', ['winger_run']);
+    // Confirmed when seen again.
+    for (final id in ['q.space.cause', 'q.space.use']) {
+      final a = m.answers[id]!;
+      m.answers[id] = EngineAnswer(id, a.values, order: a.order, seen: 2);
+    }
+    final behind = allSolutionsFor(
+      content,
+      m.state,
+    ).firstWhere((s) => s.response.id == 'resp.behind_full_back');
+    expect(behind.category, SolutionCategory.recommended);
+  });
+
   test('nothing worth asking: quiet', () {
     final quiet = AnalysisContent(
       info: content.info,

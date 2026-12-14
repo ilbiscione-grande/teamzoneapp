@@ -1,6 +1,8 @@
 # Liveanalys – kunskapsstyrd analys, gemensam plan
 
-Uppdaterad 2026-12-14 efter det kompletterade uppdraget. Inget är byggt.
+Uppdaterad 2026-12-14 efter det kompletterade uppdraget. S1–S5 byggda och
+sparade lokalt (a235666, 4ea1bda, cdc26ad, 85cb4cc och verifieringen), inte
+pushade och inte utlagda. Resultat i §15.
 Planen samordnar sex uppdrag i en byggordning:
 
 - de responsiva layouterna R1–R5 (byggda, [live-analysis-responsive.md](live-analysis-responsive.md)),
@@ -312,3 +314,69 @@ Alla åtta beslut godkändes, med dessa kompletteringar:
    avslutar inte instruktionen.
 6. **Nya beslut sparar inget block.** Poster från tidigare matcher behåller
    sitt.
+
+## 15. Byggt och verifierat (2026-12-14)
+
+| Steg | Commit | Innehåll |
+|---|---|---|
+| S1 | a235666 | Motorn utan tidsblock: nivåer, behov per gren (+25/+20/+15), mättnad −15, bekräftelse bara vid "Ser du det igen?", rättelse eller förändring utan dialog |
+| S2 | 4ea1bda | Sex konkreta situationer i paket 0.7.0, fokus som prioritet med Avsluta, `context.block` stoppas vid import, nivånamn, `hint` |
+| S3 | cdc26ad | Svepbara frågegrupper (cirka 5 per spår, svep, pilar, ←/→, prickar), "Vi vet", "Syfte", väg mot lösning, fokusband, matchbildsraden även på telefon |
+| S4 | 85cb4cc | Fördjupat med flikar Föreslaget, Press, Speluppbyggnad, Försvar, Omställningar, Fasta; meny i toppraden på telefon |
+| S5 | (denna) | Scenarier, två enheter, alla storlekar, skärmbilder |
+
+### Automatiska tester
+
+Alla 356 tester för liveanalys och match går igenom (1 överhoppat).
+
+| Scenario (§11 i uppdraget) | Test |
+|---|---|
+| Grundstrukturen efter 3 eller 15 minuter | Samma frågor och poäng vid minut 3 och 15 (`live_analysis_engine_test`) |
+| Spåren i olika takt | De har bollen på nivå 3 medan Vi har bollen är på nivå 1 |
+| Svep förbi en obesvarad fråga | Svep och pilar byter fråga, inget svar sparas, det andra spåret står kvar (`live_analysis_match_mode_test`) |
+| Lösning trots obesvarade frågor | HITTA FRIA rekommenderas och kan användas med frågor kvar i båda spåren |
+| Problem ändrar prioriteringen | Situationens fråga först i Vi har bollen, De har bollen orörd, Avsluta återgår |
+| Möjlighet leder till lösning | "Det finns yta bakom deras ytterbackar" → BAKOM BACKEN rekommenderad |
+| Pressen ändras | Uppspelet står kvar, den höga pressens gren blir historik |
+| Tio minuter borta | Samma frågor och poäng vid minut 8 och 18, inget försenat |
+| Inget att fråga | Motorn tyst, Matchläge visar "Inget att fråga just nu" |
+| Mobil, surfplatta, dator | Grupper, pilar (minst 48 px) och väg mot lösning hela i alla åtta storlekar med 30 % större text (`live_analysis_responsive_test`) |
+| Två ledare | En situation vald på en enhet syns och kan avslutas på den andra (`live_analysis_two_devices_test`) |
+
+### Läsbörda
+
+Den simulerade första halvleken räknar läsning, tryck och rullning.
+Raderna "Vi vet" och "Syfte" kostar ungefär en sekund per blick:
+
+| | Före S3 | Efter S3 |
+|---|---|---|
+| 360×640 | 4,6 s i snitt, längst 8,5 s | 5,6 s, längst 9,3 s |
+| 390×844 | 4,5 s, längst 8,5 s | 5,8 s, längst 9,3 s |
+
+Gränsen i testet är höjd från 5 till 6 s i snitt (10 s längst). "Vi vet"
+läses bara när raden har ändrats sedan förra blicken, och grundstrukturen
+står först så att den ändras sällan. "Syfte" visas bara när det säger något
+nytt: grenen frågan behövs för, varför den kommer igen, eller tränarens
+eget Problem. En regel som bara upprepar det vi vet ger ingen rad.
+
+### Skärmbilder
+
+Riktiga widgets med appens typsnitt, en match under spel med en vald
+situation, två aktiva instruktioner och en rekommendation
+(`screenshots of Live at eight sizes` i `match_live_analysis_ui_test`):
+
+| | |
+|---|---|
+| ![360×640](live-analysis-knowledge/360x640-analys.png) | ![390×844](live-analysis-knowledge/390x844-analys.png) |
+| ![768×1024](live-analysis-knowledge/768x1024-analys.png) | ![1366×768 med panel](live-analysis-knowledge/1366x768-delad-med-panel.png) |
+
+### Kvar
+
+- **Prova i en öppnad match.** Inloggningen godtar bara listade adresser,
+  så appen kan inte provas lokalt mot testdatabasen. Det kräver att den
+  läggs ut på testwebben och i appen på telefonen, vilket väntar på
+  godkännande.
+- **En riktig surfplatta** och **två fysiska enheter samtidigt.**
+- **Användning på plan** (plan §10 i Matchläge).
+- **Läsbördan:** ska "Vi vet" eller "Syfte" kortas om testet på plan visar
+  att de stör?

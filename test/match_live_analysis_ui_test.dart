@@ -135,6 +135,44 @@ void main() {
     });
     final server = FakeAnalysisServer();
     _seed(server);
+    // S5 (2026-12-14): a free player seen once – a way towards HITTA
+    // FRIA – and a problem the coach picked.
+    for (final (id, kind, key, detail, status) in [
+      (
+        'x1000000',
+        'answer',
+        'q.press.free_player',
+        <String, dynamic>{'values': ['fb'], 'content': 'teamzone.example@0.7.0'},
+        'current',
+      ),
+      (
+        'x2000000',
+        'flag',
+        'our_build_up',
+        <String, dynamic>{
+          'type': 'problem',
+          'area': 'our_build_up',
+          'situation': 'sit.stuck_build_up',
+          'content': 'teamzone.example@0.7.0',
+        },
+        'open',
+      ),
+    ]) {
+      const at = '2026-12-04T18:20:00.000Z';
+      server.items[id] = {
+        'id': id,
+        'kind': kind,
+        'definition_key': key,
+        'definition_snapshot': {'sv': 'Vi fastnar i uppspelet', 'en': key},
+        'recorded_at': at,
+        'updated_at': at,
+        'detail': detail,
+        'related_ids': <String>[],
+        'status': status,
+        'state': 'active',
+        'revision': 1,
+      };
+    }
     await openLive(tester, server);
     Future<void> shot(String name) async {
       await tester.pumpAndSettle();

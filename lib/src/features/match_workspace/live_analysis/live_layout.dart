@@ -48,8 +48,9 @@ MatchLayout matchLayoutFor(Size area, {double textScale = 1}) {
   final width = area.width / textScale;
   final height = area.height / textScale;
   if (width >= wideFrom && height >= shortBelowHeight) return MatchLayout.wide;
-  if (width >= mediumFrom && height < shortBelowHeight)
+  if (width >= mediumFrom && height < shortBelowHeight) {
     return MatchLayout.short;
+  }
   if (width >= mediumFrom) return MatchLayout.medium;
   return MatchLayout.compact;
 }
