@@ -1,0 +1,5420 @@
+{
+ "schema_version": 1,
+ "package": {
+  "key": "teamzone.core",
+  "version": "1.0.0",
+  "scope": "global",
+  "title": {
+   "sv": "TeamZone taktisk kärna",
+   "en": "TeamZone taktisk kärna"
+  },
+  "description": {
+   "sv": "Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna 1.0).",
+   "en": "Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna 1.0)."
+  }
+ },
+ "settings": {
+  "method": "core",
+  "max_solutions": 3
+ },
+ "blocks": [
+  {
+   "id": "b1",
+   "label": {
+    "sv": "Grundobservationer",
+    "en": "Grundobservationer"
+   }
+  },
+  {
+   "id": "b2",
+   "label": {
+    "sv": "Riktad fördjupning",
+    "en": "Riktad fördjupning"
+   }
+  }
+ ],
+ "areas": [
+  {
+   "id": "opponent",
+   "label": {
+    "sv": "Motståndaren",
+    "en": "Motståndaren"
+   }
+  },
+  {
+   "id": "press",
+   "label": {
+    "sv": "Deras press",
+    "en": "Deras press"
+   }
+  },
+  {
+   "id": "build_up",
+   "label": {
+    "sv": "Deras speluppbyggnad",
+    "en": "Deras speluppbyggnad"
+   }
+  }
+ ],
+ "questions": [
+  {
+   "id": "q_base_formation",
+   "block": "b1",
+   "area": "opponent",
+   "type": "single",
+   "label": {
+    "sv": "Grundformation",
+    "en": "Grundformation"
+   },
+   "short": {
+    "sv": "Grundform.",
+    "en": "Grundform."
+   },
+   "suggested": true,
+   "priority": 90,
+   "observes": "state",
+   "group": "base",
+   "answers": [
+    {
+     "id": "4-4-2",
+     "label": {
+      "sv": "4-4-2",
+      "en": "4-4-2"
+     }
+    },
+    {
+     "id": "4-3-3",
+     "label": {
+      "sv": "4-3-3",
+      "en": "4-3-3"
+     }
+    },
+    {
+     "id": "4-2-3-1",
+     "label": {
+      "sv": "4-2-3-1",
+      "en": "4-2-3-1"
+     }
+    },
+    {
+     "id": "4-1-4-1",
+     "label": {
+      "sv": "4-1-4-1",
+      "en": "4-1-4-1"
+     }
+    },
+    {
+     "id": "4-4-1-1",
+     "label": {
+      "sv": "4-4-1-1",
+      "en": "4-4-1-1"
+     }
+    },
+    {
+     "id": "4-5-1",
+     "label": {
+      "sv": "4-5-1",
+      "en": "4-5-1"
+     }
+    },
+    {
+     "id": "3-4-3",
+     "label": {
+      "sv": "3-4-3",
+      "en": "3-4-3"
+     }
+    },
+    {
+     "id": "3-5-2",
+     "label": {
+      "sv": "3-5-2",
+      "en": "3-5-2"
+     }
+    },
+    {
+     "id": "3-4-2-1",
+     "label": {
+      "sv": "3-4-2-1",
+      "en": "3-4-2-1"
+     }
+    },
+    {
+     "id": "5-3-2",
+     "label": {
+      "sv": "5-3-2",
+      "en": "5-3-2"
+     }
+    },
+    {
+     "id": "5-4-1",
+     "label": {
+      "sv": "5-4-1",
+      "en": "5-4-1"
+     }
+    },
+    {
+     "id": "other",
+     "label": {
+      "sv": "Annan",
+      "en": "Annan"
+     },
+     "meaning": "other"
+    }
+   ]
+  },
+  {
+   "id": "q_a_base_formation",
+   "block": "b1",
+   "area": "press",
+   "type": "single",
+   "label": {
+    "sv": "Pressformation",
+    "en": "Pressformation"
+   },
+   "short": {
+    "sv": "Pressform.",
+    "en": "Pressform."
+   },
+   "suggested": true,
+   "priority": 90,
+   "track": "us",
+   "observes": "state",
+   "group": "base",
+   "answers": [
+    {
+     "id": "4-4-2",
+     "label": {
+      "sv": "4-4-2",
+      "en": "4-4-2"
+     }
+    },
+    {
+     "id": "4-3-3",
+     "label": {
+      "sv": "4-3-3",
+      "en": "4-3-3"
+     }
+    },
+    {
+     "id": "4-2-3-1",
+     "label": {
+      "sv": "4-2-3-1",
+      "en": "4-2-3-1"
+     }
+    },
+    {
+     "id": "4-1-4-1",
+     "label": {
+      "sv": "4-1-4-1",
+      "en": "4-1-4-1"
+     }
+    },
+    {
+     "id": "4-4-1-1",
+     "label": {
+      "sv": "4-4-1-1",
+      "en": "4-4-1-1"
+     }
+    },
+    {
+     "id": "4-5-1",
+     "label": {
+      "sv": "4-5-1",
+      "en": "4-5-1"
+     }
+    },
+    {
+     "id": "3-4-3",
+     "label": {
+      "sv": "3-4-3",
+      "en": "3-4-3"
+     }
+    },
+    {
+     "id": "3-5-2",
+     "label": {
+      "sv": "3-5-2",
+      "en": "3-5-2"
+     }
+    },
+    {
+     "id": "3-4-2-1",
+     "label": {
+      "sv": "3-4-2-1",
+      "en": "3-4-2-1"
+     }
+    },
+    {
+     "id": "5-3-2",
+     "label": {
+      "sv": "5-3-2",
+      "en": "5-3-2"
+     }
+    },
+    {
+     "id": "5-4-1",
+     "label": {
+      "sv": "5-4-1",
+      "en": "5-4-1"
+     }
+    },
+    {
+     "id": "other",
+     "label": {
+      "sv": "Annan",
+      "en": "Annan"
+     },
+     "meaning": "other"
+    }
+   ],
+   "links": [
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "4-4-2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a08",
+     "type": "activates",
+     "on": [
+      "4-4-2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a03",
+     "type": "activates",
+     "on": [
+      "4-3-3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "4-3-3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a08",
+     "type": "activates",
+     "on": [
+      "4-2-3-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a11",
+     "type": "activates",
+     "on": [
+      "4-2-3-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a08",
+     "type": "activates",
+     "on": [
+      "4-1-4-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a11",
+     "type": "activates",
+     "on": [
+      "4-1-4-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "4-4-1-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a08",
+     "type": "activates",
+     "on": [
+      "4-4-1-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a05",
+     "type": "activates",
+     "on": [
+      "4-5-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a12",
+     "type": "activates",
+     "on": [
+      "4-5-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a10",
+     "type": "activates",
+     "on": [
+      "3-4-3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "3-4-3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "3-5-2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a10",
+     "type": "activates",
+     "on": [
+      "3-5-2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "3-4-2-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a10",
+     "type": "activates",
+     "on": [
+      "3-4-2-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "5-3-2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a12",
+     "type": "activates",
+     "on": [
+      "5-3-2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a11",
+     "type": "activates",
+     "on": [
+      "5-4-1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a12",
+     "type": "activates",
+     "on": [
+      "5-4-1"
+     ],
+     "weight": 2
+    }
+   ]
+  },
+  {
+   "id": "q_a_base_type",
+   "block": "b1",
+   "area": "press",
+   "type": "single",
+   "label": {
+    "sv": "Presstyp",
+    "en": "Presstyp"
+   },
+   "short": {
+    "sv": "Presstyp",
+    "en": "Presstyp"
+   },
+   "suggested": true,
+   "priority": 90,
+   "track": "us",
+   "observes": "state",
+   "group": "base",
+   "answers": [
+    {
+     "id": "man",
+     "label": {
+      "sv": "Man",
+      "en": "Man"
+     }
+    },
+    {
+     "id": "zone",
+     "label": {
+      "sv": "Zon",
+      "en": "Zon"
+     }
+    },
+    {
+     "id": "mixed",
+     "label": {
+      "sv": "Blandad",
+      "en": "Blandad"
+     }
+    }
+   ],
+   "links": [
+    {
+     "solution": "s_a01",
+     "type": "activates",
+     "on": [
+      "man"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a04",
+     "type": "activates",
+     "on": [
+      "man"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a03",
+     "type": "activates",
+     "on": [
+      "man"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a11",
+     "type": "activates",
+     "on": [
+      "zone"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a08",
+     "type": "activates",
+     "on": [
+      "zone"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a12",
+     "type": "activates",
+     "on": [
+      "zone"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a01",
+     "type": "activates",
+     "on": [
+      "mixed"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a04",
+     "type": "activates",
+     "on": [
+      "mixed"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a10",
+     "type": "activates",
+     "on": [
+      "mixed"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a10",
+     "type": "activates",
+     "on": [
+      "man"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_a11",
+     "type": "activates",
+     "on": [
+      "mixed"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_a02",
+     "type": "supports",
+     "on": [
+      "man"
+     ],
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "q_a_base_height",
+   "block": "b1",
+   "area": "press",
+   "type": "single",
+   "label": {
+    "sv": "Presshöjd",
+    "en": "Presshöjd"
+   },
+   "short": {
+    "sv": "Presshöjd",
+    "en": "Presshöjd"
+   },
+   "suggested": true,
+   "priority": 90,
+   "track": "us",
+   "observes": "state",
+   "group": "base",
+   "answers": [
+    {
+     "id": "high",
+     "label": {
+      "sv": "Hög",
+      "en": "Hög"
+     }
+    },
+    {
+     "id": "mid",
+     "label": {
+      "sv": "Mellan",
+      "en": "Mellan"
+     }
+    },
+    {
+     "id": "low",
+     "label": {
+      "sv": "Låg",
+      "en": "Låg"
+     }
+    },
+    {
+     "id": "mixed",
+     "label": {
+      "sv": "Blandad",
+      "en": "Blandad"
+     }
+    }
+   ],
+   "links": [
+    {
+     "solution": "s_a02",
+     "type": "activates",
+     "on": [
+      "high"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "high"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a08",
+     "type": "activates",
+     "on": [
+      "high"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a09",
+     "type": "activates",
+     "on": [
+      "high"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a05",
+     "type": "activates",
+     "on": [
+      "mid"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a06",
+     "type": "activates",
+     "on": [
+      "mid"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a08",
+     "type": "activates",
+     "on": [
+      "mid"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a11",
+     "type": "activates",
+     "on": [
+      "low"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a12",
+     "type": "activates",
+     "on": [
+      "low"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a05",
+     "type": "activates",
+     "on": [
+      "low"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a06",
+     "type": "activates",
+     "on": [
+      "mixed"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a03",
+     "type": "activates",
+     "on": [
+      "mixed"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_a03",
+     "type": "activates",
+     "on": [
+      "high"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_a10",
+     "type": "activates",
+     "on": [
+      "high"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_a03",
+     "type": "activates",
+     "on": [
+      "mid"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_a07",
+     "type": "activates",
+     "on": [
+      "mid"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_a12",
+     "type": "activates",
+     "on": [
+      "mid"
+     ],
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "q_b_base_structure",
+   "block": "b1",
+   "area": "build_up",
+   "type": "single",
+   "label": {
+    "sv": "Antal i speluppbyggnad",
+    "en": "Antal i speluppbyggnad"
+   },
+   "short": {
+    "sv": "Uppspel",
+    "en": "Uppspel"
+   },
+   "suggested": true,
+   "priority": 90,
+   "track": "them",
+   "observes": "state",
+   "group": "base",
+   "hint": {
+    "sv": "Första siffran: spelare i första uppspelslinjen. Målvakten räknas inte.",
+    "en": "Första siffran: spelare i första uppspelslinjen. Målvakten räknas inte."
+   },
+   "answers": [
+    {
+     "id": "2_1",
+     "label": {
+      "sv": "2+1",
+      "en": "2+1"
+     }
+    },
+    {
+     "id": "2_2",
+     "label": {
+      "sv": "2+2",
+      "en": "2+2"
+     }
+    },
+    {
+     "id": "2_3",
+     "label": {
+      "sv": "2+3",
+      "en": "2+3"
+     }
+    },
+    {
+     "id": "3_1",
+     "label": {
+      "sv": "3+1",
+      "en": "3+1"
+     }
+    },
+    {
+     "id": "3_2",
+     "label": {
+      "sv": "3+2",
+      "en": "3+2"
+     }
+    },
+    {
+     "id": "3_3",
+     "label": {
+      "sv": "3+3",
+      "en": "3+3"
+     }
+    },
+    {
+     "id": "4_1",
+     "label": {
+      "sv": "4+1",
+      "en": "4+1"
+     }
+    },
+    {
+     "id": "4_2",
+     "label": {
+      "sv": "4+2",
+      "en": "4+2"
+     }
+    },
+    {
+     "id": "other",
+     "label": {
+      "sv": "Annan",
+      "en": "Annan"
+     },
+     "meaning": "other"
+    }
+   ],
+   "links": [
+    {
+     "solution": "s_b08",
+     "type": "activates",
+     "on": [
+      "2_1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "2_1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "2_2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b02",
+     "type": "activates",
+     "on": [
+      "2_2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "2_3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b09",
+     "type": "activates",
+     "on": [
+      "2_3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b09",
+     "type": "activates",
+     "on": [
+      "3_1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b08",
+     "type": "activates",
+     "on": [
+      "3_1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b09",
+     "type": "activates",
+     "on": [
+      "3_2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b02",
+     "type": "activates",
+     "on": [
+      "3_2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "3_3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b09",
+     "type": "activates",
+     "on": [
+      "3_3"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b08",
+     "type": "activates",
+     "on": [
+      "4_1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b04",
+     "type": "activates",
+     "on": [
+      "4_1"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "4_2"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b02",
+     "type": "activates",
+     "on": [
+      "4_2"
+     ],
+     "weight": 2
+    }
+   ]
+  },
+  {
+   "id": "q_b_base_type",
+   "block": "b1",
+   "area": "build_up",
+   "type": "single",
+   "label": {
+    "sv": "Typ av speluppbyggnad",
+    "en": "Typ av speluppbyggnad"
+   },
+   "short": {
+    "sv": "Typ",
+    "en": "Typ"
+   },
+   "suggested": true,
+   "priority": 90,
+   "track": "them",
+   "observes": "state",
+   "group": "base",
+   "answers": [
+    {
+     "id": "short",
+     "label": {
+      "sv": "Kort",
+      "en": "Kort"
+     }
+    },
+    {
+     "id": "long",
+     "label": {
+      "sv": "Lång",
+      "en": "Lång"
+     }
+    },
+    {
+     "id": "varied",
+     "label": {
+      "sv": "Varierad",
+      "en": "Varierad"
+     }
+    }
+   ],
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b07",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b10",
+     "type": "activates",
+     "on": [
+      "long"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b11",
+     "type": "activates",
+     "on": [
+      "long"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b12",
+     "type": "activates",
+     "on": [
+      "long"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b09",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b06",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b02",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b03",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b04",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b05",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b06",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b08",
+     "type": "activates",
+     "on": [
+      "short"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b02",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b07",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b10",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b11",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 1
+    },
+    {
+     "solution": "s_b12",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "q_b_base_area",
+   "block": "b1",
+   "area": "build_up",
+   "type": "single",
+   "label": {
+    "sv": "Spelyta som söks",
+    "en": "Spelyta som söks"
+   },
+   "short": {
+    "sv": "Spelyta",
+    "en": "Spelyta"
+   },
+   "suggested": true,
+   "priority": 90,
+   "track": "them",
+   "observes": "state",
+   "group": "base",
+   "answers": [
+    {
+     "id": "wide",
+     "label": {
+      "sv": "Kant",
+      "en": "Kant"
+     }
+    },
+    {
+     "id": "central",
+     "label": {
+      "sv": "Centralt",
+      "en": "Centralt"
+     }
+    },
+    {
+     "id": "varied",
+     "label": {
+      "sv": "Varierat",
+      "en": "Varierat"
+     }
+    }
+   ],
+   "links": [
+    {
+     "solution": "s_b02",
+     "type": "activates",
+     "on": [
+      "wide"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b04",
+     "type": "activates",
+     "on": [
+      "wide"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "central"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b05",
+     "type": "activates",
+     "on": [
+      "central"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b02",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b01",
+     "type": "activates",
+     "on": [
+      "varied"
+     ],
+     "weight": 2
+    },
+    {
+     "solution": "s_b03",
+     "type": "activates",
+     "on": [
+      "wide"
+     ],
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "id": "q_a01",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Följer de våra centrala mittfältare vid positionsbyten?",
+    "en": "Följer de våra centrala mittfältare vid positionsbyten?"
+   },
+   "group": "a_man",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Lokala numerära överlägen centralt",
+    "en": "Lokala numerära överlägen centralt"
+   }
+  },
+  {
+   "id": "q_a02",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Följer deras mittbackar våra mötande forwards?",
+    "en": "Följer deras mittbackar våra mötande forwards?"
+   },
+   "group": "a_man",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a10",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "behind_cb"
+    }
+   ],
+   "if_no": {
+    "sv": "Spel på mötande forward",
+    "en": "Spel på mötande forward"
+   }
+  },
+  {
+   "id": "q_a03",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Följer deras kantspelare våra ytterbackar när de ändrar position?",
+    "en": "Följer deras kantspelare våra ytterbackar när de ändrar position?"
+   },
+   "group": "a_man",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a10",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "behind_winger"
+    }
+   ]
+  },
+  {
+   "id": "q_a04",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kan vi skapa en fri uppspelare genom att använda målvakten?",
+    "en": "Kan vi skapa en fri uppspelare genom att använda målvakten?"
+   },
+   "group": "a_man",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a02",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a02",
+     "type": "prerequisite",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Alternativa uppspelsvägar utan aktiv målvakt",
+    "en": "Alternativa uppspelsvägar utan aktiv målvakt"
+   }
+  },
+  {
+   "id": "q_a05",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kan våra spelare vända bort sina direkta motståndare?",
+    "en": "Kan våra spelare vända bort sina direkta motståndare?"
+   },
+   "group": "a_man",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a03",
+     "type": "context",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "note": {
+      "sv": "Individuell pressbrytning",
+      "en": "Individuell pressbrytning"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_a06",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Uppstår fria spelare genom väggspel eller tredjemansspel?",
+    "en": "Uppstår fria spelare genom väggspel eller tredjemansspel?"
+   },
+   "group": "a_man",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a04",
+     "type": "prerequisite",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a07",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det spelbar yta mellan deras lagdelar?",
+    "en": "Finns det spelbar yta mellan deras lagdelar?"
+   },
+   "group": "a_zone",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a11",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "variant": "between_lines"
+    }
+   ]
+  },
+  {
+   "id": "q_a08",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det yta utanför deras pressorganisation?",
+    "en": "Finns det yta utanför deras pressorganisation?"
+   },
+   "group": "a_zone",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a09",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Öppnas bortre sidan när de flyttar mot bollen?",
+    "en": "Öppnas bortre sidan när de flyttar mot bollen?"
+   },
+   "group": "a_zone",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a12",
+     "type": "prerequisite",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a11",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "variant": "one_side"
+    }
+   ]
+  },
+  {
+   "id": "q_a10",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kan våra mittbackar driva framåt utan att bli pressade?",
+    "en": "Kan våra mittbackar driva framåt utan att bli pressade?"
+   },
+   "group": "a_zone",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Bollcirkulation och alternativa passningsvägar",
+    "en": "Bollcirkulation och alternativa passningsvägar"
+   }
+  },
+  {
+   "id": "q_a11",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Uppstår luckor mellan deras spelare när de flyttar över?",
+    "en": "Uppstår luckor mellan deras spelare när de flyttar över?"
+   },
+   "group": "a_zone",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a12",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kan vi skapa numerärt överläge på ena kanten?",
+    "en": "Kan vi skapa numerärt överläge på ena kanten?"
+   },
+   "group": "a_zone",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a11",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "wide"
+    },
+    {
+     "solution": "s_a07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a13",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Bevakar de vår 6:a individuellt?",
+    "en": "Bevakar de vår 6:a individuellt?"
+   },
+   "group": "a_mixed",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a14",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Överlämnar de spelare vid positionsbyten?",
+    "en": "Överlämnar de spelare vid positionsbyten?"
+   },
+   "group": "a_mixed",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a01",
+     "type": "context",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "note": {
+      "sv": "Undersök ytor och osäkerhet vid överlämningar",
+      "en": "Undersök ytor och osäkerhet vid överlämningar"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_a15",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Övergår de till man-man när bollen spelas ut på kanten?",
+    "en": "Övergår de till man-man när bollen spelas ut på kanten?"
+   },
+   "group": "a_mixed",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a16",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kliver spelare ur sin zon för att följa våra rörelser?",
+    "en": "Kliver spelare ur sin zon för att följa våra rörelser?"
+   },
+   "group": "a_mixed",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a10",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a17",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det spelbar yta bakom deras första presslinje?",
+    "en": "Finns det spelbar yta bakom deras första presslinje?"
+   },
+   "group": "a_form",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    },
+    {
+     "solution": "s_a04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Spel utanför första presslinjen",
+    "en": "Spel utanför första presslinjen"
+   }
+  },
+  {
+   "id": "q_a18",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det yta utanför deras centrala mittfält?",
+    "en": "Finns det yta utanför deras centrala mittfält?"
+   },
+   "group": "a_form",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a11",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a19",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kliver deras wingbacks upp på våra ytterbackar?",
+    "en": "Kliver deras wingbacks upp på våra ytterbackar?"
+   },
+   "group": "a_form",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a10",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "behind_wb"
+    }
+   ],
+   "if_no": {
+    "sv": "Spel via ytterback eller andra frigjorda ytor",
+    "en": "Spel via ytterback eller andra frigjorda ytor"
+   }
+  },
+  {
+   "id": "q_a20",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kliver deras yttre mittbackar långt ut mot kanten?",
+    "en": "Kliver deras yttre mittbackar långt ut mot kanten?"
+   },
+   "group": "a_form",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a10",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "between_cbs"
+    }
+   ]
+  },
+  {
+   "id": "q_a21",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det yta på sidorna om deras defensiva mittfältare?",
+    "en": "Finns det yta på sidorna om deras defensiva mittfältare?"
+   },
+   "group": "a_form",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a11",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "variant": "between_lines"
+    }
+   ]
+  },
+  {
+   "id": "q_a22",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kliver deras ytterbackar ur backlinjen för att pressa?",
+    "en": "Kliver deras ytterbackar ur backlinjen för att pressa?"
+   },
+   "group": "a_form",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a10",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "behind_fb"
+    }
+   ]
+  },
+  {
+   "id": "q_a23",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det yta mellan deras ytterback och mittback?",
+    "en": "Finns det yta mellan deras ytterback och mittback?"
+   },
+   "group": "a_form",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a10",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "inner_channel"
+    },
+    {
+     "solution": "s_a10",
+     "type": "prerequisite",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary",
+     "variant": "inner_channel"
+    }
+   ]
+  },
+  {
+   "id": "q_a24",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det spelbar yta bakom deras backlinje?",
+    "en": "Finns det spelbar yta bakom deras backlinje?"
+   },
+   "group": "a_height",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a10",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "variant": "behind_line"
+    },
+    {
+     "solution": "s_a10",
+     "type": "prerequisite",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary",
+     "variant": "behind_line"
+    }
+   ]
+  },
+  {
+   "id": "q_a25",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Har våra ytterbackar tid och yta med bollen?",
+    "en": "Har våra ytterbackar tid och yta med bollen?"
+   },
+   "group": "a_height",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Centrala uppspelsalternativ",
+    "en": "Centrala uppspelsalternativ"
+   }
+  },
+  {
+   "id": "q_a26",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kan vi locka fram deras första presslinje genom att hålla bollen?",
+    "en": "Kan vi locka fram deras första presslinje genom att hålla bollen?"
+   },
+   "group": "a_height",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_a27",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Försvarar de smalt?",
+    "en": "Försvarar de smalt?"
+   },
+   "group": "a_height",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    },
+    {
+     "solution": "s_a11",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "variant": "wide"
+    }
+   ],
+   "if_no": {
+    "sv": "Centrala luckor och mellanrum",
+    "en": "Centrala luckor och mellanrum"
+   }
+  },
+  {
+   "id": "q_a28",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Finns det yta mellan deras mittfält och backlinje?",
+    "en": "Finns det yta mellan deras mittfält och backlinje?"
+   },
+   "group": "a_height",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a11",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "variant": "between_lines"
+    }
+   ]
+  },
+  {
+   "id": "q_a29",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Flyttar de över långsamt vid spelvändningar?",
+    "en": "Flyttar de över långsamt vid spelvändningar?"
+   },
+   "group": "a_height",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a12",
+     "type": "prerequisite",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary"
+    }
+   ],
+   "if_no": {
+    "sv": "Lokala kombinationer och överlägen",
+    "en": "Lokala kombinationer och överlägen"
+   }
+  },
+  {
+   "id": "q_a30",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kliver de upp i hög press vid tillbakaspel?",
+    "en": "Kliver de upp i hög press vid tillbakaspel?"
+   },
+   "group": "a_height",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_a09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b01",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Använder de målvakten aktivt i uppbyggnaden?",
+    "en": "Använder de målvakten aktivt i uppbyggnaden?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "gk_active"
+    }
+   ]
+  },
+  {
+   "id": "q_b02",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de sin defensiva mittfältare tidigt?",
+    "en": "Söker de sin defensiva mittfältare tidigt?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    },
+    {
+     "solution": "s_b05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Andra återkommande uppspelspunkter",
+    "en": "Andra återkommande uppspelspunkter"
+   }
+  },
+  {
+   "id": "q_b03",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Faller en central mittfältare ner i backlinjen?",
+    "en": "Faller en central mittfältare ner i backlinjen?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "mid_drops"
+    }
+   ]
+  },
+  {
+   "id": "q_b04",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Driver deras mittbackar framåt med boll?",
+    "en": "Driver deras mittbackar framåt med boll?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "lure_cb"
+    }
+   ]
+  },
+  {
+   "id": "q_b05",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker deras yttre mittbackar spel längs kanten?",
+    "en": "Söker deras yttre mittbackar spel längs kanten?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b02",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b06",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Spelar de ofta i sidled mellan sina uppspelare?",
+    "en": "Spelar de ofta i sidled mellan sina uppspelare?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b02",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b07",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Har deras centrala mittfältare svårt att bli spelbara?",
+    "en": "Har deras centrala mittfältare svårt att bli spelbara?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b01",
+     "type": "context",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "note": {
+      "sv": "Behåll fungerande organisation",
+      "en": "Behåll fungerande organisation"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_b08",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Blir deras ytterbackar isolerade när de får bollen?",
+    "en": "Blir deras ytterbackar isolerade när de får bollen?"
+   },
+   "group": "b_struct",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b02",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Kontroll av kantspelarens understöd",
+    "en": "Kontroll av kantspelarens understöd"
+   }
+  },
+  {
+   "id": "q_b09",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Tar deras centrala mottagare ofta emot bollen felvända?",
+    "en": "Tar deras centrala mottagare ofta emot bollen felvända?"
+   },
+   "group": "b_short",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    },
+    {
+     "solution": "s_b03",
+     "type": "prerequisite",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary"
+    }
+   ],
+   "if_no": {
+    "sv": "Förhindra central passning eller begränsa mottagaren",
+    "en": "Förhindra central passning eller begränsa mottagaren"
+   }
+  },
+  {
+   "id": "q_b10",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Spelar de ofta tillbaka till målvakten under press?",
+    "en": "Spelar de ofta tillbaka till målvakten under press?"
+   },
+   "group": "b_short",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b11",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Har deras uppspelare svårt att hantera aggressiv press?",
+    "en": "Har deras uppspelare svårt att hantera aggressiv press?"
+   },
+   "group": "b_short",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "trigger"
+    },
+    {
+     "solution": "s_b06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b12",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Spelar de kort även när vi pressar högt?",
+    "en": "Spelar de kort även när vi pressar högt?"
+   },
+   "group": "b_short",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "add_presser"
+    },
+    {
+     "solution": "s_b07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b13",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de ofta samma spelare i uppbyggnaden?",
+    "en": "Söker de ofta samma spelare i uppbyggnaden?"
+   },
+   "group": "b_short",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b14",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de en tydlig targetspelare?",
+    "en": "Söker de en tydlig targetspelare?"
+   },
+   "group": "b_long",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b10",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b11",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Alternativa mottagare och nedfallsytor",
+    "en": "Alternativa mottagare och nedfallsytor"
+   }
+  },
+  {
+   "id": "q_b15",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de ytan bakom vår backlinje?",
+    "en": "Söker de ytan bakom vår backlinje?"
+   },
+   "group": "b_long",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b06",
+     "type": "risk",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "note": {
+      "sv": "De söker ytan bakom vår backlinje",
+      "en": "De söker ytan bakom vår backlinje"
+     }
+    }
+   ],
+   "if_no": {
+    "sv": "Kontroll framför backlinjen",
+    "en": "Kontroll framför backlinjen"
+   }
+  },
+  {
+   "id": "q_b16",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Fyller deras mittfält på aggressivt runt mottagaren?",
+    "en": "Fyller deras mittfält på aggressivt runt mottagaren?"
+   },
+   "group": "b_long",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b11",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b10",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Möjlighet till snabb omställning efter bollvinst",
+    "en": "Möjlighet till snabb omställning efter bollvinst"
+   }
+  },
+  {
+   "id": "q_b17",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de långa bollar mot våra kanter?",
+    "en": "Söker de långa bollar mot våra kanter?"
+   },
+   "group": "b_long",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b10",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b18",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Slår de långt även när bollhållaren inte är pressad?",
+    "en": "Slår de långt även när bollhållaren inte är pressad?"
+   },
+   "group": "b_long",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b10",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b11",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Möjlighet att påverka deras val av uppspel",
+    "en": "Möjlighet att påverka deras val av uppspel"
+   }
+  },
+  {
+   "id": "q_b19",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Spelar de långt när vi stänger centrala alternativ?",
+    "en": "Spelar de långt när vi stänger centrala alternativ?"
+   },
+   "group": "b_varied",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b20",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Spelar de kort när vi avvaktar?",
+    "en": "Spelar de kort när vi avvaktar?"
+   },
+   "group": "b_varied",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    },
+    {
+     "solution": "s_b05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b21",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de långt när målvakten blir pressad?",
+    "en": "Söker de långt när målvakten blir pressad?"
+   },
+   "group": "b_varied",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b06",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b22",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de snabbt djupled när vi flyttar upp?",
+    "en": "Söker de snabbt djupled när vi flyttar upp?"
+   },
+   "group": "b_varied",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b09",
+     "type": "risk",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "add_presser",
+     "note": {
+      "sv": "De söker djupled när vi flyttar upp",
+      "en": "De söker djupled när vi flyttar upp"
+     }
+    },
+    {
+     "solution": "s_b09",
+     "type": "risk",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "trigger",
+     "note": {
+      "sv": "De söker djupled när vi flyttar upp",
+      "en": "De söker djupled när vi flyttar upp"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_b23",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de tidigt sin ytterback eller wingback?",
+    "en": "Söker de tidigt sin ytterback eller wingback?"
+   },
+   "group": "b_wide",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b02",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Identifiera annan primär uppspelspunkt",
+    "en": "Identifiera annan primär uppspelspunkt"
+   }
+  },
+  {
+   "id": "q_b24",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker kantspelaren passningar in centralt?",
+    "en": "Söker kantspelaren passningar in centralt?"
+   },
+   "group": "b_wide",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b01",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "close_inside"
+    },
+    {
+     "solution": "s_b03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    },
+    {
+     "solution": "s_b05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Kontrollera spel längs kanten",
+    "en": "Kontrollera spel längs kanten"
+   }
+  },
+  {
+   "id": "q_b25",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de ofta spel längs sidlinjen?",
+    "en": "Söker de ofta spel längs sidlinjen?"
+   },
+   "group": "b_wide",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b04",
+     "type": "context",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "note": {
+      "sv": "Kontrollera nästa mottagare",
+      "en": "Kontrollera nästa mottagare"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_b26",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Använder de ofta tillbakaspel från kanten?",
+    "en": "Använder de ofta tillbakaspel från kanten?"
+   },
+   "group": "b_wide",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b07",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ],
+   "if_no": {
+    "sv": "Kontrollera nästa passning framåt",
+    "en": "Kontrollera nästa passning framåt"
+   }
+  },
+  {
+   "id": "q_b27",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Vänder de snabbt spelet när vi pressar på kanten?",
+    "en": "Vänder de snabbt spelet när vi pressar på kanten?"
+   },
+   "group": "b_wide",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b04",
+     "type": "risk",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "note": {
+      "sv": "Säkra bortre sidan",
+      "en": "Säkra bortre sidan"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_b28",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de spelare bakom vår första presslinje?",
+    "en": "Söker de spelare bakom vår första presslinje?"
+   },
+   "group": "b_central",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b29",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Blir deras centrala mottagare ofta rättvända?",
+    "en": "Blir deras centrala mottagare ofta rättvända?"
+   },
+   "group": "b_central",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b05",
+     "type": "limits",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary",
+     "note": {
+      "sv": "Mottagaren vänder upp",
+      "en": "Mottagaren vänder upp"
+     }
+    },
+    {
+     "solution": "s_b03",
+     "type": "limits",
+     "on": [
+      "yes"
+     ],
+     "rank": "primary",
+     "note": {
+      "sv": "Mottagaren vänder upp",
+      "en": "Mottagaren vänder upp"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_b30",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Använder de ofta tredjemansspel centralt?",
+    "en": "Använder de ofta tredjemansspel centralt?"
+   },
+   "group": "b_central",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    },
+    {
+     "solution": "s_b01",
+     "type": "context",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "note": {
+      "sv": "Stäng nästa passningsalternativ",
+      "en": "Stäng nästa passningsalternativ"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_b31",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Överbelastar de centrala ytor med flera spelare?",
+    "en": "Överbelastar de centrala ytor med flera spelare?"
+   },
+   "group": "b_central",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b01",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b32",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de ofta en mötande central forward?",
+    "en": "Söker de ofta en mötande central forward?"
+   },
+   "group": "b_central",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b08",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b12",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b33",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de kanten när vi stänger mitten?",
+    "en": "Söker de kanten när vi stänger mitten?"
+   },
+   "group": "b_area",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b02",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b04",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b34",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Söker de centralt när vi pressar brett?",
+    "en": "Söker de centralt när vi pressar brett?"
+   },
+   "group": "b_area",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b03",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b05",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary"
+    }
+   ]
+  },
+  {
+   "id": "q_b35",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Föredrar de en viss sida i uppbyggnaden?",
+    "en": "Föredrar de en viss sida i uppbyggnaden?"
+   },
+   "group": "b_area",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b02",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b02",
+     "type": "context",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "secondary",
+     "note": {
+      "sv": "Rikta pressen mot vald sida",
+      "en": "Rikta pressen mot vald sida"
+     }
+    }
+   ]
+  },
+  {
+   "id": "q_b36",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Använder de spelvändningar för att undvika vår press?",
+    "en": "Använder de spelvändningar för att undvika vår press?"
+   },
+   "group": "b_area",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b09",
+     "type": "supports",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary"
+    },
+    {
+     "solution": "s_b04",
+     "type": "risk",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "note": {
+      "sv": "Säkra bortre sidan",
+      "en": "Säkra bortre sidan"
+     }
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "id": "r_a_base_type_man",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_type",
+     "in": [
+      "man"
+     ]
+    }
+   },
+   "questions": [
+    "q_a01",
+    "q_a02",
+    "q_a03",
+    "q_a04",
+    "q_a05",
+    "q_a06",
+    "q_a16"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_type_zone",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_type",
+     "in": [
+      "zone"
+     ]
+    }
+   },
+   "questions": [
+    "q_a07",
+    "q_a08",
+    "q_a09",
+    "q_a10",
+    "q_a11",
+    "q_a12",
+    "q_a17",
+    "q_a18",
+    "q_a21"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_type_mixed",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_type",
+     "in": [
+      "mixed"
+     ]
+    }
+   },
+   "questions": [
+    "q_a01",
+    "q_a03",
+    "q_a06",
+    "q_a13",
+    "q_a14",
+    "q_a15",
+    "q_a16"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_4_4_2",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "4-4-2"
+     ]
+    }
+   },
+   "questions": [
+    "q_a10",
+    "q_a17",
+    "q_a18",
+    "q_a25"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_4_3_3",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "4-3-3"
+     ]
+    }
+   },
+   "questions": [
+    "q_a04",
+    "q_a17",
+    "q_a18",
+    "q_a25"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_4_2_3_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "4-2-3-1"
+     ]
+    }
+   },
+   "questions": [
+    "q_a07",
+    "q_a17",
+    "q_a18",
+    "q_a21"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_4_1_4_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "4-1-4-1"
+     ]
+    }
+   },
+   "questions": [
+    "q_a07",
+    "q_a17",
+    "q_a21",
+    "q_a28"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_4_4_1_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "4-4-1-1"
+     ]
+    }
+   },
+   "questions": [
+    "q_a10",
+    "q_a17",
+    "q_a18",
+    "q_a25"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_4_5_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "4-5-1"
+     ]
+    }
+   },
+   "questions": [
+    "q_a10",
+    "q_a25",
+    "q_a27",
+    "q_a29"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_3_4_3",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "3-4-3"
+     ]
+    }
+   },
+   "questions": [
+    "q_a02",
+    "q_a18",
+    "q_a19",
+    "q_a20"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_3_5_2",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "3-5-2"
+     ]
+    }
+   },
+   "questions": [
+    "q_a17",
+    "q_a18",
+    "q_a19",
+    "q_a20"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_3_4_2_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "3-4-2-1"
+     ]
+    }
+   },
+   "questions": [
+    "q_a18",
+    "q_a19",
+    "q_a20",
+    "q_a25"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_5_3_2",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "5-3-2"
+     ]
+    }
+   },
+   "questions": [
+    "q_a18",
+    "q_a19",
+    "q_a20",
+    "q_a29"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_formation_5_4_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_formation",
+     "in": [
+      "5-4-1"
+     ]
+    }
+   },
+   "questions": [
+    "q_a19",
+    "q_a27",
+    "q_a28",
+    "q_a29"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_height_high",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_height",
+     "in": [
+      "high"
+     ]
+    }
+   },
+   "questions": [
+    "q_a04",
+    "q_a17",
+    "q_a24",
+    "q_a25"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_height_mid",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_height",
+     "in": [
+      "mid"
+     ]
+    }
+   },
+   "questions": [
+    "q_a10",
+    "q_a17",
+    "q_a26",
+    "q_a28"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_height_low",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_height",
+     "in": [
+      "low"
+     ]
+    }
+   },
+   "questions": [
+    "q_a10",
+    "q_a27",
+    "q_a28",
+    "q_a29"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_a_base_height_mixed",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a_base_height",
+     "in": [
+      "mixed"
+     ]
+    }
+   },
+   "questions": [
+    "q_a15",
+    "q_a26",
+    "q_a30"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_2_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "2_1"
+     ]
+    }
+   },
+   "questions": [
+    "q_b01",
+    "q_b02",
+    "q_b03",
+    "q_b13"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_2_2",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "2_2"
+     ]
+    }
+   },
+   "questions": [
+    "q_b01",
+    "q_b04",
+    "q_b06",
+    "q_b28"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_2_3",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "2_3"
+     ]
+    }
+   },
+   "questions": [
+    "q_b01",
+    "q_b28",
+    "q_b29",
+    "q_b31"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_3_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "3_1"
+     ]
+    }
+   },
+   "questions": [
+    "q_b01",
+    "q_b02",
+    "q_b04",
+    "q_b05"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_3_2",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "3_2"
+     ]
+    }
+   },
+   "questions": [
+    "q_b01",
+    "q_b04",
+    "q_b05",
+    "q_b28"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_3_3",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "3_3"
+     ]
+    }
+   },
+   "questions": [
+    "q_b01",
+    "q_b28",
+    "q_b30",
+    "q_b31"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_4_1",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "4_1"
+     ]
+    }
+   },
+   "questions": [
+    "q_b02",
+    "q_b08",
+    "q_b13",
+    "q_b23"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_structure_4_2",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_structure",
+     "in": [
+      "4_2"
+     ]
+    }
+   },
+   "questions": [
+    "q_b01",
+    "q_b08",
+    "q_b23",
+    "q_b24"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_type_short",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_type",
+     "in": [
+      "short"
+     ]
+    }
+   },
+   "questions": [
+    "q_b09",
+    "q_b10",
+    "q_b11",
+    "q_b12",
+    "q_b13"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_type_long",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_type",
+     "in": [
+      "long"
+     ]
+    }
+   },
+   "questions": [
+    "q_b14",
+    "q_b15",
+    "q_b16",
+    "q_b17",
+    "q_b18"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "r_b_base_type_varied",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_type",
+     "in": [
+      "varied"
+     ]
+    }
+   },
+   "questions": [
+    "q_b19",
+    "q_b20",
+    "q_b21",
+    "q_b22"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_area_wide",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_area",
+     "in": [
+      "wide"
+     ]
+    }
+   },
+   "questions": [
+    "q_b08",
+    "q_b23",
+    "q_b24",
+    "q_b25",
+    "q_b26",
+    "q_b27"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_area_central",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_area",
+     "in": [
+      "central"
+     ]
+    }
+   },
+   "questions": [
+    "q_b02",
+    "q_b09",
+    "q_b28",
+    "q_b29",
+    "q_b30",
+    "q_b31",
+    "q_b32"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_area_varied",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b_base_area",
+     "in": [
+      "varied"
+     ]
+    }
+   },
+   "questions": [
+    "q_b33",
+    "q_b34",
+    "q_b35",
+    "q_b36"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_type_long_down",
+   "type": "deprioritize",
+   "when": {
+    "answer": {
+     "question": "q_b_base_type",
+     "in": [
+      "long"
+     ]
+    }
+   },
+   "questions": [
+    "q_b09",
+    "q_b10",
+    "q_b11",
+    "q_b12",
+    "q_b13",
+    "q_b02",
+    "q_b06"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b_base_type_short_down",
+   "type": "deprioritize",
+   "when": {
+    "answer": {
+     "question": "q_b_base_type",
+     "in": [
+      "short"
+     ]
+    }
+   },
+   "questions": [
+    "q_b14",
+    "q_b15",
+    "q_b16",
+    "q_b17",
+    "q_b18"
+   ],
+   "priority": 10
+  }
+ ],
+ "responses": [
+  {
+   "id": "s_a01",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Rotera centralt",
+    "en": "Rotera centralt"
+   },
+   "command": {
+    "sv": "ROTERA",
+    "en": "ROTERA"
+   },
+   "instruction": {
+    "sv": "Dra med bevakaren ur sin position och låt en annan spelare söka den frigjorda ytan.",
+    "en": "Dra med bevakaren ur sin position och låt en annan spelare söka den frigjorda ytan."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Den frigjorda ytan är spelbar.",
+     "en": "Den frigjorda ytan är spelbar."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Förlorad central balans.",
+     "en": "Förlorad central balans."
+    }
+   ],
+   "evaluation": {
+    "sv": "Skapar vi fria spelare centralt?",
+    "en": "Skapar vi fria spelare centralt?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a02",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Använd målvakten",
+    "en": "Använd målvakten"
+   },
+   "command": {
+    "sv": "ANVÄND MV",
+    "en": "ANVÄND MV"
+   },
+   "instruction": {
+    "sv": "Använd målvakten som extra uppspelare för att skapa numerärt överläge.",
+    "en": "Använd målvakten som extra uppspelare för att skapa numerärt överläge."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Målvakten har kontrollerade passningsalternativ.",
+     "en": "Målvakten har kontrollerade passningsalternativ."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Bollförlust nära eget mål.",
+     "en": "Bollförlust nära eget mål."
+    }
+   ],
+   "evaluation": {
+    "sv": "Skapar målvaktens deltagande en fri uppspelare?",
+    "en": "Skapar målvaktens deltagande en fri uppspelare?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a03",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Hitta fri spelare",
+    "en": "Hitta fri spelare"
+   },
+   "command": {
+    "sv": "HITTA FRIA",
+    "en": "HITTA FRIA"
+   },
+   "instruction": {
+    "sv": "Identifiera den fria spelaren och flytta bollen dit innan motståndaren hinner ställa om.",
+    "en": "Identifiera den fria spelaren och flytta bollen dit innan motståndaren hinner ställa om."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Den fria mottagaren har en användbar nästa aktion.",
+     "en": "Den fria mottagaren har en användbar nästa aktion."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Passning till en fri men isolerad spelare.",
+     "en": "Passning till en fri men isolerad spelare."
+    }
+   ],
+   "evaluation": {
+    "sv": "Hittar vi fria spelare som kan föra spelet framåt?",
+    "en": "Hittar vi fria spelare som kan föra spelet framåt?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a04",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Tredjemansspel",
+    "en": "Tredjemansspel"
+   },
+   "command": {
+    "sv": "TREDJE MAN",
+    "en": "TREDJE MAN"
+   },
+   "instruction": {
+    "sv": "Spela via en mötande spelare till en tredje spelare med bättre position.",
+    "en": "Spela via en mötande spelare till en tredje spelare med bättre position."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Understöd och tajming finns.",
+     "en": "Understöd och tajming finns."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Dålig tajming och bristande understöd.",
+     "en": "Dålig tajming och bristande understöd."
+    }
+   ],
+   "evaluation": {
+    "sv": "Spelar vi förbi deras individuella bevakning?",
+    "en": "Spelar vi förbi deras individuella bevakning?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a05",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Driv framåt",
+    "en": "Driv framåt"
+   },
+   "command": {
+    "sv": "DRIV",
+    "en": "DRIV"
+   },
+   "instruction": {
+    "sv": "Driv med bollen tills en motståndare tvingas lämna sin position.",
+    "en": "Driv med bollen tills en motståndare tvingas lämna sin position."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Defensiv balans och passningsalternativ finns.",
+     "en": "Defensiv balans och passningsalternativ finns."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Bollförlust när uppspelaren lämnat sin position.",
+     "en": "Bollförlust när uppspelaren lämnat sin position."
+    }
+   ],
+   "evaluation": {
+    "sv": "Tvingar vi motståndare att kliva och öppna passningsvägar?",
+    "en": "Tvingar vi motståndare att kliva och öppna passningsvägar?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a06",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Locka fram pressen",
+    "en": "Locka fram pressen"
+   },
+   "command": {
+    "sv": "LOCKA",
+    "en": "LOCKA"
+   },
+   "instruction": {
+    "sv": "Behåll bollen kontrollerat tills motståndaren kliver fram. Spela därefter förbi pressen.",
+    "en": "Behåll bollen kontrollerat tills motståndaren kliver fram. Spela därefter förbi pressen."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "En förberedd väg ut ur pressen finns.",
+     "en": "En förberedd väg ut ur pressen finns."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Vi lockar fram press utan att kunna spela förbi.",
+     "en": "Vi lockar fram press utan att kunna spela förbi."
+    }
+   ],
+   "evaluation": {
+    "sv": "Skapar vi större spelbara ytor bakom pressen?",
+    "en": "Skapar vi större spelbara ytor bakom pressen?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a07",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Spela runt pressen",
+    "en": "Spela runt pressen"
+   },
+   "command": {
+    "sv": "RUNT",
+    "en": "RUNT"
+   },
+   "instruction": {
+    "sv": "Använd bredden och spela utanför deras presslinje.",
+    "en": "Använd bredden och spela utanför deras presslinje."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Mottagaren på kanten har understöd.",
+     "en": "Mottagaren på kanten har understöd."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Isolering mot sidlinjen.",
+     "en": "Isolering mot sidlinjen."
+    }
+   ],
+   "evaluation": {
+    "sv": "Spelar vi förbi pressen kontrollerat via kanten?",
+    "en": "Spelar vi förbi pressen kontrollerat via kanten?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a08",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Spela genom pressen",
+    "en": "Spela genom pressen"
+   },
+   "command": {
+    "sv": "IGENOM",
+    "en": "IGENOM"
+   },
+   "instruction": {
+    "sv": "Sök spelbara mottagare mellan eller bakom deras presslinjer.",
+    "en": "Sök spelbara mottagare mellan eller bakom deras presslinjer."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Den centrala mottagaren kan kontrollera bollen och spela vidare.",
+     "en": "Den centrala mottagaren kan kontrollera bollen och spela vidare."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Central bollförlust.",
+     "en": "Central bollförlust."
+    }
+   ],
+   "evaluation": {
+    "sv": "Bryter vi deras linjer med bibehållen kontroll?",
+    "en": "Bryter vi deras linjer med bibehållen kontroll?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a09",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Spela över pressen",
+    "en": "Spela över pressen"
+   },
+   "command": {
+    "sv": "ÖVER",
+    "en": "ÖVER"
+   },
+   "instruction": {
+    "sv": "Spela en riktad längre boll bakom pressen eller backlinjen.",
+    "en": "Spela en riktad längre boll bakom pressen eller backlinjen."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Mottagare, djupledslöpning eller förberett andrabollsspel finns.",
+     "en": "Mottagare, djupledslöpning eller förberett andrabollsspel finns."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Okontrollerad bollförlust.",
+     "en": "Okontrollerad bollförlust."
+    }
+   ],
+   "evaluation": {
+    "sv": "Kan vi etablera kontrollerat spel efter den längre passningen?",
+    "en": "Kan vi etablera kontrollerat spel efter den längre passningen?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_a10",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Attackera frigjord yta",
+    "en": "Attackera frigjord yta"
+   },
+   "command": {
+    "sv": "BAKOM",
+    "en": "BAKOM"
+   },
+   "instruction": {
+    "sv": "Attackera ytan som en motståndare lämnar när denne kliver fram eller följer en spelare ur sin position.",
+    "en": "Attackera ytan som en motståndare lämnar när denne kliver fram eller följer en spelare ur sin position."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Ytan är spelbar och kan nås innan motståndaren hinner täcka den.",
+     "en": "Ytan är spelbar och kan nås innan motståndaren hinner täcka den."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Ytan täcks av en annan försvarare eller löpningen sker för tidigt.",
+     "en": "Ytan täcks av en annan försvarare eller löpningen sker för tidigt."
+    }
+   ],
+   "evaluation": {
+    "sv": "Kan vi utnyttja den frigjorda ytan?",
+    "en": "Kan vi utnyttja den frigjorda ytan?"
+   },
+   "priority": 50,
+   "variants": [
+    {
+     "id": "behind_wb",
+     "command": {
+      "sv": "BAKOM WINGBACK",
+      "en": "BAKOM WINGBACK"
+     },
+     "instruction": {
+      "sv": "Locka fram deras wingback med vår ytterback. Låt ytterforwarden attackera ytan bakom.",
+      "en": "Locka fram deras wingback med vår ytterback. Låt ytterforwarden attackera ytan bakom."
+     },
+     "sometimes": {
+      "sv": "Attackera bakom wingback när denne kliver fram på vår ytterback.",
+      "en": "Attackera bakom wingback när denne kliver fram på vår ytterback."
+     }
+    },
+    {
+     "id": "behind_fb",
+     "command": {
+      "sv": "BAKOM YTTERBACK",
+      "en": "BAKOM YTTERBACK"
+     },
+     "instruction": {
+      "sv": "Dra fram deras ytterback och attackera ytterkorridoren bakom honom.",
+      "en": "Dra fram deras ytterback och attackera ytterkorridoren bakom honom."
+     },
+     "sometimes": {
+      "sv": "Attackera bakom ytterbacken när denne kliver ur backlinjen.",
+      "en": "Attackera bakom ytterbacken när denne kliver ur backlinjen."
+     }
+    },
+    {
+     "id": "inner_channel",
+     "command": {
+      "sv": "INRE KORRIDOR",
+      "en": "INRE KORRIDOR"
+     },
+     "instruction": {
+      "sv": "Attackera ytan mellan deras ytterback och mittback med en tajmad löpning.",
+      "en": "Attackera ytan mellan deras ytterback och mittback med en tajmad löpning."
+     }
+    },
+    {
+     "id": "behind_cb",
+     "command": {
+      "sv": "BAKOM MITTBACK",
+      "en": "BAKOM MITTBACK"
+     },
+     "instruction": {
+      "sv": "Använd en mötande forward för att dra ur mittbacken och låt en annan spelare attackera ytan.",
+      "en": "Använd en mötande forward för att dra ur mittbacken och låt en annan spelare attackera ytan."
+     },
+     "sometimes": {
+      "sv": "Dra ur mittbacken med en mötande forward när denne följer.",
+      "en": "Dra ur mittbacken med en mötande forward när denne följer."
+     }
+    },
+    {
+     "id": "between_cbs",
+     "command": {
+      "sv": "MELLAN MITTBACKAR",
+      "en": "MELLAN MITTBACKAR"
+     },
+     "instruction": {
+      "sv": "Utnyttja avståndet som uppstår när en yttre mittback kliver ut mot kanten.",
+      "en": "Utnyttja avståndet som uppstår när en yttre mittback kliver ut mot kanten."
+     }
+    },
+    {
+     "id": "behind_winger",
+     "command": {
+      "sv": "BAKOM KANTSPELARE",
+      "en": "BAKOM KANTSPELARE"
+     },
+     "instruction": {
+      "sv": "Låt ytterbacken dra med sig deras kantspelare och spela in i ytan han lämnar.",
+      "en": "Låt ytterbacken dra med sig deras kantspelare och spela in i ytan han lämnar."
+     }
+    },
+    {
+     "id": "behind_line",
+     "command": {
+      "sv": "BAKOM BACKLINJEN",
+      "en": "BAKOM BACKLINJEN"
+     },
+     "instruction": {
+      "sv": "Utnyttja djupledsytan bakom backlinjen med tajmade löpningar.",
+      "en": "Utnyttja djupledsytan bakom backlinjen med tajmade löpningar."
+     }
+    }
+   ]
+  },
+  {
+   "id": "s_a11",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Skapa lokalt numerärt överläge",
+    "en": "Skapa lokalt numerärt överläge"
+   },
+   "command": {
+    "sv": "ÖVERBELASTA",
+    "en": "ÖVERBELASTA"
+   },
+   "instruction": {
+    "sv": "Samla fler spelare än motståndaren i en utvald yta för att skapa ett lokalt numerärt överläge.",
+    "en": "Samla fler spelare än motståndaren i en utvald yta för att skapa ett lokalt numerärt överläge."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Överläget kan utnyttjas utan att laget förlorar nödvändig bredd, djup eller defensiv balans.",
+     "en": "Överläget kan utnyttjas utan att laget förlorar nödvändig bredd, djup eller defensiv balans."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "För många spelare samlas i samma yta utan att skapa användbara passningsalternativ.",
+     "en": "För många spelare samlas i samma yta utan att skapa användbara passningsalternativ."
+    }
+   ],
+   "evaluation": {
+    "sv": "Skapar överläget fria spelare och möjlighet att avancera?",
+    "en": "Skapar överläget fria spelare och möjlighet att avancera?"
+   },
+   "priority": 50,
+   "variants": [
+    {
+     "id": "central",
+     "command": {
+      "sv": "ÖVERBELASTA CENTRALT",
+      "en": "ÖVERBELASTA CENTRALT"
+     },
+     "instruction": {
+      "sv": "Samla en extra spelare centralt för att skapa en fri spelare mellan linjerna.",
+      "en": "Samla en extra spelare centralt för att skapa en fri spelare mellan linjerna."
+     }
+    },
+    {
+     "id": "wide",
+     "command": {
+      "sv": "ÖVERBELASTA KANTEN",
+      "en": "ÖVERBELASTA KANTEN"
+     },
+     "instruction": {
+      "sv": "Skapa överläge på kanten med ytterback, ytterforward och närmaste mittfältare.",
+      "en": "Skapa överläge på kanten med ytterback, ytterforward och närmaste mittfältare."
+     }
+    },
+    {
+     "id": "between_lines",
+     "command": {
+      "sv": "ÖVERBELASTA MELLANYTAN",
+      "en": "ÖVERBELASTA MELLANYTAN"
+     },
+     "instruction": {
+      "sv": "Fyll mellanytan med fler spelare än de kan bevaka.",
+      "en": "Fyll mellanytan med fler spelare än de kan bevaka."
+     }
+    },
+    {
+     "id": "one_side",
+     "command": {
+      "sv": "ÖVERBELASTA EN SIDA",
+      "en": "ÖVERBELASTA EN SIDA"
+     },
+     "instruction": {
+      "sv": "Överbelasta ena sidan för att frigöra bortre sidan.",
+      "en": "Överbelasta ena sidan för att frigöra bortre sidan."
+     }
+    }
+   ]
+  },
+  {
+   "id": "s_a12",
+   "version": 1,
+   "area": "press",
+   "track": "us",
+   "name": {
+    "sv": "Vänd spelet",
+    "en": "Vänd spelet"
+   },
+   "command": {
+    "sv": "VÄND",
+    "en": "VÄND"
+   },
+   "instruction": {
+    "sv": "Locka motståndaren mot ena sidan och flytta därefter snabbt bollen till bortre sidan.",
+    "en": "Locka motståndaren mot ena sidan och flytta därefter snabbt bollen till bortre sidan."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Bortre sidan har spelbara mottagare.",
+     "en": "Bortre sidan har spelbara mottagare."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Spelvändningen går för långsamt och motståndaren hinner flytta över.",
+     "en": "Spelvändningen går för långsamt och motståndaren hinner flytta över."
+    }
+   ],
+   "evaluation": {
+    "sv": "Får vi tid och yta på bortre sidan?",
+    "en": "Får vi tid och yta på bortre sidan?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b01",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Begränsa centralt uppspel",
+    "en": "Begränsa centralt uppspel"
+   },
+   "command": {
+    "sv": "STÄNG MITTEN",
+    "en": "STÄNG MITTEN"
+   },
+   "instruction": {
+    "sv": "Prioritera centrala passningsvägar och tvinga motståndaren att söka alternativa spelvägar.",
+    "en": "Prioritera centrala passningsvägar och tvinga motståndaren att söka alternativa spelvägar."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Laget behåller tillräcklig kontroll över kanterna.",
+     "en": "Laget behåller tillräcklig kontroll över kanterna."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Motståndaren får för mycket tid och yta utanför vår centrala organisation.",
+     "en": "Motståndaren får för mycket tid och yta utanför vår centrala organisation."
+    }
+   ],
+   "evaluation": {
+    "sv": "Minskar deras kontrollerade centrala uppspel?",
+    "en": "Minskar deras kontrollerade centrala uppspel?"
+   },
+   "priority": 50,
+   "variants": [
+    {
+     "id": "close_inside",
+     "command": {
+      "sv": "STÄNG INSIDAN",
+      "en": "STÄNG INSIDAN"
+     },
+     "instruction": {
+      "sv": "Ytterforwarden styr utåt. Närmaste centrala mittfältare stänger passningen in centralt.",
+      "en": "Ytterforwarden styr utåt. Närmaste centrala mittfältare stänger passningen in centralt."
+     }
+    }
+   ]
+  },
+  {
+   "id": "s_b02",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Styr uppspelet mot kanten",
+    "en": "Styr uppspelet mot kanten"
+   },
+   "command": {
+    "sv": "STYR UT",
+    "en": "STYR UT"
+   },
+   "instruction": {
+    "sv": "Pressa med en vinkel som begränsar centrala alternativ och leder bollen mot önskad kant.",
+    "en": "Pressa med en vinkel som begränsar centrala alternativ och leder bollen mot önskad kant."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Laget är förberett på nästa aktion när bollen når kanten.",
+     "en": "Laget är förberett på nästa aktion när bollen når kanten."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Motståndaren kan avancera obehindrat längs kanten.",
+     "en": "Motståndaren kan avancera obehindrat längs kanten."
+    }
+   ],
+   "evaluation": {
+    "sv": "Kan vi styra deras uppspel mot önskad sida?",
+    "en": "Kan vi styra deras uppspel mot önskad sida?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b03",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Styr uppspelet centralt",
+    "en": "Styr uppspelet centralt"
+   },
+   "command": {
+    "sv": "STYR IN",
+    "en": "STYR IN"
+   },
+   "instruction": {
+    "sv": "Begränsa spelet längs kanten och styr bollen mot en förberedd central pressyta.",
+    "en": "Begränsa spelet längs kanten och styr bollen mot en förberedd central pressyta."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Vi kan kontrollera den centrala mottagaren.",
+     "en": "Vi kan kontrollera den centrala mottagaren."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Motståndaren får en rättvänd central mottagare och spelar förbi vår press.",
+     "en": "Motståndaren får en rättvänd central mottagare och spelar förbi vår press."
+    }
+   ],
+   "evaluation": {
+    "sv": "Kan vi styra in bollen till en kontrollerad central pressituation?",
+    "en": "Kan vi styra in bollen till en kontrollerad central pressituation?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b04",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Lås kanten",
+    "en": "Lås kanten"
+   },
+   "command": {
+    "sv": "LÅS KANT",
+    "en": "LÅS KANT"
+   },
+   "instruction": {
+    "sv": "Pressa bollhållaren och samordna stängning av insida, tillbakaspel och nästa passningsalternativ längs kanten.",
+    "en": "Pressa bollhållaren och samordna stängning av insida, tillbakaspel och nästa passningsalternativ längs kanten."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Ytan bakom pressen och bortre sidan kan kontrolleras.",
+     "en": "Ytan bakom pressen och bortre sidan kan kontrolleras."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Motståndaren spelar bakom vår ytterback eller vänder spelet till en fri bortre sida.",
+     "en": "Motståndaren spelar bakom vår ytterback eller vänder spelet till en fri bortre sida."
+    }
+   ],
+   "evaluation": {
+    "sv": "Vinner vi bollen eller tvingar fram ett okontrollerat uppspel?",
+    "en": "Vinner vi bollen eller tvingar fram ett okontrollerat uppspel?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b05",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Skapa central pressfälla",
+    "en": "Skapa central pressfälla"
+   },
+   "command": {
+    "sv": "FÄLLA MITTEN",
+    "en": "FÄLLA MITTEN"
+   },
+   "instruction": {
+    "sv": "Locka fram en central passning till en mottagare som vi kan pressa från flera håll.",
+    "en": "Locka fram en central passning till en mottagare som vi kan pressa från flera håll."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Vi kan förhindra att mottagaren vänder upp eller spelar förbi pressen med nästa aktion.",
+     "en": "Vi kan förhindra att mottagaren vänder upp eller spelar förbi pressen med nästa aktion."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Motståndaren spelar förbi flera av våra spelare genom en central mottagning.",
+     "en": "Motståndaren spelar förbi flera av våra spelare genom en central mottagning."
+    }
+   ],
+   "evaluation": {
+    "sv": "Vinner vi bollen eller förhindrar fortsatt centralt spel?",
+    "en": "Vinner vi bollen eller förhindrar fortsatt centralt spel?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b06",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Tvinga fram långt uppspel",
+    "en": "Tvinga fram långt uppspel"
+   },
+   "command": {
+    "sv": "TVINGA LÅNGT",
+    "en": "TVINGA LÅNGT"
+   },
+   "instruction": {
+    "sv": "Stäng korta passningsalternativ och pressa bollhållaren så att denne tvingas spela långt.",
+    "en": "Stäng korta passningsalternativ och pressa bollhållaren så att denne tvingas spela långt."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Vi har kontroll över förstabollar, andrabollar och djupled.",
+     "en": "Vi har kontroll över förstabollar, andrabollar och djupled."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Motståndaren är bättre på långt spel eller utnyttjar ytan bakom vår backlinje.",
+     "en": "Motståndaren är bättre på långt spel eller utnyttjar ytan bakom vår backlinje."
+    }
+   ],
+   "evaluation": {
+    "sv": "Tvingar vi fram långa bollar som vi sedan kan kontrollera?",
+    "en": "Tvingar vi fram långa bollar som vi sedan kan kontrollera?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b07",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Pressa vid tillbakaspel",
+    "en": "Pressa vid tillbakaspel"
+   },
+   "command": {
+    "sv": "KLIV",
+    "en": "KLIV"
+   },
+   "instruction": {
+    "sv": "Använd tillbakaspel som signal för en gemensam pressaktion.",
+    "en": "Använd tillbakaspel som signal för en gemensam pressaktion."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Närliggande spelare är redo att följa pressen och kontrollera nästa passningsalternativ.",
+     "en": "Närliggande spelare är redo att följa pressen och kontrollera nästa passningsalternativ."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Enskilda spelare kliver utan att övriga laget följer.",
+     "en": "Enskilda spelare kliver utan att övriga laget följer."
+    }
+   ],
+   "evaluation": {
+    "sv": "Leder tillbakaspelen till bollvinster eller stressade uppspel?",
+    "en": "Leder tillbakaspelen till bollvinster eller stressade uppspel?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b08",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Begränsa viktig uppspelare",
+    "en": "Begränsa viktig uppspelare"
+   },
+   "command": {
+    "sv": "LÅS SPELARE",
+    "en": "LÅS SPELARE"
+   },
+   "instruction": {
+    "sv": "Begränsa en återkommande och viktig uppspelspunkt genom positionering, press eller individuell bevakning.",
+    "en": "Begränsa en återkommande och viktig uppspelspunkt genom positionering, press eller individuell bevakning."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Vi kan begränsa spelaren utan att öppna en viktigare spelväg.",
+     "en": "Vi kan begränsa spelaren utan att öppna en viktigare spelväg."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Motståndaren utnyttjar ytan som vår bevakande spelare lämnar.",
+     "en": "Motståndaren utnyttjar ytan som vår bevakande spelare lämnar."
+    }
+   ],
+   "evaluation": {
+    "sv": "Försämras motståndarens uppspel när nyckelspelaren begränsas?",
+    "en": "Försämras motståndarens uppspel när nyckelspelaren begränsas?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b09",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Anpassa första presslinjen",
+    "en": "Anpassa första presslinjen"
+   },
+   "command": {
+    "sv": "ANPASSA PRESS",
+    "en": "ANPASSA PRESS"
+   },
+   "instruction": {
+    "sv": "Anpassa antalet pressande spelare, deras positioner och presstriggers efter motståndarens uppspelsstruktur.",
+    "en": "Anpassa antalet pressande spelare, deras positioner och presstriggers efter motståndarens uppspelsstruktur."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Laget behåller kontroll över centrala passningsvägar och ytor bakom första presslinjen.",
+     "en": "Laget behåller kontroll över centrala passningsvägar och ytor bakom första presslinjen."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Ytterligare pressande spelare öppnar centrala ytor.",
+     "en": "Ytterligare pressande spelare öppnar centrala ytor."
+    }
+   ],
+   "evaluation": {
+    "sv": "Begränsar vi deras uppspel utan att tappa central kontroll?",
+    "en": "Begränsar vi deras uppspel utan att tappa central kontroll?"
+   },
+   "priority": 50,
+   "variants": [
+    {
+     "id": "add_presser",
+     "command": {
+      "sv": "EN PRESSARE TILL",
+      "en": "EN PRESSARE TILL"
+     },
+     "instruction": {
+      "sv": "Lägg till en aktiv pressande spelare i första linjen.",
+      "en": "Lägg till en aktiv pressande spelare i första linjen."
+     }
+    },
+    {
+     "id": "fewer_pressers",
+     "command": {
+      "sv": "FÄRRE PRESSARE",
+      "en": "FÄRRE PRESSARE"
+     },
+     "instruction": {
+      "sv": "Minska antalet aktiva pressande spelare och skydda ytan bakom.",
+      "en": "Minska antalet aktiva pressande spelare och skydda ytan bakom."
+     }
+    },
+    {
+     "id": "steer",
+     "command": {
+      "sv": "STYR, PRESSA INTE",
+      "en": "STYR, PRESSA INTE"
+     },
+     "instruction": {
+      "sv": "Låt en spelare styra med vinkel snarare än att pressa direkt.",
+      "en": "Låt en spelare styra med vinkel snarare än att pressa direkt."
+     }
+    },
+    {
+     "id": "mid_drops",
+     "command": {
+      "sv": "MITTFÄLTARE NER",
+      "en": "MITTFÄLTARE NER"
+     },
+     "instruction": {
+      "sv": "Anpassa pressen när en mittfältare faller ner i backlinjen: följ inte med en extra spelare utan styr.",
+      "en": "Anpassa pressen när en mittfältare faller ner i backlinjen: följ inte med en extra spelare utan styr."
+     }
+    },
+    {
+     "id": "gk_active",
+     "command": {
+      "sv": "MÅLVAKTEN MED",
+      "en": "MÅLVAKTEN MED"
+     },
+     "instruction": {
+      "sv": "Anpassa pressen när målvakten används aktivt: välj vem som pressar målvakten och vem som stänger närmaste passning.",
+      "en": "Anpassa pressen när målvakten används aktivt: välj vem som pressar målvakten och vem som stänger närmaste passning."
+     },
+     "sometimes": {
+      "sv": "Pressa målvakten när denne används i uppspelet.",
+      "en": "Pressa målvakten när denne används i uppspelet."
+     }
+    },
+    {
+     "id": "trigger",
+     "command": {
+      "sv": "TRIGGA PRESS",
+      "en": "TRIGGA PRESS"
+     },
+     "instruction": {
+      "sv": "Aktivera högre press vid en förutbestämd trigger.",
+      "en": "Aktivera högre press vid en förutbestämd trigger."
+     }
+    },
+    {
+     "id": "lure_cb",
+     "command": {
+      "sv": "LOCKA MITTBACK",
+      "en": "LOCKA MITTBACK"
+     },
+     "instruction": {
+      "sv": "Locka fram den bollförande mittbacken och pressa när denne lämnat sin position.",
+      "en": "Locka fram den bollförande mittbacken och pressa när denne lämnat sin position."
+     },
+     "sometimes": {
+      "sv": "Pressa mittbacken när denne driver upp och lämnat sin position.",
+      "en": "Pressa mittbacken när denne driver upp och lämnat sin position."
+     }
+    }
+   ]
+  },
+  {
+   "id": "s_b10",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Kontrollera förstabollen",
+    "en": "Kontrollera förstabollen"
+   },
+   "command": {
+    "sv": "FÖRSTABOLL",
+    "en": "FÖRSTABOLL"
+   },
+   "instruction": {
+    "sv": "Utse vem som utmanar mottagaren och vem som säkrar bakom.",
+    "en": "Utse vem som utmanar mottagaren och vem som säkrar bakom."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Försvararna har tydlig ansvarsfördelning för duell och säkring.",
+     "en": "Försvararna har tydlig ansvarsfördelning för duell och säkring."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Flera försvarare går på samma boll och lämnar andra ytor.",
+     "en": "Flera försvarare går på samma boll och lämnar andra ytor."
+    }
+   ],
+   "evaluation": {
+    "sv": "Vinner vi eller kontrollerar motståndarens första mottagning?",
+    "en": "Vinner vi eller kontrollerar motståndarens första mottagning?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b11",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Kontrollera andrabollen",
+    "en": "Kontrollera andrabollen"
+   },
+   "command": {
+    "sv": "ANDRABOLL",
+    "en": "ANDRABOLL"
+   },
+   "instruction": {
+    "sv": "Komprimera runt den förväntade nedfallsytan och förbered nästa aktion.",
+    "en": "Komprimera runt den förväntade nedfallsytan och förbered nästa aktion."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Laget kan samla tillräckligt många spelare runt nedfallsytan utan att förlora djupledskontroll.",
+     "en": "Laget kan samla tillräckligt många spelare runt nedfallsytan utan att förlora djupledskontroll."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "För många spelare samlas runt bollen och lämnar andra ytor.",
+     "en": "För många spelare samlas runt bollen och lämnar andra ytor."
+    }
+   ],
+   "evaluation": {
+    "sv": "Vinner vi andrabollar och kan vi spela vidare kontrollerat?",
+    "en": "Vinner vi andrabollar och kan vi spela vidare kontrollerat?"
+   },
+   "priority": 50
+  },
+  {
+   "id": "s_b12",
+   "version": 1,
+   "area": "build_up",
+   "track": "them",
+   "name": {
+    "sv": "Kontrollera djupled",
+    "en": "Kontrollera djupled"
+   },
+   "command": {
+    "sv": "SÄKRA DJUP",
+    "en": "SÄKRA DJUP"
+   },
+   "instruction": {
+    "sv": "Anpassa backlinjens höjd efter pressen på bollhållaren och kontrollera löpningar bakom backlinjen.",
+    "en": "Anpassa backlinjens höjd efter pressen på bollhållaren och kontrollera löpningar bakom backlinjen."
+   },
+   "requires": [],
+   "prerequisites": [
+    {
+     "sv": "Backlinjen agerar samordnat.",
+     "en": "Backlinjen agerar samordnat."
+    }
+   ],
+   "risks": [
+    {
+     "sv": "Vi faller för tidigt och öppnar stora mellanytor.",
+     "en": "Vi faller för tidigt och öppnar stora mellanytor."
+    }
+   ],
+   "evaluation": {
+    "sv": "Förhindrar vi kontrollerade mottagningar bakom vår backlinje?",
+    "en": "Förhindrar vi kontrollerade mottagningar bakom vår backlinje?"
+   },
+   "priority": 50
+  }
+ ]
+}

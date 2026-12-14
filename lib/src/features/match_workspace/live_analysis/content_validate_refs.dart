@@ -224,9 +224,13 @@ extension _References on _Checker {
         'tacticsboard',
         'hidden',
         'insights',
+        'track',
+        'variants',
+        'evaluation',
       },
     );
     if (map == null) return;
+    solutionParts(map, path);
     final insightRefs = ids(map['insights'], '$path.insights');
     for (var i = 0; i < insightRefs.length; i++) {
       if (!insights.contains(insightRefs[i])) {
@@ -263,7 +267,8 @@ extension _References on _Checker {
     }
     if (map['requires'] is List &&
         (map['requires'] as List).isEmpty &&
-        map['kind'] != 'keep') {
+        map['kind'] != 'keep' &&
+        !core) {
       issue('$path.requires', 'required', 'A change requires something');
     }
     for (final key in const ['situational_when', 'blocks']) {

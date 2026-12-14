@@ -7,9 +7,11 @@
 library;
 
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_core.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
 
 part 'content_validate_refs.dart';
+part 'content_validate_core.dart';
 
 /// One problem in a package, at a JSON path (`questions[3].answers[1].id`).
 class ContentIssue {
@@ -101,6 +103,12 @@ class _Checker {
   final factors = <String>{};
   final responses = <String>{};
   final insights = <String>{};
+
+  /// Solution id → its variant ids (tactical core).
+  final responseVariants = <String, Set<String>>{};
+
+  /// The package's method is `core` (tactical core 1.0).
+  var core = false;
 
   /// Question id → its answer ids (standard ones included).
   final questionAnswers = <String, Set<String>>{};
@@ -264,8 +272,12 @@ class _Checker {
         'principles',
         'insights',
         'situations',
+        'adaptations',
       },
     );
+    core =
+        (root['settings'] is Map) &&
+        (root['settings'] as Map)['method'] == 'core';
     if (root['schema_version'] != contentSchemaVersion) {
       issue(
         'schema_version',
@@ -332,6 +344,11 @@ class _Checker {
           responses,
           'responses[$i].id',
         );
+        responseVariants[value['id'] as String? ?? ''] = {
+          for (final variant in value['variants'] as List? ?? const [])
+            if (variant is Map && variant['id'] is String)
+              variant['id'] as String,
+        };
       }
     }
 
@@ -359,6 +376,8 @@ class _Checker {
     for (var i = 0; i < responseItems.length; i++) {
       response(responseItems[i], 'responses[$i]');
     }
+    adaptations(root['adaptations']);
+    coreBank(questionMaps);
     final situationItems = list(root['situations'], 'situations', max: 60);
     final situationIds = <String>{};
     for (var i = 0; i < situationItems.length; i++) {
@@ -423,9 +442,11 @@ class _Checker {
         'max_solutions',
         'solution_threshold',
         'min_question_score',
+        'method',
       },
     );
     if (map == null) return;
+    oneOf(map['method'], 'settings.method', contentMethods);
     final perBlock = map['suggestions_per_block'];
     if (perBlock != null) {
       if (perBlock is! Map) {
@@ -515,6 +536,9 @@ class _Checker {
         'track',
         'observes',
         'hint',
+        'group',
+        'links',
+        'if_no',
       },
     );
     if (map == null) return null;
@@ -579,6 +603,7 @@ class _Checker {
   }
 
   void questionReferences(Map<String, dynamic> map, String path) {
+    links(map, path);
     blockRef(map['block'], '$path.block');
     areaRef(map['area'], '$path.area');
     final items = map['answers'] as List? ?? const [];

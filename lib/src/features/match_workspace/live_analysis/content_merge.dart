@@ -19,6 +19,7 @@ const _lists = [
   'principles',
   'insights',
   'situations',
+  'adaptations',
 ];
 
 /// [over] laid on [base]: items with a new id are added, an item with an

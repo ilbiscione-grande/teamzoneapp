@@ -1,0 +1,189 @@
+{
+ "schema_version": 1,
+ "package": {
+  "key": "eksjo.a.core",
+  "version": "1.0.0",
+  "scope": "team",
+  "extends": [
+   "teamzone.core"
+  ],
+  "title": {
+   "sv": "IF Eksjö Fotboll A – laganpassning",
+   "en": "IF Eksjö Fotboll A – laganpassning"
+  },
+  "description": {
+   "sv": "Lagets sätt att genomföra den taktiska kärnans lösningar (A-laget 2027).",
+   "en": "Lagets sätt att genomföra den taktiska kärnans lösningar (A-laget 2027)."
+  }
+ },
+ "adaptations": [
+  {
+   "id": "s_a01",
+   "instruction": {
+    "sv": "6:an drar bort sin bevakare, 8:an eller 10:an fyller ytan.",
+    "en": "6:an drar bort sin bevakare, 8:an eller 10:an fyller ytan."
+   }
+  },
+  {
+   "id": "s_a02",
+   "instruction": {
+    "sv": "Målvakten används tillsammans med mittbackarna och 6:an.",
+    "en": "Målvakten används tillsammans med mittbackarna och 6:an."
+   }
+  },
+  {
+   "id": "s_a03",
+   "instruction": {
+    "sv": "Hitta den fria mittbacken, ytterbacken eller centrala mittfältaren.",
+    "en": "Hitta den fria mittbacken, ytterbacken eller centrala mittfältaren."
+   }
+  },
+  {
+   "id": "s_a04",
+   "instruction": {
+    "sv": "Använd en mötande 6:a eller 9:a för att hitta nästa spelare.",
+    "en": "Använd en mötande 6:a eller 9:a för att hitta nästa spelare."
+   }
+  },
+  {
+   "id": "s_a05",
+   "instruction": {
+    "sv": "Den fria mittbacken driver tills motståndaren kliver.",
+    "en": "Den fria mittbacken driver tills motståndaren kliver."
+   }
+  },
+  {
+   "id": "s_a06",
+   "instruction": {
+    "sv": "Behåll ett kontrollerat uppspel tills en presslinje öppnas.",
+    "en": "Behåll ett kontrollerat uppspel tills en presslinje öppnas."
+   }
+  },
+  {
+   "id": "s_a07",
+   "instruction": {
+    "sv": "Hitta ytterbacken med understöd från CM och YF.",
+    "en": "Hitta ytterbacken med understöd från CM och YF."
+   }
+  },
+  {
+   "id": "s_a08",
+   "instruction": {
+    "sv": "Hitta 6:an, 8:an, 10:an eller en mötande 9:a bakom presslinjen.",
+    "en": "Hitta 6:an, 8:an, 10:an eller en mötande 9:a bakom presslinjen."
+   }
+  },
+  {
+   "id": "s_a09",
+   "instruction": {
+    "sv": "Sök 9:an med understöd eller YF i djupled.",
+    "en": "Sök 9:an med understöd eller YF i djupled."
+   }
+  },
+  {
+   "id": "s_a10",
+   "instruction": {
+    "sv": "Använd rörelser från YB, YF och 9:an för att frigöra ytor.",
+    "en": "Använd rörelser från YB, YF och 9:an för att frigöra ytor."
+   }
+  },
+  {
+   "id": "s_a11",
+   "instruction": {
+    "sv": "Skapa lokalt överläge med YB, YF och närmaste CM.",
+    "en": "Skapa lokalt överläge med YB, YF och närmaste CM."
+   }
+  },
+  {
+   "id": "s_a12",
+   "instruction": {
+    "sv": "Behåll bredd på bortre sidan och flytta bollen snabbt.",
+    "en": "Behåll bredd på bortre sidan och flytta bollen snabbt."
+   }
+  },
+  {
+   "id": "s_b01",
+   "instruction": {
+    "sv": "9:an och de centrala mittfältarna begränsar centrala alternativ.",
+    "en": "9:an och de centrala mittfältarna begränsar centrala alternativ."
+   }
+  },
+  {
+   "id": "s_b02",
+   "instruction": {
+    "sv": "Första presslinjen styr mot en förberedd kant.",
+    "en": "Första presslinjen styr mot en förberedd kant."
+   }
+  },
+  {
+   "id": "s_b03",
+   "instruction": {
+    "sv": "Styr mot en central yta där närmaste CM och 6:an kan agera.",
+    "en": "Styr mot en central yta där närmaste CM och 6:an kan agera."
+   }
+  },
+  {
+   "id": "s_b04",
+   "instruction": {
+    "sv": "YF, CM och YB samverkar. Bortre YB säkrar tillsammans med mittbackarna, och ytan bakom pressen hålls under kontroll.",
+    "en": "YF, CM och YB samverkar. Bortre YB säkrar tillsammans med mittbackarna, och ytan bakom pressen hålls under kontroll."
+   }
+  },
+  {
+   "id": "s_b05",
+   "instruction": {
+    "sv": "Locka fram en passning till en kontrollerbar central mottagare.",
+    "en": "Locka fram en passning till en kontrollerbar central mottagare."
+   }
+  },
+  {
+   "id": "s_b06",
+   "instruction": {
+    "sv": "Stäng korta alternativ med förberedd kontroll av nedfallsytorna.",
+    "en": "Stäng korta alternativ med förberedd kontroll av nedfallsytorna."
+   }
+  },
+  {
+   "id": "s_b07",
+   "instruction": {
+    "sv": "Gemensam pressaktion vid tillbakaspel.",
+    "en": "Gemensam pressaktion vid tillbakaspel."
+   }
+  },
+  {
+   "id": "s_b08",
+   "instruction": {
+    "sv": "Begränsa nyckelspelaren utan att förlora central balans.",
+    "en": "Begränsa nyckelspelaren utan att förlora central balans."
+   }
+  },
+  {
+   "id": "s_b09",
+   "instruction": {
+    "sv": "Dynamisk övergång mellan 2+1 och tre aktiva pressare.",
+    "en": "Dynamisk övergång mellan 2+1 och tre aktiva pressare."
+   }
+  },
+  {
+   "id": "s_b10",
+   "instruction": {
+    "sv": "Närmaste försvarare utmanar, övriga säkrar.",
+    "en": "Närmaste försvarare utmanar, övriga säkrar."
+   }
+  },
+  {
+   "id": "s_b11",
+   "instruction": {
+    "sv": "6:an, 8:an och 10:an anpassar positionerna runt nedfallsytan.",
+    "en": "6:an, 8:an och 10:an anpassar positionerna runt nedfallsytan."
+   }
+  },
+  {
+   "id": "s_b12",
+   "instruction": {
+    "sv": "Backlinjens höjd anpassas efter pressen på bollhållaren.",
+    "en": "Backlinjens höjd anpassas efter pressen på bollhållaren."
+   }
+  }
+ ]
+}

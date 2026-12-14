@@ -41,6 +41,7 @@ flutter:
   assets:
     - assets/images/assistant/
     - assets/live_analysis/teamzone_example.json
+    - assets/live_analysis/teamzone_core.json
   fonts:
     - family: Geist
       fonts:

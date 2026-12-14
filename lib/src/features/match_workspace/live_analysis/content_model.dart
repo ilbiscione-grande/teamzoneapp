@@ -6,6 +6,7 @@
 library;
 
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_core.dart';
 
 /// The schema version this app reads.
 const contentSchemaVersion = 1;
@@ -221,6 +222,9 @@ class ContentQuestion {
     this.track,
     this.observes,
     this.hint,
+    this.group,
+    this.links = const [],
+    this.ifNo,
   });
 
   factory ContentQuestion.fromJson(Map<String, dynamic> json) =>
@@ -240,6 +244,9 @@ class ContentQuestion {
         track: json['track'] as String?,
         observes: json['observes'] as String?,
         hint: _label(json['hint']),
+        group: json['group'] as String?,
+        links: parseLinks(json['links']),
+        ifNo: _label(json['if_no']),
       );
 
   final String id, block, area, type;
@@ -267,6 +274,15 @@ class ContentQuestion {
   /// göra när de bygger kort"); none is shown otherwise (2026-12-14: no
   /// generic text on every behaviour).
   final ContentLabel? hint;
+
+  /// The question group in the bank (tactical core: A–E, A–G).
+  final String? group;
+
+  /// What its answers do to solutions (tactical core, §15).
+  final List<ContentLink> links;
+
+  /// What to look into instead after Nej (§17): a hypothesis, no question.
+  final ContentLabel? ifNo;
 
   bool get isMulti => multiAnswerTypes.contains(type);
 
@@ -382,6 +398,9 @@ class ContentResponse {
     this.tacticsboard,
     this.hidden = false,
     this.insights = const [],
+    this.track,
+    this.variants = const [],
+    this.evaluation,
   });
 
   factory ContentResponse.fromJson(Map<String, dynamic> json) {
@@ -434,6 +453,9 @@ class ContentResponse {
       tacticsboard: json['tacticsboard'] as String?,
       hidden: json['hidden'] == true,
       insights: _ids(json['insights']),
+      track: json['track'] as String?,
+      variants: parseVariants(json['variants']),
+      evaluation: _label(json['evaluation']),
     );
   }
 
@@ -470,6 +492,22 @@ class ContentResponse {
   /// The tactical insights (`insights` ids) that give its reason when they
   /// hold (2026-12-13, Matchläge §4).
   final List<String> insights;
+
+  /// The track it belongs to (tactical core): `us` or `them`.
+  final String? track;
+
+  /// Its variants (tactical core, §11).
+  final List<ContentVariant> variants;
+
+  /// The live evaluation question (§25: "Skapar vi fria spelare centralt?").
+  final ContentLabel? evaluation;
+
+  ContentVariant? variant(String id) {
+    for (final variant in variants) {
+      if (variant.id == id) return variant;
+    }
+    return null;
+  }
 }
 
 /// A tactical insight: what the observations add up to, as a threat or
@@ -570,6 +608,8 @@ class AnalysisContent {
     this.maxSolutions = 3,
     this.solutionThreshold = 30,
     this.minQuestionScore = defaultMinQuestionScore,
+    this.method = 'levels',
+    this.adaptations = const {},
   });
 
   /// Builds the model from JSON that [validateContent] accepted.
@@ -633,6 +673,8 @@ class AnalysisContent {
       solutionThreshold: settings['solution_threshold'] as int? ?? 30,
       minQuestionScore:
           settings['min_question_score'] as int? ?? defaultMinQuestionScore,
+      method: settings['method'] as String? ?? 'levels',
+      adaptations: parseAdaptations(json['adaptations']),
     );
   }
 
@@ -660,6 +702,14 @@ class AnalysisContent {
   /// Below this score a question is not suggested by itself: what it
   /// would add is not worth the coach's attention now.
   final int minQuestionScore;
+
+  /// `levels` or `core` ([contentMethods]): which engine reads it.
+  final String method;
+
+  /// The team's own instructions per solution id (tactical core, §21).
+  final Map<String, ContentAdaptation> adaptations;
+
+  bool get isCore => method == 'core';
 
   /// `key@version`, stored with every registration made from it.
   String get versionKey => '${info.key}@${info.version}';

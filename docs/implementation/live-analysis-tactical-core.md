@@ -1,6 +1,9 @@
 # Liveanalys – ny taktisk kärna 1.0 (förslag)
 
-Status: **förslag, väntar på godkännande** (2026-12-14). Inget är byggt.
+Status: **godkänt med justeringar 2026-12-14; T1 och T2 byggda och väntar
+på granskning** – se
+[live-analysis-tactical-core-review.md](live-analysis-tactical-core-review.md).
+T3 (gränssnittet) börjar efter granskningen.
 Styrande specifikation: "TeamZone – Live Analysis: Ny taktisk kärna 1.0"
 (inklistrad av användaren 2026-12-14, §1–37). Vid konflikt med tidigare
 planer (live-analysis-2.md, -match-mode.md, -responsive.md,

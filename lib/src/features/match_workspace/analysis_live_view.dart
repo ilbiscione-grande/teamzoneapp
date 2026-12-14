@@ -150,6 +150,10 @@ class _MatchAnalysisLiveState extends State<_MatchAnalysisLive> {
       'Någon annan ändrade samtidigt. Den senaste versionen visas nu.',
       'Someone else changed it at the same time. The latest version is shown.',
     ),
+    'content_version_conflict' => strings.pick(
+      'Matchen analyseras med en annan version av analysinnehållet. Stäng och öppna matchen igen.',
+      'The match is analysed with another version of the analysis content. Close and open the match again.',
+    ),
     'read_only' => strings.pick(
       'Matchen kan inte längre ändras.',
       'The match can no longer be changed.',

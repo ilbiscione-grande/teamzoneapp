@@ -125,6 +125,11 @@ class SupabaseMatchAnalysisServices
     try {
       return await _client.schema('api').rpc<Object?>(name, params: params);
     } on PostgrestException catch (error) {
+      // The match is analysed with another content version on another
+      // device (20270611090000): its own reason, not a stale revision.
+      if (error.message.contains('content_version_conflict')) {
+        throw const AnalysisRejected('content_version_conflict');
+      }
       if (error.code == 'PT409' || error.message.contains('stale_revision')) {
         throw const AnalysisConflict();
       }
