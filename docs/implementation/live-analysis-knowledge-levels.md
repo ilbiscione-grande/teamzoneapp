@@ -1,173 +1,283 @@
-# Liveanalys – kunskapsstyrd i stället för tidsstyrd
+# Liveanalys – kunskapsstyrd analys, gemensam plan
 
-Förslag 2026-12-14. Inget är byggt. Bygger vidare på Matchläge
-([live-analysis-match-mode.md](live-analysis-match-mode.md)) och de responsiva
-layouterna ([live-analysis-responsive.md](live-analysis-responsive.md)).
+Uppdaterad 2026-12-14 efter det kompletterade uppdraget. Inget är byggt.
+Planen samordnar sex uppdrag i en byggordning:
+
+- de responsiva layouterna R1–R5 (byggda, [live-analysis-responsive.md](live-analysis-responsive.md)),
+- kunskapsstyrd progression (tidigare K1–K4),
+- svepbara observationsfrågor,
+- begriplighet,
+- synlig matchbild,
+- aktiva Problem och Möjlighet.
 
 > Analysen utvecklas i takt med vår förståelse av matchen, inte i takt med
-> matchklockan.
+> matchklockan. Appen föreslår vad tränaren bör observera. Matchen avgör vad
+> tränaren faktiskt kan observera.
 
-## 1. Granskning: var klockan styr i dag
+## 1. Godkänt i första omgången
 
-Matchläge visar redan inga block, men motorn och Fördjupat styrs fortfarande av
-minuten.
+- Tre analysnivåer: **Grundstruktur**, **Beteenden och mönster** och
+  **Taktiska samband och möjligheter**. De stöder prioriteringen och är inga
+  steg som måste klaras av.
+- Bort: minutstyrd progression, avdraget efter minut 25 och blockmenyn med
+  räknare. Minuten finns kvar som kontext och historik.
+- Mjuka prioriteringar i stället för spärrar. Poängen nedan är testvärden.
+- Område, vad vi vet och varför visas vid frågan.
+- Dynamisk återgång när matchbilden ändras.
+- Motståndarens byten hanteras med **De har ändrat sig** tills vidare.
 
-| Var | Vad tiden gör i dag | Effekt |
+## 2. Granskning: var klockan styr i dag
+
+| Var | Vad tiden gör i dag |
+|---|---|
+| `blockAt`, `workspace_controller.block` | Minuten väljer block: 0–5, 6–15 och från 16. |
+| `blockAheadPenalty` (20), `blockBehindPenalty` (10) | En fråga i ett senare block får vänta, och en fråga i ett tidigare block sjunker. |
+| `latePenalty` (15) | Efter minut 25 eller i andra halvlek sjunker allt som inte kallats fram. |
+| `stageText`, `_BlockMenu` | Fördjupat visar "Grundbilden 0–5 min" och "Fördjupning 8/8". |
+| Paketet | `blocks` kräver `from_minute`/`to_minute`. |
+
+Det som inte styr progressionen får stå kvar:
+- reglernas beroenden,
+- att ett beteende ska ses igen efter minst 5 minuter innan det räknas som
+  bekräftat,
+- halvtidsfrågan, som styrs av perioden,
+- paketets egna minutvillkor på enskilda regler.
+
+## 3. Kunskap per taktisk analysgren
+
+En **analysgren** är något paketet redan har: ett taktiskt samband
+(`insights`) eller en lösning (`responses`). Deras villkor säger vilken
+information grenen behöver, till exempel:
+
+- **Sambandet "Pressen lämnar en fri spelare"** behöver presshöjd = hög och
+  vem som blir fri.
+- **Lösningen HITTA FRIA** kräver samma sak och kontrollerar dessutom några
+  saker.
+
+Ingen ny kunskapsmotor byggs. Grenarna läses ur de villkor som redan finns.
+Varje gren står för sig, så grenarna i ett område kan utvecklas parallellt.
+Vet vi att de pressar högt med två och att våra ytterbackar blir fria, kan
+grenen "spela förbi via kanten" gå vidare även om vi inte vet hur de bevakar
+vår 6:a. Det är en annan gren.
+
+### Vad en fråga är värd
+
+En fråga får poäng efter vad den kan tillföra just nu. Ingen nivå behöver
+vara "klar", och ingen gräns sätts per område.
+
+| Frågan kan … | Hur motorn ser det | Tillägg (testvärde) |
 |---|---|---|
-| `blockAt` + `workspace_controller.block` | Minuten väljer block: 0–5 Grundbilden, 6–15 Beteenden, från 16 Fördjupning. Tränaren kan välja annat block i Fördjupat, valet släpps när minuten når nästa block. | Det aktuella blocket är tidens, inte kunskapens. |
-| `engine.dart` `blockAheadPenalty` (20) | −20 per block en fråga ligger före det aktuella. | En beteendefråga får vänta till minut 6 även om grundbilden var klar efter tre minuter. |
-| `engine.dart` `blockBehindPenalty` (10) | −10 per block en fråga ligger efter. | Grundfrågor sjunker efter minut 6 även om de aldrig besvarats. |
-| `engine.dart` `latePenalty` (15) | Efter minut 25 eller i andra halvlek: −15 på allt som inte kallats fram. | Minut 25 blir en mjuk gräns för hela analysen. |
-| `workspace_situation.dart` `stageText` | Fördjupat visar "Grundbilden 0–5 min" vid frågan. | Tiden syns som ett krav. |
-| `workspace_top.dart` `_BlockMenu` | Fördjupat har en blockmeny med räknare ("Fördjupning 8/8"). | En progressindikator. |
-| `workspace_decisions.dart` | Beslutets kontext sparar blocket. | Bara historik. |
-| Paketet | `blocks` kräver `from_minute`/`to_minute`. Villkoret `context.blocks` finns men används inte i exempelpaketet. | Formatet bär tiden. |
+| verifiera en kritisk förutsättning | ett `requires` i en lösning som annars håller | +25 |
+| bekräfta en taktisk möjlighet | en kontroll i en lösning under Undersök vidare (finns i dag som `questionsWanted`) | +20 |
+| identifiera en ny möjlighet | ett villkor i ett samband där något annat villkor redan håller | +15 |
+| förklara ett aktuellt problem | ingår i en vald situation (se §6) | +15, alltid framkallad |
+| upptäcka en förändring | Fråga igen, ändrat underlag, efter halvtid | framkallad som i dag |
+| lägga grunden | en grundfråga som inte är besvarad | ingen ändring (paketets prioritet) |
+| – inget av ovanstående | en följdfråga som inte leder till någon gren | −15, "ingen tydlig nytta" |
 
-Det som **inte** är tidsstyrt och får stå kvar:
+Paketets tröskel (`min_question_score` 40) står kvar. Det som hamnar under den
+föreslås inte. Finns inget värt att fråga är spåret tyst ("Inget att fråga
+just nu."), och mittrutan är tom när ingen rekommendation eller utvärdering
+väntar. Nivån används bara för ordningen när två frågor är lika mycket värda:
+grundstruktur först. Ingen fråga väntar på klockan.
 
-- Reglernas beroenden (en fråga kommer när det den bygger på är besvarat).
-- `confirmAfterMinutes` (5): ett beteende ska ses igen vid ett annat tillfälle
-  innan det räknas som bekräftat. Minuten är här kompletterande kontext, inte
-  ett villkor för att gå vidare.
-- Halvtidsfrågan ("Efter halvtid: samma som förut?") styrs av perioden.
-- Paketets villkor `from_minute`/`to_minute`/`periods`/`scores` för enskilda
-  regler, till exempel "sista tio minuterna". Det är innehållets val.
+## 4. Spår med svepbara frågegrupper
 
-## 2. Tre analysnivåer
+Varje spår, **Vi har bollen** och **De har bollen**, har en **grupp** med de
+mest värda frågorna. Utgångspunkten är 3–5 frågor, men det är ingen kvot.
+Matchläge visar en fråga i taget per spår.
 
-Paketets tre block blir tre **nivåer**, utan minuter:
+- **Svep** åt vänster eller höger byter fråga. På dator finns pilarna ‹ › och
+  tangenterna ← → när spåret har fokus. Svepet registrerar aldrig ett svar:
+  svar ges bara med svarsknapparna, och knappytan startar inget svep.
+- **Fast ordning:** gruppen behåller sin ordning medan den visas. En ny fråga
+  läggs sist, och en fråga som inte längre är relevant försvinner utan att de
+  andra byter plats.
+- **Efter ett svar** visas nästa obesvarade fråga i samma spår. Det andra spåret
+  rör sig inte.
+- **Obesvarade frågor** finns kvar i gruppen och går att komma tillbaka till.
+- **Besvarade frågor** går att nå genom att svepa bakåt. De står som besvarade,
+  med svaret markerat och tiden, och svaret kan ändras där (se §7).
+- **Indikatorn** är diskreta prickar, till exempel `• ● •`, utan "2 av 5" och
+  utan stapel. Den visar var i gruppen man är, inte hur mycket som återstår.
+- Knappen Byt ersätts av pilarna, som också syns på telefonen.
 
-1. **Grundstruktur** (i dag b1, 8 frågor): formation, formation med och utan
-   boll, presshöjd, presskaraktär, speluppbyggnad, agerande vid bollvinst och
-   bollförlust.
-2. **Beteenden och mönster** (b2, 53 frågor).
-3. **Taktiska samband och möjligheter** (b3, 19 frågor).
+## 5. Begriplighet och matchbild
 
-Åtgärder (Använd) och utvärderingar går att göra hela matchen, som i dag.
-
-## 3. Kunskapsläge per område och spår
-
-Motorn räknar för varje **område** (organisation, speluppbyggnad, press,
-försvar, bollvinst, bollförlust, kanter och djup, fasta situationer) hur långt
-vi vet:
-
-- En nivå är **känd** i ett område när minst ett giltigt svar finns på den
-  nivån (inte Oklart, inte inaktuellt).
-- Ett område som saknar frågor på en lägre nivå lånar spårets: försvar (bara
-  nivå 2) räknas som grundkänt när något område i samma spår har grundstruktur.
-
-Eftersom kunskapen räknas per område är spåren oberoende: **De har bollen** kan
-vara på nivå 3 i speluppbyggnad medan **Vi har bollen** fortfarande kartlägger
-presshöjden.
-
-### Poäng i stället för blockavdrag
-
-| I dag | Förslag |
-|---|---|
-| −20 per block före det aktuella (minuten) | −20 per nivå under frågans som **inte är känd i området**. Grundstrukturen klar efter tre minuter → beteendefrågorna kommer direkt. Tar det femton minuter kommer de efter femton. |
-| −10 per block efter det aktuella | Bort. En obesvarad grundfråga står kvar med full vikt tills området är känt. |
-| −15 efter minut 25 eller i andra halvlek | **Mättnad:** −15 på en fråga som inte kallats fram när området redan är känt på frågans nivå. Vi frågar inte mer av samma sort bara för att det finns frågor. Ingen minut. |
-
-Inget av detta är en spärr. En fråga som kallas fram (Problem/Möjlighet,
-en lösning som väntar på den, Fråga igen, ändrat underlag, halvtid) får inget
-avdrag, precis som i dag. Det som är under paketets tröskel
-(`min_question_score` 40) föreslås inte, och då kan appen vara tyst.
-
-### Prioritering, i ordning
-
-Allt finns redan i motorn utom nivåavdraget och mättnaden:
-
-1. Taktisk relevans: regelns styrka.
-2. Tidigare observationer: följdfrågan till det som just besvarades (+15).
-3. Informationsbehov: nivåavdrag och mättnad (nytt).
-4. Problem och Möjlighet: +10, och frågorna kommer oavsett nivå.
-5. Kritiska förutsättningar: en fråga som en lösning väntar på (+20).
-6. Förändringar: Fråga igen, ändrat underlag, halvtid.
-
-## 4. Dynamisk återgång
-
-I dag: ett ändrat svar gör det som byggde på det inaktuellt
-("Kontrollera: det den bygger på har ändrats"), **De har ändrat sig** öppnar
-ett område på nytt för alla ledare, och efter halvtid kommer grundfrågorna
-igen.
-
-Nytt: **när ett grundsvar ändras** (formation, presshöjd, speluppbyggnad och
-så vidare) sjunker områdets kunskap till nivå 1. Områdets svar på nivå 2 och 3
-blir "ompröva" och kan komma tillbaka som Kontrollera-frågor. De sparas i
-historiken och räknas inte som kunskap förrän de bekräftats igen.
-
-Motståndarens spelarbyten registreras inte i rapporteringen i dag (bara våra
-egna). De täcks av **De har ändrat sig** tills vidare.
-
-## 5. Användarupplevelse
-
-### Matchläge
-
-Ingen tid och ingen räknare syns. Varje spår får en rad ovanför frågan med
-**område och vad vi redan vet**, och en rad under med **varför frågan är
-relevant**:
+Spårets kort:
 
 ```
-DE HAR BOLLEN                                    Byt
-Speluppbyggnad · Vi vet: kort uppspel
-Vem söker ytterbacken när han får bollen?
-Eftersom de bygger kort via ytterbacken
-[ Central MF ] [ Yttermittfältare ] [ Långt ] [ Oklart ]
+VI HAR BOLLEN – Deras press                      ‹ • ● • ›
+Det vi vet: Hög press · Två i första linjen
+Finns det yta för våra ytterbackar?
+Syfte: Undersöker hur vi kan spela förbi deras press.
+[ Ja, ofta ] [ Ibland ] [ Nej ] [ Oklart ]
 ```
 
-- "Vi vet" visas bara när det finns något, med högst två svar i kortform.
-- Varför-raden är regelns förklaring. En grundfråga utan regel har ingen.
-- Raden "Det de brukar göra" står kvar för beteendefrågor.
-- Finns ingen fråga, rekommendation eller utvärdering är spåret tyst ("Inget
-  att fråga just nu.") och mittrutan tom.
+- **Rubriken** är spåret och frågans område.
+- **"Det vi vet"** visar högst två giltiga svar som grenen eller området redan
+  har, i kortform. Raden syns inte när inget finns.
+- **"Syfte"** är frågans skäl, i första hand grenens: sambandets korta text
+  eller "Behövs för HITTA FRIA". Annars regelns egen förklaring. En generisk
+  text visas inte; då står ingen syftesrad.
+- **"Det de brukar göra"** visas inte längre på alla beteendefrågor. Paketet
+  får ett valfritt fält `hint` per fråga, och bara där det behövs.
+- **Matchbilden** står som en rad under matchhuvudet på alla storlekar, även på
+  telefonen, och uppdateras vid varje svar, till exempel
+  `4-4-2 · Hög styrande press · Kort uppspel · Kantorienterat`. Ett tryck fäller
+  ut den, som i dag på bredare skärmar.
 
-### Fördjupat
+## 6. Problem och Möjlighet som konkreta situationer
 
-- Blockmenyn med räknare tas bort.
-- "Grundbilden 0–5 min" vid frågan blir område och nivå, till exempel
-  "Press · Beteenden och mönster".
+**Varför de inte märktes i mobiltestet**, enligt koden (att bekräftas i S2:s
+test):
+- markeringen gällde ett helt område och gav bara +10 till frågor som ofta
+  redan var besvarade eller låg i det andra spåret,
+- lösningarna rankades bara högre inom sin kategori,
+- ingenting på skärmen visade att något hade aktiverats.
 
-## 6. Paketformatet
+**Förslag:** paketet får en lista `situations` med konkreta situationer. Varje
+situation har typ (problem eller möjlighet), spår och område, samt de frågor,
+samband och lösningar den pekar på. Exempelpaketet får sex situationer:
 
-- `blocks` betyder nivåer i den ordning de står. `from_minute`/`to_minute`
-  blir valfria och används inte.
-- `suggestions_per_block` accepteras fortfarande men används inte (redan
-  sedan Matchläge).
-- `context.blocks` i ett regelvillkor (oanvänt) varnas av valideringen och
-  räknas som uppfyllt, så att äldre paket inte går sönder.
-- Exempelpaketet blir 0.7.0: nivåernas namn byts och minuterna tas bort.
-  Inga frågor eller lösningar läggs till.
-- Beslutets kontext sparar områdets kunskapsnivå i stället för blocket. Äldre
-  beslut behåller sitt block.
-- Ingen databasmigrering.
+| Situation | Typ | Spår | Pekar på |
+|---|---|---|---|
+| Vi fastnar i uppspelet | Problem | Vi har bollen | deras press → Pressen lämnar en fri spelare → HITTA FRIA |
+| De spelar förbi vår press | Problem | De har bollen | uppspelsväg → Kantuppspelet söker en pressbar mittfältare → STÄNG INSIDAN / FÄLLA MITTEN |
+| De spelar igenom oss centralt | Problem | De har bollen | centrala vägar och samma samband |
+| Vi förlorar andrabollar | Problem | De har bollen | frågor om andrabollar, ingen färdig kedja än |
+| Det finns yta bakom deras ytterbackar | Möjlighet | Vi har bollen | restförsvaret → Svagt restförsvar → ANFALL RESTEN |
+| Det finns yta centralt bakom deras press | Möjlighet | Vi har bollen | pressen och vår 6:a → HITTA FRIA |
 
-## 7. Samordning med tidigare uppdrag
+**Så går det till:**
+1. Tränaren trycker **Problem** eller **Möjlighet** i knappraden och väljer en
+   situation ur en kort lista. Valet registreras som i dag, med situationen i
+   flaggans detaljer. Ingen migrering behövs.
+2. **Ett fokusband** visar vad som aktiverats, till exempel
+   `Fokus: Vi fastnar i uppspelet · Avsluta`. Det syns på alla enheter.
+3. **Tidigare svar återanvänds.** Det som redan är besvarat frågas inte igen
+   och syns i "Det vi vet".
+4. **Situationens frågor går först** i sitt spår, i den vanliga gruppen.
+   Ingen separat motor eller frågeformulär.
+5. **Situationens lösningar går först.** De blir Rekommenderad först när
+   förutsättningarna är bekräftade, och förutsättningarna går före allt annat
+   tills dess.
+6. Utvärdering sker som vanligt.
+7. **Avsluta** stänger fokuset. Markeringen sparas i historiken som avslutad,
+   och den ordinarie analysen tar över.
 
-- **Responsivitet:** inga nya ytor. Raderna i spåret följer samma regler (ingen
-  klippt text, 48 px knappar).
-- **Problem och Möjlighet:** oförändrat, och markeringen tar fram frågor på alla
-  nivåer.
-- **Svepbara observationsfrågor och begriplighet:** de uppdragen finns inte i
-  den här sessionen eller i repot. Förslaget behåller ett spår per sida med
-  en fråga i taget och knappen Byt. Ett svep kan senare ersätta Byt och bläddra
-  bland spårets frågor utan att motorn ändras.
+Äldre markeringar per område läses som förut.
 
-## 8. Steg
+## 7. Omprövning: rättelse eller förändring
 
-| Steg | Innehåll |
+När tränaren ändrar ett svar ställer appen frågan en gång:
+**Rätta** (det var fel) eller **De har ändrat sig** (det har hänt något).
+
+- **Rätta:** det nya svaret ersätter det gamla. Bara det som byggde på det
+  gamla svaret och inte längre håller blir "ompröva".
+- **De har ändrat sig:** det gamla svaret sparas i historiken med sin tid, och
+  det nya gäller från nu. Bara de svar, samband och lösningar vars villkor läser
+  den ändrade frågan och inte längre håller blir "ompröva".
+
+I båda fallen gäller:
+- Andra svar på högre nivå ligger kvar som kunskap. Om presshöjden ändras
+  försvinner inte det vi vet om deras uppspel.
+- Ett svar som ska omprövas kommer tillbaka som en Kontrollera-fråga i sin
+  grupp.
+- Historiken bevaras.
+
+**De har ändrat sig** per område och halvtidsfrågan finns kvar som i dag.
+
+## 8. Fördjupat läge
+
+- **Blockmenyn tas bort.** I stället finns områdesnavigering med flikar:
+  Press, Speluppbyggnad, Försvar, Omställningar och Fasta situationer.
+- **Varje flik visar alla områdets frågor**, grupperade efter nivå, oavsett
+  hur motorn prioriterar just nu. Tränaren kan fördjupa sig fritt.
+- **En flik "Föreslaget"** visar motorns ordning, som i dag.
+- **Vid frågan** står område och nivå, till exempel
+  "Press · Beteenden och mönster", i stället för "Grundbilden 0–5 min".
+
+## 9. Paketformat och bakåtkompatibilitet
+
+- **Block blir nivåer:** `blocks` betyder nivåer i den ordning de står.
+  `from_minute`/`to_minute` blir valfria och används inte.
+- **`suggestions_per_block`** accepteras men används inte.
+- **`context.blocks` i regelvillkor.** Jag har kontrollerat var det används:
+  - exempelpaketet har inga kontextvillkor,
+  - testdatabasens enda sparade paket (Eksjö, team, fem versioner) har inga
+    kontextvillkor och inga block,
+  - livedatabasen har inga paket.
+
+  Villkoret räknas ändå aldrig som uppfyllt. **Vid import** stoppas ett paket
+  som använder det, med ett tydligt fel. **Vid läsning** av ett äldre sparat
+  paket stängs bara den regeln av, och biblioteket visar en varning. Inget
+  annat i paketet påverkas.
+- **Nya fält:** `situations` (§6) och `hint` per fråga (§5). Båda är valfria.
+- **Exempelpaketet blir 0.7.0** med nivånamn, utan minuter, och med sex
+  situationer och tre kompletta kedjor (§10). Observationsbanken byggs inte
+  ut. Högst ett fåtal frågor läggs till där en kedja saknar en länk, till
+  exempel "Finns det yta för våra ytterbackar?".
+- **Historiska analyser:**
+  - sparade poster behåller sitt block,
+  - nya beslut sparar områdets nivå,
+  - inget raderas och ingen databasmigrering behövs.
+
+## 10. Kompletta kedjor att verifiera först
+
+1. **Vi fastnar i uppspelet:** presshöjd hög → två i första linjen → ytterbacken
+   fri → HITTA FRIA → Använd → Fungerar.
+2. **De spelar förbi vår press:** kort uppspel → via kanten → in till central
+   spelare → STÄNG INSIDAN → Använd → Delvis.
+3. **Yta bakom deras ytterbackar:** motpress vid bollförlust → svagt
+   restförsvar → ANFALL RESTEN → Använd → För tidigt, och sedan Fungerar.
+
+## 11. Byggordning
+
+| Steg | Innehåll | Bygger på |
+|---|---|---|
+| S1 Motorn | Värde per gren (§3), nivåer, borttagen tidsstyrning, rättelse eller förändring med omprövning bara av det som påverkas (§7). | – |
+| S2 Situationer | `situations` i paketet, i markeringen, i motorn och i lösningarna. Exempelpaketet 0.7.0 med kedjorna, validering och kompatibilitet (§9). | S1 |
+| S3 Matchläge | Spårgrupper med svep, pilar, tangenter och prickar. Rubrik, Det vi vet, Syfte, matchbildsraden, fokusbandet och situationslistan. Alla layouter från R1–R5. | S1, S2 |
+| S4 Fördjupat | Områdesflikar i stället för blockmenyn, område och nivå vid frågan. | S1 |
+| S5 Verifiering | Scenarierna i §12 som automatiska tester och simulering, och i en öppnad testmatch i webbläsaren i telefon-, surfplatte- och datorstorlek, med skärmbilder. | S1–S4 |
+
+Varje steg sparas som en egen commit. Ingen push och ingen deploy utan
+godkännande.
+
+## 12. Verifiering
+
+Automatiskt: motor- och skärmtester samt simulering. I en öppnad testmatch:
+skärmbilder i tre storlekar.
+
+| Scenario | Hur |
 |---|---|
-| K1 | Motorn: nivåer, kunskapsläge per område, nivåavdrag och mättnad. Ta bort `blockAt`, blockvalet och minut-25-avdraget. |
-| K2 | Återgång: ändrat grundsvar sänker områdets nivå och gör högre svar till "ompröva". |
-| K3 | Skärmen: Matchlägets rader för område, vi vet och varför. Fördjupat utan blockmeny, med område och nivå vid frågan. |
-| K4 | Paket 0.7.0, validering, tester och simulering med snabb tränare (grund klar efter tre minuter), långsam tränare (femton minuter), spår i olika takt, ändrad formation och halvtid. |
+| Grundstrukturen klar efter tre minuter | Simulering: beteendefrågor föreslås direkt efter grundsvaren, oavsett minut. |
+| Grundstrukturen klar efter femton minuter | Simulering: samma ordning, bara senare, och inget "försenat". |
+| Spåren i olika takt | Motortest: De har bollen på nivå 3 medan Vi har bollen har obesvarade grundfrågor. |
+| Svep förbi en obesvarad fråga | Skärmtest: svep byter fråga, inget svar sparas, och frågan finns kvar i gruppen. |
+| Lösning trots andra obesvarade frågor | Motortest: HITTA FRIA blir Rekommenderad med obesvarade frågor i andra grenar. |
+| Ett problem ändrar prioriteringen | Motor- och skärmtest: Vi fastnar i uppspelet ger fokusband och pressfrågorna först. |
+| En möjlighet leder till en lösning | Kedja 3 hela vägen till utvärdering. |
+| Pressen ändras utan att annat försvinner | Motortest: "De har ändrat sig" på presshöjden. Uppspelssvaren står kvar och bara pressgrenarna omprövas. |
+| Tio minuter utan blick | Simulering: ingen kö, och de mest relevanta frågorna visas vid återkomst. |
+| Inget att fråga | Motor- och skärmtest: spåren är tysta och mittrutan tom. |
+| Mobil, surfplatta och dator | Skärmtester i de åtta storlekarna från R5 och testmatch i tre storlekar. |
 
-## 9. Beslut att ta
+Kvar att prova för hand: på planen med telefonen, svepet med tummen, och två
+ledare på olika enheter samtidigt.
 
-1. **När en nivå är känd:** minst ett giltigt svar på nivån i området
-   (föreslås), eller alla nivåns frågor i området?
-2. **Avdragen:** −20 per okänd nivå och −15 för mättnad, i stället för block-
-   och minutavdragen?
-3. **Ändrat grundsvar:** sänks områdets nivå och blir högre svar "ompröva"?
-4. **Matchläge:** en rad för område och vad vi vet, och en rad för varför?
-5. **Fördjupat:** blockmenyn bort?
-6. **Motståndarens byten:** bara via De har ändrat sig tills vidare?
+## 13. Beslut att ta
+
+1. **Värdena i §3** som testvärden: +25 kritisk förutsättning, +20 bekräfta,
+   +15 ny möjlighet och problem, −15 ingen tydlig nytta.
+2. **Gruppen:** 3–5 frågor, fast ordning, besvarade nås bakåt, prickar som
+   indikator, och pilar ‹ › på alla storlekar i stället för Byt.
+3. **Situationerna:** de sex i §6 i exempelpaketet, valda ur en kort lista
+   bakom Problem och Möjlighet, med fokusband och Avsluta.
+4. **Ändrat svar:** appen frågar Rätta eller De har ändrat sig.
+5. **Matchbildsraden** syns även på telefonen.
+6. **Fördjupat:** områdesflikar plus Föreslaget.
+7. **`context.blocks`:** stoppas vid import och stängs av vid läsning, aldrig
+   uppfyllt.
+8. **Innehållet:** tre kompletta kedjor (§10) och högst ett fåtal nya frågor.
