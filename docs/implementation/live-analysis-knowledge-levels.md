@@ -370,12 +370,39 @@ situation, två aktiva instruktioner och en rekommendation
 | ![360×640](live-analysis-knowledge/360x640-analys.png) | ![390×844](live-analysis-knowledge/390x844-analys.png) |
 | ![768×1024](live-analysis-knowledge/768x1024-analys.png) | ![1366×768 med panel](live-analysis-knowledge/1366x768-delad-med-panel.png) |
 
+### Provat i en öppnad match (2026-12-14)
+
+På test.teamzoneapp.se, byggt från 5941996, i matchen "Mot Lunch" (en
+gammal testmatch vars klocka står och går):
+
+- **1366×768, delad arbetsyta:** ‹ › bytte fråga i Vi har bollen, ett
+  svar med ett tryck uppdaterade kortet om vägen mot en lösning direkt
+  (Grund växte, Återstår krympte).
+- **Problem "De spelar förbi vår press":** fokusbandet kom, De har bollen
+  bytte till situationens fråga, Vi har bollen stod kvar. Med Insida
+  blev kortet "MÖJLIG STÄNG INSIDAN – Återstår: … (sett en gång)". Efter
+  en annan fråga kom "Ser du det igen?", och vid bekräftelsen blev det en
+  rekommendation med Använd, med andra frågor kvar.
+- **Använd och två utvärderingar** (Fungerar, Delvis): instruktionen stod
+  kvar överst, "Senast: Delvis", och FÄLLA MITTEN visades som nästa väg.
+- **390×844:** samma läge. Ett svep med musen bytte fråga utan svar.
+  Avsluta tog bort bandet.
+- **768×1024:** frågan jag svept till stod kvar efter storleksbytet.
+  Instruktionen och vägen mot en lösning sida vid sida.
+- **Fördjupat:** "Föreslaget ▾" i toppraden, nivån vid frågan, fliken
+  Press med frågorna per nivå och svaren.
+- Inga fel i konsolen.
+
+**Iakttagelser att ta ställning till:**
+
+- **Grund visar ibland frågans namn, inte svaret** ("Grund: Presshöjd"
+  i stället för "Hög press") när inget taktiskt samband håller än.
+- **Upp till åtta prickar** per spår: fem öppna och tre besvarade.
+- **En fråga med ett gammalt, ej längre gällande svar** visas markerad
+  men med "Syfte", inte "Ser du det igen?".
+
 ### Kvar
 
-- **Prova i en öppnad match.** Inloggningen godtar bara listade adresser,
-  så appen kan inte provas lokalt mot testdatabasen. Det kräver att den
-  läggs ut på testwebben och i appen på telefonen, vilket väntar på
-  godkännande.
 - **En riktig surfplatta** och **två fysiska enheter samtidigt.**
 - **Användning på plan** (plan §10 i Matchläge).
 - **Läsbördan:** ska "Vi vet" eller "Syfte" kortas om testet på plan visar
