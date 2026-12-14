@@ -17,10 +17,12 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.d
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_tracks.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_layout.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_focus.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_path.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_side.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_track.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/solutions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_focus.dart';
 
 /// Below this height, with the middle box shown, only the stronger track
 /// shows: nothing has to scroll (§7).
@@ -75,6 +77,13 @@ class _MatchModeBodyState extends State<MatchModeBody> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // The coach's chosen situation, above everything, in the
+              // same place on every screen.
+              if (controller.focus != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: FocusBand(controller: controller),
+                ),
               Expanded(child: body),
               if (bar != null && layout != MatchLayout.wide) bar,
             ],
@@ -107,6 +116,8 @@ class _MatchModeBodyState extends State<MatchModeBody> {
                 parts.track(track),
                 const SizedBox(height: 8),
               ],
+              // The match picture in one line, on a phone too (2026-12-14).
+              MatchPictureLine(controller: parts.controller),
               if (!parts.middle)
                 // Nothing to use yet: Fler still lists what fits, and the
                 // coach's own instruction.
@@ -202,6 +213,11 @@ class _MatchModeBodyState extends State<MatchModeBody> {
                       controller: parts.controller,
                       solution: parts.recommendation!,
                     )
+                  : parts.path != null
+                  ? MatchPath(
+                      controller: parts.controller,
+                      solution: parts.path!,
+                    )
                   : const SizedBox.shrink(),
             ),
           ],
@@ -278,6 +294,11 @@ class _MatchModeBodyState extends State<MatchModeBody> {
                           MatchRecommendation(
                             controller: controller,
                             solution: parts.recommendation!,
+                          )
+                        else if (parts.path != null)
+                          MatchPath(
+                            controller: controller,
+                            solution: parts.path!,
                           ),
                         if (!parts.middle) const _NothingNow(),
                       ],
@@ -306,7 +327,8 @@ class _MatchModeBodyState extends State<MatchModeBody> {
 /// What every layout places: the tracks and the middle box.
 class _Parts {
   _Parts(this.controller, this.keys)
-    : questions = controller.trackQuestions,
+    : groups = controller.trackGroups,
+      questions = controller.trackQuestions,
       activeItems = MatchActive.active(controller),
       recommendation = controller.recommendation {
     // A new recommendation under the instruction in force only where no
@@ -317,22 +339,28 @@ class _Parts {
     showRecommendation =
         recommendation != null &&
         !busyAreas.contains(recommendation!.response.area);
+    // The way towards a solution only where no recommendation stands:
+    // one thing at a time (2026-12-14).
+    path = showRecommendation ? null : pathToSolution(controller);
   }
 
   final LiveWorkspaceController controller;
   final Map<String, GlobalKey> keys;
+  final Map<String, TrackGroup> groups;
   final Map<String, QuestionSuggestion> questions;
   final List<AnalysisItem> activeItems;
   final SolutionSuggestion? recommendation;
   late final bool showRecommendation;
+  late final SolutionSuggestion? path;
 
-  bool get middle => activeItems.isNotEmpty || showRecommendation;
+  bool get middle =>
+      activeItems.isNotEmpty || showRecommendation || path != null;
 
   Widget track(String track) => MatchTrack(
     key: keys[track],
     controller: controller,
     track: track,
-    suggestion: questions[track],
+    group: groups[track] ?? TrackGroup.empty,
   );
 
   Widget tracksSideBySide() => Row(
@@ -357,7 +385,11 @@ class _Parts {
           solution: recommendation!,
         )
       else if (showRecommendation)
-        MatchRecommendation(controller: controller, solution: recommendation!),
+        MatchRecommendation(controller: controller, solution: recommendation!)
+      // On a phone the instruction in force keeps the room: the way
+      // towards a solution only shows when nothing is in force.
+      else if (path != null && activeItems.isEmpty)
+        MatchPath(controller: controller, solution: path!),
     ],
   );
 }

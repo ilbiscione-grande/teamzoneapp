@@ -93,11 +93,11 @@ class LiveWorkspaceController extends ChangeNotifier {
   /// answered, skipped, or the coach asks for something else.
   String? _shown;
 
-  /// What each match-mode track shows (track → question id), kept while
-  /// it is worth asking so nothing moves under the coach's thumb; and the
-  /// questions set aside with Byt (2026-12-13).
-  final _trackShown = <String, String>{};
-  final _passed = <String>{};
+  /// Each match-mode track's group (2026-12-14, svepbara frågor): the
+  /// questions in their places, and the one in front of the coach. Kept
+  /// so nothing moves under the thumb.
+  final _groupIds = <String, List<String>>{};
+  final _trackShown = <String, String?>{};
   EngineResult? _result;
   List<SolutionSuggestion>? _all;
 
@@ -207,29 +207,42 @@ class LiveWorkspaceController extends ChangeNotifier {
 
   String? _recommended;
 
-  /// The match mode's questions: at most one per track, Vi har bollen
-  /// first. A question stays in its track until it is answered, set
-  /// aside or no longer worth asking.
-  Map<String, QuestionSuggestion> get trackQuestions {
-    final picked = pickTracks(
-      content,
-      result.suggestions,
-      shown: _trackShown,
-      passed: _passed,
-    );
-    _trackShown
-      ..clear()
-      ..addAll({
-        for (final entry in picked.entries) entry.key: entry.value.question.id,
-      });
-    return picked;
+  /// Each track's group of questions (2026-12-14): one shown, the rest
+  /// a swipe away, answered ones kept to look at and correct.
+  Map<String, TrackGroup> get trackGroups {
+    final answered = state.answers.keys.toSet();
+    final groups = <String, TrackGroup>{};
+    for (final track in tracks) {
+      final group = groupTrack(
+        content,
+        result.suggestions,
+        track,
+        before: _groupIds[track] ?? const [],
+        current: _trackShown[track],
+        answered: answered,
+      );
+      _groupIds[track] = group.ids;
+      _trackShown[track] = group.current;
+      groups[track] = group;
+    }
+    return groups;
   }
 
-  /// Byt: the next question in [track]; this one comes back later.
-  void pass(String track) {
-    final id = _trackShown.remove(track);
-    if (id == null) return;
-    _passed.add(id);
+  /// The match mode's questions to ask: at most one per track, the one
+  /// in front of the coach.
+  Map<String, QuestionSuggestion> get trackQuestions => {
+    for (final entry in trackGroups.entries)
+      if (entry.value.shown != null) entry.key: entry.value.shown!,
+  };
+
+  /// A swipe (or an arrow) in [track]: another question in front,
+  /// nothing answered.
+  void moveInTrack(String track, int delta) {
+    final group = trackGroups[track];
+    if (group == null) return;
+    final to = moveInGroup(group, delta);
+    if (to == group.current) return;
+    _trackShown[track] = to;
     _changed();
   }
 
@@ -300,7 +313,11 @@ class LiveWorkspaceController extends ChangeNotifier {
     final askedAgain = ask != null && ask != QuestionAsk.first;
     final same = previous != null && setEquals(answerValues(previous), values);
     if (same && !askedAgain) return;
-    _passed.remove(question.id);
+    // Answered in front of the coach: the track moves on to its best
+    // open question.
+    for (final entry in _trackShown.entries.toList()) {
+      if (entry.value == question.id) _trackShown[entry.key] = null;
+    }
     _recommended = null;
     final item = records.answer(
       question,

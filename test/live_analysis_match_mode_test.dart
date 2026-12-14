@@ -54,25 +54,43 @@ void main() {
     expect(tester.getTopLeft(us).dy, usTop);
   });
 
-  testWidgets('Byt sets a question aside; it comes back later', (tester) async {
+  testWidgets('a swipe brings another question, never an answer', (
+    tester,
+  ) async {
     final run = _Run(tester, content, const Size(390, 844));
     await run.open();
     final first = run.questionIn('them');
     final second = run.questionIn('us');
-    await run.touch(find.byKey(const Key('mm-pass-them')));
-    expect(run.questionIn('them'), isNot(first));
+    // A swipe to the left: the next in the group.
+    await tester.fling(
+      find.byKey(const Key('mm-track-them')),
+      const Offset(-300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    final swiped = run.questionIn('them');
+    expect(swiped, isNot(first));
     // Nothing registered, and the other track untouched.
     expect(run.kind('answer'), isEmpty);
     expect(run.questionIn('us'), second);
-    // Set aside, not gone: with every other one passed too, it is back.
-    final passed = {first};
-    for (var i = 0; i < 20; i++) {
-      final now = run.questionIn('them');
-      if (now == null || passed.contains(now)) break;
-      passed.add(now);
-      await run.touch(find.byKey(const Key('mm-pass-them')));
+    // The arrow back: the first again, in its place.
+    await run.touch(find.byKey(const Key('mm-prev-them')));
+    expect(run.questionIn('them'), first);
+    // Answer the second after all, in any order: it stays a swipe away
+    // to look at and correct.
+    await run.touch(find.byKey(const Key('mm-next-them')));
+    expect(run.questionIn('them'), swiped);
+    await run.answer('them');
+    expect(run.kind('answer'), hasLength(1));
+    expect(run.questionIn('them'), isNot(swiped));
+    for (var i = 0; i < 6 && run.questionIn('them') != swiped; i++) {
+      await run.touch(find.byKey(const Key('mm-prev-them')));
     }
-    expect(passed, contains(run.questionIn('them')));
+    expect(run.questionIn('them'), swiped);
+    expect(find.byKey(Key('mm-answered-$swiped')), findsOneWidget);
+    // No progress anywhere: dots only, no count.
+    expect(find.byKey(const Key('mm-dots-them')), findsOneWidget);
+    expect(find.textContaining('/'), findsNothing);
   });
 
   testWidgets('a pattern says so; answer buttons are big enough', (
@@ -145,6 +163,81 @@ void main() {
       asked.intersection({'q.wide.path', 'q.bu.route', 'q.wide.cm_sensitive'}),
       isNotEmpty,
     );
+  });
+
+  // 2026-12-14: Problem and Möjlighet as concrete situations – a
+  // priority, not a lock.
+  testWidgets('a problem chosen: in focus, first, and ended with Avsluta', (
+    tester,
+  ) async {
+    final run = _Run(tester, content, const Size(390, 844));
+    run.given('q.press.height', ['high'], times: 2);
+    await run.open();
+    final them = run.questionIn('them');
+    await run.touch(find.byKey(const Key('live2-problem')));
+    await run.touch(
+      find.byKey(const Key('live2-situation-sit.stuck_build_up')),
+    );
+    expect(find.byKey(const Key('live2-focus')), findsOneWidget);
+    expect(find.textContaining('Vi fastnar i uppspelet'), findsOneWidget);
+    // Its question in front in Vi har bollen, with why…
+    final own = content.situation('sit.stuck_build_up')!.questions;
+    final us = run.questionIn('us')!;
+    expect(own, contains(us));
+    // …what was answered already is used, not asked again…
+    expect(us, isNot('q.press.height'));
+    // …and the other track still works.
+    expect(run.questionIn('them'), isNotNull);
+    expect(run.questionIn('them'), them);
+    await run.answer('them');
+    // Two given before, one now.
+    expect(run.kind('answer'), hasLength(3));
+    // Avsluta: the ordinary guided analysis again, the flag kept resolved.
+    await run.touch(find.byKey(const Key('live2-focus-end')));
+    expect(find.byKey(const Key('live2-focus')), findsNothing);
+    final flag = run.kind('flag').single;
+    expect(flag['detail']['situation'], 'sit.stuck_build_up');
+    expect(flag['status'], 'resolved');
+  });
+
+  testWidgets('the way towards a solution, then the recommendation', (
+    tester,
+  ) async {
+    final run = _Run(tester, content, const Size(390, 844));
+    run.given('q.press.height', ['high'], times: 2);
+    run.given('q.press.free_player', ['fb']);
+    await run.open();
+    // What it rests on and what is left, no button to use it yet.
+    expect(find.byKey(const Key('mm-path')), findsOneWidget);
+    expect(find.byKey(const Key('mm-path-resp.find_free_man')), findsOneWidget);
+    expect(find.byKey(const Key('mm-path-left')), findsOneWidget);
+    expect(find.byKey(const Key('mm-use')), findsNothing);
+    // What we know shows above the question.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('mm-track-us')),
+        matching: find.textContaining('Vi vet'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('confirmed: it can be used while other questions are open', (
+    tester,
+  ) async {
+    final run = _Run(tester, content, const Size(390, 844));
+    run.given('q.press.height', ['high'], times: 2);
+    run.given('q.press.free_player', ['fb'], times: 2);
+    await run.open();
+    expect(find.byKey(const Key('mm-path')), findsNothing);
+    expect(
+      find.byKey(const Key('mm-recommend-resp.find_free_man')),
+      findsOneWidget,
+    );
+    // Other questions still open: nothing has to be answered first.
+    expect(run.questionIn('us'), isNotNull);
+    await run.touch(find.byKey(const Key('mm-use')));
+    expect(run.kind('decision').single['status'], 'active');
   });
 
   testWidgets('Fördjupat and back, kept on the device', (tester) async {
@@ -223,9 +316,11 @@ void main() {
         '${decision == null ? 'none' : run.server.items[decision]!['status']}, '
         '${run.kind('evaluation').length} evaluations',
       );
-      // A glance of a few seconds (§18): reading included.
-      expect(average, lessThanOrEqualTo(5));
-      expect(longest, lessThanOrEqualTo(9));
+      // A glance of a few seconds (§18): reading included. The lines that
+      // say what we know and why a question is asked (2026-12-14) cost
+      // about a second a glance: 4.5 s before, under 6 s with them.
+      expect(average, lessThanOrEqualTo(6));
+      expect(longest, lessThanOrEqualTo(10));
       expect(decision, isNotNull, reason: 'a recommendation came up');
       expect(run.server.items[decision]!['status'], 'active');
       expect(run.kind('evaluation'), isNotEmpty);
@@ -247,6 +342,7 @@ class _Run {
   final _start = DateTime.utc(2026, 12, 13, 18);
   var _minute = 0;
   var _given = 0;
+  final _known = <String, String>{};
   var scrolls = 0;
 
   /// Attention spent, in seconds: a tap 1 s, a scroll 1 s, reading at
@@ -395,13 +491,22 @@ class _Run {
     if (question == null) return false;
     final card = find.byKey(Key('mm-track-$track'));
     // What there is to read: the question, why it is asked, the answers –
-    // not the track's name or Byt, which stand in the same place.
+    // not the track's name, which stands in the same place, nor what we
+    // know when it has not changed since the last look (2026-12-14).
     var words = 0;
     for (final text
         in find.descendant(of: card, matching: find.byType(Text)).evaluate()) {
       final data = (text.widget as Text).data ?? '';
-      if (data == 'Byt' || data.endsWith('HAR BOLLEN')) continue;
+      final key = text.widget.key;
+      if (key == Key('mm-known-$track')) {
+        if (_known[track] == data) continue;
+        _known[track] = data;
+      }
       words += _words(data);
+      if (Platform.environment['MM_DUMP'] != null) {
+        // ignore: avoid_print
+        print('  [$track] $data');
+      }
     }
     read(words);
     final want = preferred[question];

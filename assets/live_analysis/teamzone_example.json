@@ -60,6 +60,7 @@
     {"id": "q.shape.without_ball", "block": "b1", "area": "organisation", "type": "formation", "suggested": true, "track": "us", "priority": 60,
      "label": {"sv": "Formation utan boll", "en": "Formation without the ball"}},
     {"id": "q.press.height", "block": "b1", "area": "press", "type": "single", "suggested": true, "priority": 85,
+     "short": {"sv": "Press", "en": "Press"},
      "label": {"sv": "Presshöjd", "en": "Press height"},
      "answers": [
        {"id": "high", "label": {"sv": "Hög", "en": "High"}, "factors": ["press.high"]},
@@ -76,6 +77,7 @@
        {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
      ]},
     {"id": "q.build_up.type", "block": "b1", "area": "build_up", "type": "single", "suggested": true, "priority": 85,
+     "short": {"sv": "Uppspel", "en": "Build-up"},
      "label": {"sv": "Speluppbyggnad", "en": "Build-up"},
      "answers": [
        {"id": "short", "label": {"sv": "Kort", "en": "Short"}, "factors": ["build_up.short"]},
@@ -90,6 +92,7 @@
        {"id": "varies", "label": {"sv": "Varierande", "en": "Varies"}, "meaning": "varies"}
      ]},
     {"id": "q.on_loss.type", "block": "b1", "area": "on_loss", "type": "single", "suggested": true, "priority": 75,
+     "short": {"sv": "Vid bolltapp", "en": "On loss"},
      "label": {"sv": "Vid bollförlust", "en": "When they lose the ball"},
      "answers": [
        {"id": "counter_press", "label": {"sv": "Direkt återerövring", "en": "Counter-press"}, "factors": ["on_loss.counter_press"]},
@@ -177,6 +180,7 @@
        {"id": "theirs", "label": {"sv": "De vinner", "en": "They win"}}
      ]},
     {"id": "q.long.second_ball", "block": "b2", "area": "build_up", "type": "outcome", "priority": 70,
+     "short": {"sv": "Andraboll", "en": "Second ball"},
      "hint": {"sv": "Vem som oftast vinner den", "en": "Who usually wins it"},
      "label": {"sv": "Andrabollen", "en": "Second ball"},
      "answers": [
@@ -231,6 +235,7 @@
        {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies"}
      ]},
     {"id": "q.press.direction", "block": "b2", "area": "press", "type": "direction", "priority": 65,
+     "short": {"sv": "Styr", "en": "Steer"},
      "label": {"sv": "Pressriktning", "en": "Press direction"},
      "answers": [
        {"id": "outside", "label": {"sv": "Ut mot kant", "en": "Out wide"}},
@@ -248,6 +253,7 @@
     {"id": "q.press.keeper", "block": "b2", "area": "press", "type": "yes_no_sometimes", "priority": 55,
      "label": {"sv": "Pressar de vår målvakt?", "en": "Do they press our keeper?"}},
     {"id": "q.press.free_player", "block": "b2", "area": "press", "type": "position", "priority": 60,
+     "short": {"sv": "Fri", "en": "Free"},
      "hint": {"sv": "Den som oftast blir fri när de pressar", "en": "The one usually left free when they press"},
      "label": {"sv": "Vem blir fri uppspelare?", "en": "Who is the free player?"},
      "answers": [
@@ -375,6 +381,7 @@
        {"id": "none", "label": {"sv": "Ingen", "en": "None"}, "meaning": "absent"}
      ]},
     {"id": "q.loss.rest_defence", "block": "b2", "area": "on_loss", "type": "single", "priority": 50,
+     "short": {"sv": "Restförsvar", "en": "Rest defence"},
      "hint": {"sv": "Hur många de brukar lämna bakom bollen", "en": "How many they usually leave behind the ball"},
      "label": {"sv": "Deras restförsvar", "en": "Their rest defence"},
      "answers": [
@@ -394,6 +401,7 @@
        {"id": "varies", "label": {"sv": "Varierar", "en": "Varies"}, "meaning": "varies", "exclusive": true}
      ], "allow_other": true},
     {"id": "q.six.space", "block": "b3", "area": "press", "type": "zone", "priority": 70,
+     "short": {"sv": "Yta", "en": "Space"},
      "label": {"sv": "Vilken yta öppnas?", "en": "Which space opens?"},
      "answers": [
        {"id": "central", "label": {"sv": "Centralt", "en": "Central"}},
@@ -415,6 +423,7 @@
        {"id": "none", "label": {"sv": "Inget", "en": "None"}, "meaning": "absent"}
      ]},
     {"id": "q.wide.path", "block": "b3", "area": "build_up", "type": "direction", "priority": 75,
+     "short": {"sv": "Från YB", "en": "From FB"},
      "label": {"sv": "Vart söker de från ytterbacken?", "en": "Where do they go from the full-back?"},
      "answers": [
        {"id": "inside", "label": {"sv": "Insida", "en": "Inside"}, "factors": ["fb.inside"]},
@@ -475,6 +484,7 @@
      ]},
 
     {"id": "q.space.cause", "block": "b3", "area": "wide_depth", "type": "single", "priority": 65,
+     "short": {"sv": "Ytan", "en": "Space"},
      "label": {"sv": "Hur uppstår ytan bakom deras ytterback?", "en": "How does the space behind their full-back appear?"},
      "answers": [
        {"id": "fb_steps", "label": {"sv": "Ytterbacken kliver", "en": "Full-back steps up"}},

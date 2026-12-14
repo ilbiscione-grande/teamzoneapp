@@ -228,16 +228,8 @@ void main() {
     tester,
   ) async {
     final run = _Run(tester, content, const Size(1366, 768));
-    // Every question in both tracks set aside.
-    for (final track in const ['us', 'them']) {
-      for (var i = 0; i < 60; i++) {
-        final pass = find.byKey(Key('mm-pass-$track'));
-        if (i == 0) await run.open();
-        if (pass.evaluate().isEmpty) break;
-        await tester.tap(pass);
-        await tester.pumpAndSettle();
-      }
-    }
+    // At the start: questions, but nothing to use yet.
+    await run.open();
     expect(find.byKey(const Key('mm-nothing')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

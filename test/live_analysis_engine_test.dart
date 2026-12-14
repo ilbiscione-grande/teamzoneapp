@@ -386,30 +386,44 @@ void main() {
     );
   });
 
-  test('two tracks: Vi har bollen and De har bollen, kept in place', () {
-    final suggestions = match().result.suggestions;
-    final picked = pickTracks(content, suggestions);
-    expect(picked.keys, [trackUs, trackThem]);
-    for (final entry in picked.entries) {
-      expect(trackOf(content, entry.value.question), entry.key);
+  test('two tracks, each a stable group to swipe through', () {
+    final m = match();
+    final suggestions = m.result.suggestions;
+    for (final track in tracks) {
+      final group = groupTrack(content, suggestions, track);
+      expect(group.ids.length, inInclusiveRange(1, groupSize));
+      for (final id in group.ids) {
+        expect(trackOf(content, content.question(id)!), track);
+      }
+      // The best in front.
+      expect(group.current, group.ids.first);
     }
-    // What a track shows stays while it is worth asking.
-    final other = suggestions.lastWhere(
-      (s) => trackOf(content, s.question) == trackThem,
-    );
-    final kept = pickTracks(
+    final them = groupTrack(content, suggestions, trackThem);
+    // A swipe: the next in front, nothing answered, places kept.
+    final next = moveInGroup(them, 1)!;
+    final moved = groupTrack(
       content,
       suggestions,
-      shown: {trackThem: other.question.id},
+      trackThem,
+      before: them.ids,
+      current: next,
     );
-    expect(kept[trackThem]!.question.id, other.question.id);
-    // Byt: set aside, the next comes.
-    final passed = pickTracks(
+    expect(moved.current, next);
+    expect(moved.ids, them.ids);
+    // Answered: kept behind to correct, the best open one in front.
+    m.answer(them.current!, ['4-4-2']);
+    final after = groupTrack(
       content,
-      suggestions,
-      passed: {picked[trackUs]!.question.id},
+      m.result.suggestions,
+      trackThem,
+      before: them.ids,
+      answered: m.answers.keys.toSet(),
     );
-    expect(passed[trackUs]!.question.id, isNot(picked[trackUs]!.question.id));
+    expect(after.ids, contains(them.current));
+    expect(after.current, isNot(them.current));
+    expect(after.open, isNot(contains(them.current)));
+    // Never past the first.
+    expect(moveInGroup(after, -99), after.ids.first);
   });
 
   test('context, count and decision conditions', () {
@@ -521,11 +535,12 @@ void main() {
     final m = match()
       ..answer('q.build_up.type', ['short'])
       ..answer('q.bu.route', ['wide']);
-    final picked = pickTracks(content, m.result.suggestions);
+    final them = groupTrack(content, m.result.suggestions, trackThem).shown!;
+    final us = groupTrack(content, m.result.suggestions, trackUs).shown!;
     // De har bollen is into their wide build-up (level 3) while Vi har
     // bollen still has the ground structure of their press to map.
-    expect(levelOf(content, picked[trackThem]!.question), 2);
-    expect(levelOf(content, picked[trackUs]!.question), 0);
+    expect(levelOf(content, them.question), 2);
+    expect(levelOf(content, us.question), 0);
   });
 
   test('their press changes: only what builds on it is looked at again', () {
