@@ -2,7 +2,7 @@
  "schema_version": 1,
  "package": {
   "key": "eksjo.a.core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "team",
   "extends": [
    "teamzone.core"
@@ -90,8 +90,26 @@
   {
    "id": "s_a11",
    "instruction": {
-    "sv": "Skapa lokalt överläge med YB, YF och närmaste CM.",
-    "en": "Skapa lokalt överläge med YB, YF och närmaste CM."
+    "sv": "Skapa lokalt överläge med närmaste spelare utan att förlora bredd, djupled eller balans.",
+    "en": "Skapa lokalt överläge med närmaste spelare utan att förlora bredd, djupled eller balans."
+   },
+   "variants": {
+    "central": {
+     "sv": "Använd en mötande 9:a, en inflyttande ytterforward eller en ytterback som går in centralt. Skapa en fri central spelare utan att förlora nödvändig bredd, djupled eller defensiv balans.",
+     "en": "Använd en mötande 9:a, en inflyttande ytterforward eller en ytterback som går in centralt. Skapa en fri central spelare utan att förlora nödvändig bredd, djupled eller defensiv balans."
+    },
+    "wide": {
+     "sv": "Skapa lokalt överläge på kanten med YB, YF och närmaste CM. Bortre YF håller bredden.",
+     "en": "Skapa lokalt överläge på kanten med YB, YF och närmaste CM. Bortre YF håller bredden."
+    },
+    "between_lines": {
+     "sv": "Fyll mellanytan med 8:an, 10:an och en mötande 9:a. Ytterforwards håller bredden.",
+     "en": "Fyll mellanytan med 8:an, 10:an och en mötande 9:a. Ytterforwards håller bredden."
+    },
+    "one_side": {
+     "sv": "Samla YB, YF och närmaste CM på ena sidan. Bortre YF håller bredd för spelvändningen.",
+     "en": "Samla YB, YF och närmaste CM på ena sidan. Bortre YF håller bredd för spelvändningen."
+    }
    }
   },
   {
@@ -162,6 +180,28 @@
    "instruction": {
     "sv": "Dynamisk övergång mellan 2+1 och tre aktiva pressare.",
     "en": "Dynamisk övergång mellan 2+1 och tre aktiva pressare."
+   },
+   "variants": {
+    "add_presser": {
+     "sv": "9:an kliver fram mellan våra två ytterforwards. Närmaste 8/10 kontrollerar det centrala passningsalternativet och 6:an säkrar bakom.",
+     "en": "9:an kliver fram mellan våra två ytterforwards. Närmaste 8/10 kontrollerar det centrala passningsalternativet och 6:an säkrar bakom."
+    },
+    "fewer_pressers": {
+     "sv": "Återgå till 2+1. Ytterforwards styr uppspelet och 9:an prioriterar centrala passningsvägar.",
+     "en": "Återgå till 2+1. Ytterforwards styr uppspelet och 9:an prioriterar centrala passningsvägar."
+    },
+    "steer": {
+     "sv": "Närmaste ytterforward styr bollhållaren mot önskad sida utan att öppna insidan. Övriga spelare behåller kontroll över sina prioriterade ytor.",
+     "en": "Närmaste ytterforward styr bollhållaren mot önskad sida utan att öppna insidan. Övriga spelare behåller kontroll över sina prioriterade ytor."
+    },
+    "mid_drops": {
+     "sv": "Behåll central kontroll när deras mittfältare faller ner i uppspelsstrukturen. Anpassa pressen efter bollens position och motståndarens struktur i stället för att automatiskt följa spelaren.",
+     "en": "Behåll central kontroll när deras mittfältare faller ner i uppspelsstrukturen. Anpassa pressen efter bollens position och motståndarens struktur i stället för att automatiskt följa spelaren."
+    },
+    "trigger": {
+     "sv": "Växla från styrande 2+1 till tre aktiva presspelare vid en identifierad presstrigger. Övriga spelare säkrar centrala alternativ och ytan bakom pressen.",
+     "en": "Växla från styrande 2+1 till tre aktiva presspelare vid en identifierad presstrigger. Övriga spelare säkrar centrala alternativ och ytan bakom pressen."
+    }
    }
   },
   {

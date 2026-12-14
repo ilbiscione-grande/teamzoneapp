@@ -5,6 +5,9 @@
 /// [validateContent] has accepted.
 library;
 
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_conditions.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_core.dart';
 
@@ -225,6 +228,7 @@ class ContentQuestion {
     this.group,
     this.links = const [],
     this.ifNo,
+    this.topic,
   });
 
   factory ContentQuestion.fromJson(Map<String, dynamic> json) =>
@@ -247,6 +251,7 @@ class ContentQuestion {
         group: json['group'] as String?,
         links: parseLinks(json['links']),
         ifNo: _label(json['if_no']),
+        topic: json['topic'] as String?,
       );
 
   final String id, block, area, type;
@@ -283,6 +288,10 @@ class ContentQuestion {
 
   /// What to look into instead after Nej (§17): a hypothesis, no question.
   final ContentLabel? ifNo;
+
+  /// What it looks into, shared with questions that in the main look into
+  /// the same thing (T2.1 §9.3).
+  final String? topic;
 
   bool get isMulti => multiAnswerTypes.contains(type);
 
@@ -401,6 +410,9 @@ class ContentResponse {
     this.track,
     this.variants = const [],
     this.evaluation,
+    this.fits = const [],
+    this.recommendRequires = const [],
+    this.check,
   });
 
   factory ContentResponse.fromJson(Map<String, dynamic> json) {
@@ -456,6 +468,9 @@ class ContentResponse {
       track: json['track'] as String?,
       variants: parseVariants(json['variants']),
       evaluation: _label(json['evaluation']),
+      fits: parseFits(json['fits']),
+      recommendRequires: _ids(json['recommend_requires']),
+      check: _label(json['check']),
     );
   }
 
@@ -501,6 +516,15 @@ class ContentResponse {
 
   /// The live evaluation question (§25: "Skapar vi fria spelare centralt?").
   final ContentLabel? evaluation;
+
+  /// The match pictures it is for, weak in or contradicted by (T2.1 §5).
+  final List<ContentFit> fits;
+
+  /// Questions that must be Ja before it is recommended (T2.1 §6.3).
+  final List<String> recommendRequires;
+
+  /// What to check while its critical prerequisite is unknown (T2.1 §7).
+  final ContentLabel? check;
 
   ContentVariant? variant(String id) {
     for (final variant in variants) {
@@ -610,6 +634,8 @@ class AnalysisContent {
     this.minQuestionScore = defaultMinQuestionScore,
     this.method = 'levels',
     this.adaptations = const {},
+    this.draftLanguages = const {},
+    this.checksum,
   });
 
   /// Builds the model from JSON that [validateContent] accepted.
@@ -675,6 +701,8 @@ class AnalysisContent {
           settings['min_question_score'] as int? ?? defaultMinQuestionScore,
       method: settings['method'] as String? ?? 'levels',
       adaptations: parseAdaptations(json['adaptations']),
+      draftLanguages: {..._ids(settings['draft_languages'])},
+      checksum: settings['method'] == 'core' ? contentChecksum(json) : null,
     );
   }
 
@@ -709,10 +737,22 @@ class AnalysisContent {
   /// The team's own instructions per solution id (tactical core, §21).
   final Map<String, ContentAdaptation> adaptations;
 
+  /// Languages whose texts are not finished (T2.1 §22): the app shows
+  /// them as a draft, never as a finished translation.
+  final Set<String> draftLanguages;
+
+  /// The content's own fingerprint (tactical core): two app builds with
+  /// different content under the same version never share a lock.
+  final String? checksum;
+
   bool get isCore => method == 'core';
 
-  /// `key@version`, stored with every registration made from it.
-  String get versionKey => '${info.key}@${info.version}';
+  /// `key@version`, stored with every registration made from it; for the
+  /// tactical core `key@version#checksum` (T2.1 §20), so the match's lock
+  /// is on the content itself, not only its name.
+  String get versionKey => checksum == null
+      ? '${info.key}@${info.version}'
+      : '${info.key}@${info.version}#$checksum';
 
   ContentQuestion? question(String id) {
     for (final question in questions) {
@@ -742,3 +782,20 @@ class AnalysisContent {
     return null;
   }
 }
+
+/// The first 12 hex digits of the SHA-256 of [json] as JSON with its keys
+/// sorted: the same content gives the same checksum whether it came from
+/// the app or from the server (whose JSON keeps no key order).
+String contentChecksum(Map<String, dynamic> json) => sha256
+    .convert(utf8.encode(jsonEncode(_canonical(json))))
+    .toString()
+    .substring(0, 12);
+
+Object? _canonical(Object? value) => switch (value) {
+  final Map<dynamic, dynamic> map => {
+    for (final key in (map.keys.map((k) => k as String).toList()..sort()))
+      key: _canonical(map[key]),
+  },
+  final List<dynamic> list => [for (final item in list) _canonical(item)],
+  _ => value,
+};

@@ -1,188 +1,364 @@
-# Taktisk kärna 1.0 – genomgång svar för svar
+# Taktisk kärna 1.1.0 (T2.1) – genomgång svar för svar
 
-Skapad av `flutter test test/live_analysis_core_probe_test.dart` från paketet teamzone.core 1.0.0 med Eksjös lagpaket. Varje rad är läget efter svaret på raden: högst fyra föreslagna frågor och högst tre lösningskort för spåret.
+Skapad av `flutter test test/live_analysis_core_probe_test.dart` från paketet teamzone.core 1.1.0 med Eksjös lagpaket, direkt från motorn. Varje rad är läget efter svaret på raden: högst fyra föreslagna frågor (med varför de föreslås) och högst tre lösningskort för spåret (nivå, varför, kontextuell relevans, risker, hinder och vad som ska kontrolleras). Kolumnen Ändring visar kort som kom till (+) eller försvann (−).
 
 ## Scenarierna i §30, svar för svar
 
 ### Scenario 1 – hög man-man-press i 3-4-3
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_FORMATION = 3-4-3 | Q_A02, Q_A18, Q_A19, Q_A20 | RUNT (Grundförslag, villkorad) · BAKOM (Grundförslag, villkorad) |
-| Q_A_TYPE = Man | Q_A02, Q_A01, Q_A16, Q_A03 | BAKOM (Stöds, villkorad) · ROTERA (Grundförslag, villkorad) · HITTA FRIA (Grundförslag, villkorad) |
-| Q_A_HEIGHT = Hög | Q_A02, Q_A04, Q_A16, Q_A25 | RUNT (Stöds, villkorad) · BAKOM (Stöds, villkorad) · HITTA FRIA (Stöds, villkorad) |
-| Q_A01 = Ja | Q_A04, Q_A02, Q_A06, Q_A25 | ROTERA (Stöds, villkorad) · TREDJE MAN (Stöds, villkorad) · RUNT (Stöds, villkorad) |
-| Q_A19 = Ja | Q_A02, Q_A04, Q_A06, Q_A16 | BAKOM WINGBACK (Stöds, villkorad) · ROTERA (Stöds, villkorad) · TREDJE MAN (Stöds, villkorad) |
-| Q_A02 = Ja | Q_A04, Q_A16, Q_A03, Q_A06 | BAKOM MITTBACK (Stöds, villkorad) · BAKOM WINGBACK (Stöds, villkorad) · ROTERA (Stöds, villkorad) |
-| Q_A04 = Ibland | Q_A16, Q_A03, Q_A06, Q_A17 | BAKOM MITTBACK (Stöds, villkorad) · BAKOM WINGBACK (Stöds, villkorad) · ROTERA (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 3-4-3 | Q_A02 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A19 (matchbild, kan ge lösning), Q_A20 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer) · **BAKOM** (Grundförslag; bara grundobservationer) | +RUNT, +BAKOM |
+| Q_A_TYPE = Man | Q_A02 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning) | **BAKOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ROTERA, +HITTA FRIA, −RUNT |
+| Q_A_HEIGHT = Hög | Q_A04 (matchbild, kan ge lösning), Q_A02 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +RUNT, +ANVÄND MV, −ROTERA, −HITTA FRIA |
+| Q_A01 = Ja | Q_A04 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning, kompletterar, kontroll), Q_A02 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning) | **ROTERA** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **TREDJE MAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ROTERA, +TREDJE MAN, −BAKOM, −ANVÄND MV |
+| Q_A19 = Ja | Q_A02 (matchbild, kan ge lösning), Q_A04 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning, kompletterar, kontroll), Q_A03 (matchbild, kan ge lösning) | **BAKOM WINGBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **ROTERA** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **TREDJE MAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | +BAKOM WINGBACK, −RUNT |
+| Q_A02 = Ja | Q_A04 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning, kompletterar), Q_A03 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning) | **BAKOM MITTBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **BAKOM WINGBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **ROTERA** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) | +BAKOM MITTBACK, −TREDJE MAN |
+| Q_A04 = Ibland | Q_A06 (matchbild, kan ge lösning, kompletterar), Q_A03 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning), Q_A20 (matchbild, kan ge lösning) | **BAKOM MITTBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **BAKOM WINGBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **ROTERA** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) | samma kort |
 
 ### Scenario 2 – mellanhög zonpress i 4-4-2
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_FORMATION = 4-4-2 | Q_A17, Q_A18, Q_A10, Q_A25 | RUNT (Grundförslag, villkorad) · IGENOM (Grundförslag, villkorad) |
-| Q_A_TYPE = Zon | Q_A18, Q_A17, Q_A10, Q_A12 | IGENOM (Stöds, villkorad) · RUNT (Grundförslag, villkorad) · ÖVERBELASTA (Grundförslag, villkorad) |
-| Q_A_HEIGHT = Mellan | Q_A17, Q_A10, Q_A18, Q_A09 | IGENOM (Stöds, villkorad) · RUNT (Stöds, villkorad) · VÄND (Stöds, villkorad) |
-| Q_A10 = Ja | Q_A17, Q_A18, Q_A26, Q_A09 | DRIV (Stöds, villkorad) · IGENOM (Stöds, villkorad) · LOCKA (Stöds, villkorad) |
-| Q_A17 = Ja | Q_A18, Q_A26, Q_A09, Q_A12 | IGENOM (Stöds, villkorad) · DRIV (Stöds, villkorad) · LOCKA (Stöds, villkorad) |
-| Q_A25 = Nej | Q_A18, Q_A26, Q_A09, Q_A12 | IGENOM (Stöds, villkorad) · DRIV (Stöds, villkorad) · LOCKA (Stöds, villkorad) |
-| Q_A09 = Ja | Q_A18, Q_A12, Q_A26, Q_A06 | VÄND (Rekommenderad) · IGENOM (Stöds, villkorad) · DRIV (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 4-4-2 | Q_A17 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A10 (matchbild), Q_A25 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer) · **IGENOM** (Grundförslag; bara grundobservationer) | +RUNT, +IGENOM |
+| Q_A_TYPE = Zon | Q_A17 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A10 (matchbild), Q_A09 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ÖVERBELASTA, +VÄND, −RUNT |
+| Q_A_HEIGHT = Mellan | Q_A17 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +RUNT, −ÖVERBELASTA |
+| Q_A10 = Ja | Q_A17 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A26 (matchbild, kan ge lösning, kompletterar), Q_A09 (matchbild, kan ge lösning) | **DRIV** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **LOCKA** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +DRIV, +LOCKA, −RUNT, −VÄND |
+| Q_A17 = Ja | Q_A18 (matchbild, kan ge lösning), Q_A26 (matchbild, kan ge lösning, kompletterar), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **DRIV** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **LOCKA** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | samma kort |
+| Q_A25 = Nej | Q_A18 (matchbild, kan ge lösning, lösning sänkt), Q_A26 (matchbild, kan ge lösning, kompletterar), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **DRIV** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **LOCKA** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | samma kort |
+| Q_A09 = Ja | Q_A18 (matchbild, kan ge lösning, lösning sänkt), Q_A26 (matchbild, kan ge lösning, kompletterar), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **VÄND** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **DRIV** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) | +VÄND, −LOCKA |
 
 ### Scenario 3 – lågt zonförsvar i 5-4-1
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_FORMATION = 5-4-1 | Q_A27, Q_A28, Q_A19, Q_A29 | ÖVERBELASTA (Grundförslag, villkorad) · VÄND (Grundförslag, villkorad) |
-| Q_A_TYPE = Zon | Q_A09, Q_A07, Q_A12, Q_A29 | ÖVERBELASTA (Stöds, villkorad) · VÄND (Stöds, villkorad) · IGENOM (Grundförslag, villkorad) |
-| Q_A_HEIGHT = Låg | Q_A29, Q_A10, Q_A28, Q_A27 | ÖVERBELASTA (Stöds, villkorad) · VÄND (Stöds, villkorad) · DRIV (Grundförslag, villkorad) |
-| Q_A27 = Ja | Q_A28, Q_A10, Q_A29, Q_A12 | VÄND (Stöds, villkorad) · ÖVERBELASTA KANTEN (Stöds, villkorad) · RUNT (Stöds, villkorad) |
-| Q_A28 = Nej | Q_A10, Q_A29, Q_A12, Q_A18 | VÄND (Stöds, villkorad) · ÖVERBELASTA KANTEN (Stöds, villkorad) · RUNT (Stöds, villkorad) |
-| Q_A19 = Ibland | Q_A10, Q_A29, Q_A12, Q_A18 | VÄND (Stöds, villkorad) · BAKOM WINGBACK (Stöds, situationsberoende, villkorad) · ÖVERBELASTA KANTEN (Stöds, villkorad) |
-| Q_A29 = Ja | Q_A10, Q_A12, Q_A18, Q_A07 | VÄND (Rekommenderad) · BAKOM WINGBACK (Stöds, situationsberoende, villkorad) · ÖVERBELASTA KANTEN (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 5-4-1 | Q_A27 (matchbild, kan ge lösning), Q_A28 (matchbild), Q_A19 (matchbild), Q_A29 (matchbild, kan ge lösning) | **ÖVERBELASTA** (Grundförslag; bara grundobservationer) · **VÄND** (Grundförslag; bara grundobservationer) | +ÖVERBELASTA, +VÄND |
+| Q_A_TYPE = Zon | Q_A07 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +IGENOM |
+| Q_A_HEIGHT = Låg | Q_A27 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A28 (matchbild, kan ge lösning), Q_A29 (matchbild, kan ge lösning) | **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **DRIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +DRIV, −IGENOM |
+| Q_A27 = Ja | Q_A28 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A29 (matchbild, kan ge lösning, ändrar inget beslut), Q_A12 (matchbild, kan ge lösning) | **VÄND** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **RUNT** (Rekommenderad; ett Ja visar möjligheten) · **ÖVERBELASTA KANTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | +RUNT, +ÖVERBELASTA KANTEN, −ÖVERBELASTA, −DRIV |
+| Q_A28 = Nej | Q_A10 (matchbild, kan ge lösning), Q_A29 (matchbild, kan ge lösning, ändrar inget beslut), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **VÄND** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **RUNT** (Rekommenderad; ett Ja visar möjligheten) · **ÖVERBELASTA KANTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | samma kort |
+| Q_A19 = Ibland | Q_A10 (matchbild, kan ge lösning), Q_A29 (matchbild, kan ge lösning, ändrar inget beslut), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **VÄND** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **RUNT** (Rekommenderad; ett Ja visar möjligheten) · **BAKOM WINGBACK** (Stöds; Ibland; svag i matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) | +BAKOM WINGBACK, −ÖVERBELASTA KANTEN |
+| Q_A29 = Ja | Q_A10 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A11 (matchbild, kan ge lösning, lösning sänkt) | **VÄND** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **RUNT** (Rekommenderad; ett Ja visar möjligheten) · **BAKOM WINGBACK** (Stöds; Ibland; svag i matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) | samma kort |
 
 ### Scenario 4 – kort centralt uppspel i 3+2
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_STRUCTURE = 3+2 | Q_B01, Q_B04, Q_B05, Q_B28 | STYR UT (Grundförslag, villkorad) · ANPASSA PRESS (Grundförslag, villkorad) |
-| Q_B_TYPE = Kort | Q_B05, Q_B10, Q_B11, Q_B12 | ANPASSA PRESS (Stöds, villkorad) · STYR UT (Stöds, villkorad) · KLIV (Grundförslag, villkorad) |
-| Q_B_AREA = Centralt | Q_B28, Q_B09, Q_B05, Q_B11 | ANPASSA PRESS (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) · STYR UT (Stöds, villkorad) |
-| Q_B02 = Nej | Q_B28, Q_B09, Q_B05, Q_B11 | ANPASSA PRESS (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) · STYR UT (Stöds, villkorad) |
-| Q_B09 = Ja | Q_B28, Q_B11, Q_B12, Q_B01 | FÄLLA MITTEN (Stöds, villkorad) · ANPASSA PRESS (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) |
-| Q_B04 = Ja | Q_B28, Q_B11, Q_B12, Q_B01 | LOCKA MITTBACK (Stöds, villkorad) · FÄLLA MITTEN (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) |
-| Q_B01 = Ibland | Q_B28, Q_B11, Q_B12, Q_B05 | LOCKA MITTBACK (Stöds, villkorad) · FÄLLA MITTEN (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 3+2 | Q_B01 (matchbild, kan ge lösning), Q_B04 (matchbild, kan ge lösning), Q_B05 (matchbild, kan ge lösning), Q_B28 (matchbild) | **STYR UT** (Grundförslag; bara grundobservationer) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer) | +STYR UT, +ANPASSA PRESS |
+| Q_B_TYPE = Kort | Q_B05 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning) | **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV |
+| Q_B_AREA = Centralt | Q_B28 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning), Q_B05 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +STÄNG MITTEN, −KLIV |
+| Q_B02 = Nej | Q_B28 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning), Q_B05 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B09 = Ja | Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B28 (matchbild, kan ge lösning, kompletterar), Q_B05 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) | +FÄLLA MITTEN, +STYR IN, −ANPASSA PRESS, −STYR UT |
+| Q_B04 = Ja | Q_B28 (matchbild, kan ge lösning, kompletterar), Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B11 (matchbild, kan ge lösning) | **LOCKA MITTBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) | +LOCKA MITTBACK, −STYR IN |
+| Q_B01 = Ibland | Q_B28 (matchbild, kan ge lösning, kompletterar), Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B11 (matchbild, kan ge lösning) | **LOCKA MITTBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) | samma kort |
 
 ### Scenario 5 – kort kantuppspel i 4+2
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_STRUCTURE = 4+2 | Q_B24, Q_B08, Q_B01, Q_B05 | STÄNG MITTEN (Grundförslag, villkorad) · STYR UT (Grundförslag, villkorad) |
-| Q_B_TYPE = Kort | Q_B24, Q_B10, Q_B09, Q_B08 | STÄNG MITTEN (Stöds, villkorad) · STYR UT (Stöds, villkorad) · KLIV (Grundförslag, villkorad) |
-| Q_B_AREA = Kant | Q_B24, Q_B08, Q_B23, Q_B09 | STYR UT (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) · LÅS KANT (Stöds, villkorad) |
-| Q_B23 = Ja | Q_B24, Q_B09, Q_B27, Q_B08 | LÅS KANT (Stöds, villkorad) · STYR UT (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) |
-| Q_B24 = Ja | Q_B09, Q_B27, Q_B08, Q_B10 | STÄNG INSIDAN (Stöds, villkorad) · LÅS KANT (Stöds, villkorad) · STYR UT (Stöds, villkorad) |
-| Q_B08 = Ja | Q_B09, Q_B27, Q_B10, Q_B11 | LÅS KANT (Stöds, villkorad) · STÄNG INSIDAN (Stöds, villkorad) · STYR UT (Stöds, villkorad) |
-| Q_B26 = Ibland | Q_B10, Q_B09, Q_B27, Q_B11 | LÅS KANT (Stöds, villkorad) · STÄNG INSIDAN (Stöds, villkorad) · KLIV (Stöds, situationsberoende, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 4+2 | Q_B24 (matchbild, kan ge lösning), Q_B08 (matchbild), Q_B01 (matchbild), Q_B05 (kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer) · **STYR UT** (Grundförslag; bara grundobservationer) | +STÄNG MITTEN, +STYR UT |
+| Q_B_TYPE = Kort | Q_B24 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV |
+| Q_B_AREA = Kant | Q_B24 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning), Q_B23 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **LÅS KANT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +LÅS KANT, −KLIV |
+| Q_B23 = Ja | Q_B24 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning, ändrar inget beslut), Q_B09 (matchbild, kan ge lösning), Q_B27 (matchbild, kontroll) | **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STYR UT** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B24 = Ja | Q_B08 (matchbild, kan ge lösning, ändrar inget beslut), Q_B09 (matchbild, kan ge lösning, kompletterar), Q_B27 (matchbild, kontroll), Q_B10 (matchbild, kan ge lösning) | **STÄNG INSIDAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STYR UT** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | +STÄNG INSIDAN, −STÄNG MITTEN |
+| Q_B08 = Ja | Q_B09 (matchbild, kan ge lösning, kompletterar), Q_B27 (matchbild, kontroll), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STÄNG INSIDAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **STYR UT** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | samma kort |
+| Q_B26 = Ibland | Q_B09 (matchbild, kan ge lösning, kompletterar), Q_B10 (matchbild, kan ge lösning), Q_B27 (matchbild, kontroll), Q_B11 (matchbild, kan ge lösning) | **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STÄNG INSIDAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **KLIV** (Stöds; Ibland; avsedd för matchbilden) | +KLIV, −STYR UT |
 
 ### Scenario 6 – långt centralt uppspel i 4+1
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_STRUCTURE = 4+1 | Q_B02, Q_B08, Q_B13, Q_B23 | LÅS KANT (Grundförslag, villkorad) · LÅS SPELARE (Grundförslag, villkorad) |
-| Q_B_TYPE = Lång | Q_B14, Q_B16, Q_B15, Q_B17 | LÅS KANT (Grundförslag, villkorad) · LÅS SPELARE (Grundförslag, villkorad) · FÖRSTABOLL (Grundförslag, villkorad) |
-| Q_B_AREA = Centralt | Q_B14, Q_B16, Q_B15, Q_B17 | STÄNG MITTEN (Grundförslag, villkorad) · LÅS KANT (Grundförslag, villkorad) · FÄLLA MITTEN (Grundförslag, villkorad) |
-| Q_B14 = Ja | Q_B16, Q_B15, Q_B29, Q_B02 | FÖRSTABOLL (Stöds, villkorad) · ANDRABOLL (Stöds, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) |
-| Q_B16 = Ja | Q_B15, Q_B29, Q_B02, Q_B17 | FÖRSTABOLL (Stöds, villkorad) · ANDRABOLL (Stöds, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) |
-| Q_B15 = Nej | Q_B29, Q_B02, Q_B17, Q_B08 | FÖRSTABOLL (Stöds, villkorad) · ANDRABOLL (Stöds, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) |
-| Q_B18 = Ja | Q_B29, Q_B02, Q_B17, Q_B08 | FÖRSTABOLL (Stöds, villkorad) · ANDRABOLL (Stöds, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 4+1 | Q_B02 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning), Q_B13 (matchbild, kan ge lösning), Q_B23 (matchbild, kan ge lösning) | **LÅS KANT** (Grundförslag; bara grundobservationer) · **LÅS SPELARE** (Grundförslag; bara grundobservationer) | +LÅS KANT, +LÅS SPELARE |
+| Q_B_TYPE = Lång | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÖRSTABOLL, +ANDRABOLL, +SÄKRA DJUP, −LÅS KANT, −LÅS SPELARE |
+| Q_B_AREA = Centralt | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B14 = Ja | Q_B16 (matchbild, kan ge lösning, kompletterar), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild), Q_B18 (matchbild, kan ge lösning, ändrar inget beslut) | **FÖRSTABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANDRABOLL** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B16 = Ja | Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild), Q_B18 (matchbild, kan ge lösning, ändrar inget beslut), Q_B02 (matchbild, nedprioriterad, kan ge lösning) | **FÖRSTABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANDRABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B15 = Nej | Q_B17 (matchbild), Q_B18 (matchbild, kan ge lösning, ändrar inget beslut), Q_B02 (matchbild, nedprioriterad, kan ge lösning), Q_B29 (matchbild, kan ge lösning) | **FÖRSTABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANDRABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B18 = Ja | Q_B17 (matchbild), Q_B02 (matchbild, nedprioriterad, kan ge lösning), Q_B29 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning) | **FÖRSTABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANDRABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
 
 ## Matchbilder som inte användes för att ställa in vikterna
 
 ### 4-3-3, man, hög
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_FORMATION = 4-3-3 | Q_A25, Q_A04, Q_A17, Q_A18 | HITTA FRIA (Grundförslag, villkorad) · RUNT (Grundförslag, villkorad) |
-| Q_A_TYPE = Man | Q_A04, Q_A06, Q_A01, Q_A05 | HITTA FRIA (Stöds, villkorad) · ROTERA (Grundförslag, villkorad) · TREDJE MAN (Grundförslag, villkorad) |
-| Q_A_HEIGHT = Hög | Q_A04, Q_A25, Q_A17, Q_A16 | HITTA FRIA (Stöds, villkorad) · RUNT (Stöds, villkorad) · BAKOM (Stöds, villkorad) |
-| Q_A06 = Ja | Q_A04, Q_A25, Q_A17, Q_A05 | TREDJE MAN (Rekommenderad) · HITTA FRIA (Stöds, villkorad) · RUNT (Stöds, villkorad) |
-| Q_A05 = Nej | Q_A04, Q_A25, Q_A17, Q_A24 | TREDJE MAN (Rekommenderad) · HITTA FRIA (Stöds, villkorad) · RUNT (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 4-3-3 | Q_A25 (matchbild, kan ge lösning), Q_A04 (matchbild), Q_A17 (matchbild), Q_A18 (matchbild, kan ge lösning) | **HITTA FRIA** (Grundförslag; bara grundobservationer) · **RUNT** (Grundförslag; bara grundobservationer) | +HITTA FRIA, +RUNT |
+| Q_A_TYPE = Man | Q_A04 (matchbild), Q_A06 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning) | **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **TREDJE MAN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ROTERA, +TREDJE MAN, −RUNT |
+| Q_A_HEIGHT = Hög | Q_A04 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning) | **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +RUNT, +ANVÄND MV, −ROTERA, −TREDJE MAN |
+| Q_A06 = Ja | Q_A04 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning) | **TREDJE MAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **HITTA FRIA** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +TREDJE MAN, −ANVÄND MV |
+| Q_A05 = Nej | Q_A04 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning) | **TREDJE MAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **HITTA FRIA** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
 
 ### 4-2-3-1, zon, mellan
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_FORMATION = 4-2-3-1 | Q_A07, Q_A18, Q_A21, Q_A12 | IGENOM (Grundförslag, villkorad) · ÖVERBELASTA (Grundförslag, villkorad) |
-| Q_A_TYPE = Zon | Q_A07, Q_A18, Q_A21, Q_A09 | IGENOM (Stöds, villkorad) · ÖVERBELASTA (Stöds, villkorad) · VÄND (Grundförslag, villkorad) |
-| Q_A_HEIGHT = Mellan | Q_A17, Q_A10, Q_A18, Q_A09 | IGENOM (Stöds, villkorad) · ÖVERBELASTA (Stöds, villkorad) · VÄND (Stöds, villkorad) |
-| Q_A07 = Ja | Q_A10, Q_A17, Q_A18, Q_A09 | IGENOM (Stöds, villkorad) · ÖVERBELASTA MELLANYTAN (Stöds, villkorad) · VÄND (Stöds, villkorad) |
-| Q_A21 = Ja | Q_A10, Q_A17, Q_A18, Q_A09 | IGENOM (Stöds, villkorad) · ÖVERBELASTA MELLANYTAN (Stöds, villkorad) · VÄND (Stöds, villkorad) |
-| Q_A11 = Nej | Q_A10, Q_A18, Q_A09, Q_A17 | IGENOM (Stöds, villkorad) · ÖVERBELASTA MELLANYTAN (Stöds, villkorad) · VÄND (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 4-2-3-1 | Q_A07 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A18 (matchbild), Q_A21 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer) | +IGENOM, +ÖVERBELASTA |
+| Q_A_TYPE = Zon | Q_A07 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A18 (matchbild), Q_A21 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +VÄND |
+| Q_A_HEIGHT = Mellan | Q_A17 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_A07 = Ja | Q_A17 (matchbild, kan ge lösning, ändrar inget beslut), Q_A31 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ÖVERBELASTA MELLANYTAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ÖVERBELASTA MELLANYTAN, −ÖVERBELASTA |
+| Q_A21 = Ja | Q_A17 (matchbild, kan ge lösning, ändrar inget beslut), Q_A31 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ÖVERBELASTA MELLANYTAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_A11 = Nej | Q_A17 (matchbild, kan ge lösning, ändrar inget beslut, lösning sänkt), Q_A31 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ÖVERBELASTA MELLANYTAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
 
 ### 3-5-2, blandad, låg
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_FORMATION = 3-5-2 | Q_A18, Q_A19, Q_A20, Q_A17 | RUNT (Grundförslag, villkorad) · BAKOM (Grundförslag, villkorad) |
-| Q_A_TYPE = Blandad | Q_A01, Q_A06, Q_A16, Q_A03 | BAKOM (Stöds, villkorad) · ROTERA (Grundförslag, villkorad) · TREDJE MAN (Grundförslag, villkorad) |
-| Q_A_HEIGHT = Låg | Q_A01, Q_A16, Q_A03, Q_A19 | BAKOM (Stöds, villkorad) · ÖVERBELASTA (Stöds, villkorad) · ROTERA (Grundförslag, villkorad) |
-| Q_A19 = Nej | Q_A01, Q_A16, Q_A03, Q_A20 | BAKOM (Stöds, villkorad) · ÖVERBELASTA (Stöds, villkorad) · ROTERA (Grundförslag, villkorad) |
-| Q_A20 = Ja | Q_A01, Q_A16, Q_A03, Q_A27 | MELLAN MITTBACKAR (Stöds, villkorad) · ÖVERBELASTA (Stöds, villkorad) · ROTERA (Grundförslag, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 3-5-2 | Q_A18 (matchbild, kan ge lösning), Q_A19 (matchbild, kan ge lösning), Q_A20 (matchbild, kan ge lösning), Q_A17 (matchbild) | **RUNT** (Grundförslag; bara grundobservationer) · **BAKOM** (Grundförslag; bara grundobservationer) | +RUNT, +BAKOM |
+| Q_A_TYPE = Blandad | Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A13 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning) | **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **TREDJE MAN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer) | +ROTERA, +TREDJE MAN, −RUNT |
+| Q_A_HEIGHT = Låg | Q_A27 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A13 (matchbild, kan ge lösning) | **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **TREDJE MAN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ÖVERBELASTA, −BAKOM |
+| Q_A19 = Nej | Q_A27 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A13 (matchbild, kan ge lösning) | **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **TREDJE MAN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_A20 = Ja | Q_A27 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A13 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning) | **MELLAN MITTBACKAR** (Rekommenderad; ett Ja visar möjligheten; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +MELLAN MITTBACKAR, −TREDJE MAN |
 
 ### 2+2, varierad, varierat
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_STRUCTURE = 2+2 | Q_B06, Q_B28, Q_B01, Q_B04 | STÄNG MITTEN (Grundförslag, villkorad) · STYR UT (Grundförslag, villkorad) |
-| Q_B_TYPE = Varierad | Q_B06, Q_B19, Q_B28, Q_B22 | STYR UT (Stöds, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) · TVINGA LÅNGT (Grundförslag, villkorad) |
-| Q_B_AREA = Varierat | Q_B06, Q_B19, Q_B28, Q_B22 | STYR UT (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) · TVINGA LÅNGT (Grundförslag, villkorad) |
-| Q_B19 = Ja | Q_B06, Q_B28, Q_B22, Q_B21 | TVINGA LÅNGT (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) · STYR UT (Stöds, villkorad) |
-| Q_B33 = Ja | Q_B28, Q_B22, Q_B20, Q_B21 | STYR UT (Stöds, villkorad) · TVINGA LÅNGT (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 2+2 | Q_B06 (matchbild, kan ge lösning), Q_B28 (matchbild, kan ge lösning), Q_B01 (matchbild), Q_B04 (matchbild) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer) · **STYR UT** (Grundförslag; bara grundobservationer) | +STÄNG MITTEN, +STYR UT |
+| Q_B_TYPE = Varierad | Q_B19 (matchbild, kan ge lösning), Q_B20 (matchbild, kan ge lösning), Q_B22 (matchbild, kan ge lösning), Q_B21 (matchbild, kan ge lösning) | **TVINGA LÅNGT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer) | +TVINGA LÅNGT, +ANPASSA PRESS, −STÄNG MITTEN |
+| Q_B_AREA = Varierat | Q_B33 (matchbild, kan ge lösning), Q_B36 (matchbild, kan ge lösning), Q_B19 (matchbild, kan ge lösning), Q_B22 (matchbild, kan ge lösning) | **TVINGA LÅNGT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer) | samma kort |
+| Q_B19 = Ja | Q_B36 (matchbild, kan ge lösning), Q_B33 (matchbild, kan ge lösning), Q_B22 (matchbild, kan ge lösning), Q_B21 (matchbild, kan ge lösning) | **TVINGA LÅNGT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi vinner förstabollar och kontrollerar djupled.) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +STÄNG MITTEN, −STYR UT |
+| Q_B33 = Ja | Q_B36 (matchbild, kan ge lösning), Q_B22 (matchbild, kan ge lösning), Q_B21 (matchbild, kan ge lösning), Q_B28 (matchbild, kan ge lösning, kompletterar) | **TVINGA LÅNGT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi vinner förstabollar och kontrollerar djupled.) · **STYR UT** (Rekommenderad; ett Ja visar möjligheten) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen) | +STYR UT, −ANPASSA PRESS |
 
 ### 4+2, lång, kant
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_STRUCTURE = 4+2 | Q_B24, Q_B08, Q_B01, Q_B05 | STÄNG MITTEN (Grundförslag, villkorad) · STYR UT (Grundförslag, villkorad) |
-| Q_B_TYPE = Lång | Q_B14, Q_B16, Q_B15, Q_B17 | STÄNG MITTEN (Grundförslag, villkorad) · STYR UT (Grundförslag, villkorad) · FÖRSTABOLL (Grundförslag, villkorad) |
-| Q_B_AREA = Kant | Q_B08, Q_B24, Q_B14, Q_B16 | STYR UT (Stöds, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) · LÅS KANT (Grundförslag, villkorad) |
-| Q_B17 = Ja | Q_B15, Q_B08, Q_B16, Q_B24 | FÖRSTABOLL (Stöds, villkorad) · SÄKRA DJUP (Stöds, villkorad) · STYR UT (Stöds, villkorad) |
-| Q_B15 = Ja | Q_B08, Q_B16, Q_B24, Q_B23 | SÄKRA DJUP (Stöds, villkorad) · FÖRSTABOLL (Stöds, villkorad) · STYR UT (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 4+2 | Q_B24 (matchbild, kan ge lösning), Q_B08 (matchbild), Q_B01 (matchbild), Q_B05 (kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer) · **STYR UT** (Grundförslag; bara grundobservationer) | +STÄNG MITTEN, +STYR UT |
+| Q_B_TYPE = Lång | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÖRSTABOLL, +ANDRABOLL, +SÄKRA DJUP, −STÄNG MITTEN, −STYR UT |
+| Q_B_AREA = Kant | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B17 = Ja | Q_B14 (matchbild, kan ge lösning, kompletterar), Q_B15 (matchbild, kan ge lösning, kompletterar), Q_B16 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning) | **FÖRSTABOLL** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **SÄKRA DJUP** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B15 = Ja | Q_B14 (matchbild, kan ge lösning, kompletterar), Q_B16 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning) | **SÄKRA DJUP** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **FÖRSTABOLL** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+
+### 4-1-4-1, zon, mellan – centralt överläge
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 4-1-4-1 | Q_A07 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A21 (matchbild, kan ge lösning), Q_A12 (kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer) | +IGENOM, +ÖVERBELASTA |
+| Q_A_TYPE = Zon | Q_A07 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A21 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +VÄND |
+| Q_A_HEIGHT = Mellan | Q_A17 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A07 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_A31 = Ibland | Q_A17 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A07 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning) | **ÖVERBELASTA CENTRALT** (Stöds; Ibland; avsedd för matchbilden) · **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ÖVERBELASTA CENTRALT, −ÖVERBELASTA |
+| Q_A28 = Ja | Q_A17 (matchbild, kan ge lösning, ändrar inget beslut), Q_A10 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ÖVERBELASTA CENTRALT** (Stöds; Ibland; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+
+### 4-4-1-1, blandad, hög – överlämningar
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 4-4-1-1 | Q_A17 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A10 (matchbild), Q_A25 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer) · **IGENOM** (Grundförslag; bara grundobservationer) | +RUNT, +IGENOM |
+| Q_A_TYPE = Blandad | Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A13 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning) | **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **TREDJE MAN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer) | +ROTERA, +TREDJE MAN, −IGENOM |
+| Q_A_HEIGHT = Hög | Q_A25 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A13 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +BAKOM, −TREDJE MAN |
+| Q_A14 = Ja | Q_A25 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning), Q_A04 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ANVÄND MV, −ROTERA |
+| Q_A15 = Ja | Q_A25 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning, kompletterar, kontroll), Q_A17 (matchbild, kan ge lösning), Q_A04 (matchbild, kan ge lösning) | **LOCKA** (Rekommenderad; ett Ja visar möjligheten) · **TREDJE MAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +LOCKA, +TREDJE MAN, −BAKOM, −ANVÄND MV |
+| Q_A30 = Ja | Q_A06 (matchbild, kan ge lösning, kompletterar, kontroll), Q_A17 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning), Q_A24 (matchbild, kan ge lösning, kompletterar) | **LOCKA** (Rekommenderad; ett Ja visar möjligheten) · **TREDJE MAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **ÖVER** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | +ÖVER, −RUNT |
+
+### 2+1, kort, kant – kantspelaren söker in
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 2+1 | Q_B02 (matchbild, kan ge lösning), Q_B01 (matchbild), Q_B03 (matchbild), Q_B13 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer) · **LÅS SPELARE** (Grundförslag; bara grundobservationer) | +STÄNG MITTEN, +LÅS SPELARE |
+| Q_B_TYPE = Kort | Q_B13 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **LÅS SPELARE** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV |
+| Q_B_AREA = Kant | Q_B13 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **LÅS KANT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +STYR UT, +LÅS KANT, −LÅS SPELARE, −KLIV |
+| Q_B24 = Ja | Q_B13 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning, kompletterar), Q_B08 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **STÄNG INSIDAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) · **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.) | +STÄNG INSIDAN, +STYR IN, +FÄLLA MITTEN, −STÄNG MITTEN, −STYR UT, −LÅS KANT |
+| Q_B37 = Oklart | Q_B13 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning, kompletterar), Q_B08 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **STÄNG INSIDAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) · **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.) | samma kort |
+| Q_B36 = Ja | Q_B13 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning, kompletterar), Q_B11 (matchbild, kan ge lösning), Q_B01 (matchbild, kan ge lösning) | **STÄNG INSIDAN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANPASSA PRESS** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) | +ANPASSA PRESS, −FÄLLA MITTEN |
+
+### 3+1, lång, varierat – djupled
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 3+1 | Q_B01 (matchbild, kan ge lösning), Q_B02 (matchbild, kan ge lösning), Q_B04 (matchbild, kan ge lösning), Q_B05 (matchbild) | **LÅS SPELARE** (Grundförslag; bara grundobservationer) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer) | +LÅS SPELARE, +ANPASSA PRESS |
+| Q_B_TYPE = Lång | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÖRSTABOLL, +ANDRABOLL, +SÄKRA DJUP, −LÅS SPELARE, −ANPASSA PRESS |
+| Q_B_AREA = Varierat | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B33 (matchbild, kan ge lösning) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B15 = Ja | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B33 (matchbild, kan ge lösning), Q_B36 (matchbild, kan ge lösning) | **SÄKRA DJUP** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B22 = Ja | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B33 (matchbild, kan ge lösning), Q_B36 (matchbild, kan ge lösning) | **SÄKRA DJUP** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B14 = Nej | Q_B16 (matchbild, kan ge lösning), Q_B18 (matchbild, kan ge lösning, lösning sänkt), Q_B33 (matchbild, kan ge lösning), Q_B36 (matchbild, kan ge lösning) | **SÄKRA DJUP** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
 
 ### 3+3, kort, centralt – med rättvända mottagare
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_STRUCTURE = 3+3 | Q_B28, Q_B01, Q_B30, Q_B03 | STÄNG MITTEN (Grundförslag, villkorad) · ANPASSA PRESS (Grundförslag, villkorad) |
-| Q_B_TYPE = Kort | Q_B10, Q_B11, Q_B12, Q_B28 | ANPASSA PRESS (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) · KLIV (Grundförslag, villkorad) |
-| Q_B_AREA = Centralt | Q_B09, Q_B28, Q_B30, Q_B11 | STÄNG MITTEN (Stöds, villkorad) · ANPASSA PRESS (Stöds, villkorad) · FÄLLA MITTEN (Stöds, villkorad) |
-| Q_B09 = Ja | Q_B28, Q_B30, Q_B02, Q_B10 | FÄLLA MITTEN (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) · LÅS SPELARE (Stöds, villkorad) |
-| Q_B29 = Ja | Q_B02, Q_B11, Q_B12, Q_B01 | STÄNG MITTEN (Stöds, villkorad) · LÅS SPELARE (Stöds, villkorad) · ANPASSA PRESS (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 3+3 | Q_B28 (matchbild, kan ge lösning), Q_B01 (matchbild, kan ge lösning), Q_B30 (matchbild, kan ge lösning), Q_B03 (kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer) | +STÄNG MITTEN, +ANPASSA PRESS |
+| Q_B_TYPE = Kort | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B28 (matchbild, kan ge lösning) | **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV |
+| Q_B_AREA = Centralt | Q_B09 (matchbild, kan ge lösning), Q_B28 (matchbild, kan ge lösning), Q_B30 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **FÄLLA MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÄLLA MITTEN, −KLIV |
+| Q_B09 = Ja | Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B28 (matchbild, kan ge lösning, kompletterar), Q_B02 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) | +STYR IN, −ANPASSA PRESS |
+| Q_B29 = Ja | Q_B37 (matchbild), Q_B28 (matchbild, kan ge lösning, ändrar inget beslut), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; avsikt: bibehålla) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ANPASSA PRESS, +KLIV, −FÄLLA MITTEN, −STYR IN |
 
 ## Varianter, nivåer och hinder
 
 ### BAKOM byter variant
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_TYPE = Man | Q_A06, Q_A01, Q_A05, Q_A16 | ROTERA (Grundförslag, villkorad) · HITTA FRIA (Grundförslag, villkorad) · TREDJE MAN (Grundförslag, villkorad) |
-| Q_A_HEIGHT = Hög | Q_A04, Q_A16, Q_A02, Q_A03 | HITTA FRIA (Stöds, villkorad) · BAKOM (Stöds, villkorad) · ANVÄND MV (Grundförslag, villkorad) |
-| Q_A19 = Nej | Q_A04, Q_A16, Q_A02, Q_A03 | HITTA FRIA (Stöds, villkorad) · BAKOM (Stöds, villkorad) · ANVÄND MV (Grundförslag, villkorad) |
-| Q_A02 = Ja | Q_A04, Q_A16, Q_A03, Q_A05 | BAKOM MITTBACK (Stöds, villkorad) · HITTA FRIA (Stöds, villkorad) · ANVÄND MV (Grundförslag, villkorad) |
-| Q_A23 = Ja | Q_A04, Q_A16, Q_A03, Q_A05 | INRE KORRIDOR (Rekommenderad) · BAKOM MITTBACK (Stöds, villkorad) · HITTA FRIA (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_TYPE = Man | Q_A06 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning), Q_A02 (matchbild, kan ge lösning) | **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **TREDJE MAN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ROTERA, +HITTA FRIA, +TREDJE MAN |
+| Q_A_HEIGHT = Hög | Q_A04 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning) | **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ANVÄND MV, −TREDJE MAN |
+| Q_A19 = Nej | Q_A04 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning) | **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_A02 = Ja | Q_A04 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning) | **BAKOM MITTBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +BAKOM MITTBACK, −ROTERA |
+| Q_A23 = Ja | Q_A04 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning) | **BAKOM MITTBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **INRE KORRIDOR** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +INRE KORRIDOR, −HITTA FRIA |
 
-### FÄLLA MITTEN blir villkorad och sedan ett hinder
+## De nya obligatoriska scenarierna (T2.1 §23)
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_TYPE = Kort | Q_B10, Q_B11, Q_B12, Q_B09 | KLIV (Grundförslag, villkorad) · ANPASSA PRESS (Grundförslag, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) |
-| Q_B_AREA = Centralt | Q_B09, Q_B29, Q_B10, Q_B02 | STÄNG MITTEN (Stöds, villkorad) · FÄLLA MITTEN (Stöds, villkorad) · KLIV (Grundförslag, villkorad) |
-| Q_B09 = Ja | Q_B29, Q_B02, Q_B10, Q_B11 | FÄLLA MITTEN (Stöds, villkorad) · LÅS SPELARE (Stöds, villkorad) · STÄNG MITTEN (Stöds, villkorad) |
-| Q_B29 = Ja | Q_B02, Q_B10, Q_B11, Q_B12 | STÄNG MITTEN (Stöds, villkorad) · LÅS SPELARE (Stöds, villkorad) · KLIV (Grundförslag, villkorad) |
+### Test 1 – långt centralt uppspel i 3+2
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 3+2 | Q_B01 (matchbild, kan ge lösning), Q_B04 (matchbild, kan ge lösning), Q_B05 (matchbild, kan ge lösning), Q_B28 (matchbild) | **STYR UT** (Grundförslag; bara grundobservationer) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer) | +STYR UT, +ANPASSA PRESS |
+| Q_B_TYPE = Lång | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÖRSTABOLL, +ANDRABOLL, +SÄKRA DJUP, −STYR UT, −ANPASSA PRESS |
+| Q_B_AREA = Centralt | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B28 (matchbild, kan ge lösning) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+
+### Test 1 – långt centralt uppspel i 4+1
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 4+1 | Q_B02 (matchbild, kan ge lösning), Q_B08 (matchbild, kan ge lösning), Q_B13 (matchbild, kan ge lösning), Q_B23 (matchbild, kan ge lösning) | **LÅS KANT** (Grundförslag; bara grundobservationer) · **LÅS SPELARE** (Grundförslag; bara grundobservationer) | +LÅS KANT, +LÅS SPELARE |
+| Q_B_TYPE = Lång | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÖRSTABOLL, +ANDRABOLL, +SÄKRA DJUP, −LÅS KANT, −LÅS SPELARE |
+| Q_B_AREA = Centralt | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+
+### Test 1 – långt centralt uppspel i 4+2
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_STRUCTURE = 4+2 | Q_B24 (matchbild, kan ge lösning), Q_B08 (matchbild), Q_B01 (matchbild), Q_B05 (kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer) · **STYR UT** (Grundförslag; bara grundobservationer) | +STÄNG MITTEN, +STYR UT |
+| Q_B_TYPE = Lång | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÖRSTABOLL, +ANDRABOLL, +SÄKRA DJUP, −STÄNG MITTEN, −STYR UT |
+| Q_B_AREA = Centralt | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+
+### Test 2 – långt uppspel mot kanten
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Lång | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÖRSTABOLL, +ANDRABOLL, +SÄKRA DJUP |
+| Q_B_AREA = Kant | Q_B14 (matchbild, kan ge lösning), Q_B16 (matchbild, kan ge lösning), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild) | **FÖRSTABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANDRABOLL** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B14 = Ja | Q_B16 (matchbild, kan ge lösning, kompletterar), Q_B15 (matchbild, kan ge lösning), Q_B17 (matchbild), Q_B18 (matchbild, kan ge lösning, ändrar inget beslut) | **FÖRSTABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANDRABOLL** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **SÄKRA DJUP** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B15 = Ja | Q_B16 (matchbild, kan ge lösning, kompletterar), Q_B17 (matchbild), Q_B18 (matchbild, kan ge lösning, ändrar inget beslut), Q_B08 (matchbild, kan ge lösning) | **FÖRSTABOLL** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **SÄKRA DJUP** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ANDRABOLL** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | samma kort |
+
+### Test 3 – individuell bevakning av vår 6:a
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_TYPE = Blandad | Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A13 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning) | **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **TREDJE MAN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer) | +ROTERA, +TREDJE MAN, +BAKOM |
+| Q_A13 = Ja | Q_A06 (matchbild, kan ge lösning, kompletterar, kontroll), Q_A01 (matchbild, kan ge lösning, kompletterar), Q_A14 (matchbild, kan ge lösning, kompletterar), Q_A16 (matchbild, kan ge lösning) | **ROTERA** (Stöds; beteendet sett, möjligheten inte ännu; avsedd för matchbilden) · **TREDJE MAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer) | samma kort |
+| Q_A01 = Ja | Q_A06 (matchbild, kan ge lösning, kompletterar, kontroll), Q_A16 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **ROTERA** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **TREDJE MAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer) | samma kort |
+| Q_A14 = Ja | Q_A06 (matchbild, kan ge lösning, kompletterar, kontroll), Q_A16 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **ROTERA** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **TREDJE MAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer) | samma kort |
+
+### Test 4 – wingback kliver fram
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 3-4-3 | Q_A02 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A19 (matchbild, kan ge lösning), Q_A20 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer) · **BAKOM** (Grundförslag; bara grundobservationer) | +RUNT, +BAKOM |
+| Q_A_TYPE = Man | Q_A02 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning) | **BAKOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ROTERA, +HITTA FRIA, −RUNT |
+| Q_A_HEIGHT = Hög | Q_A04 (matchbild, kan ge lösning), Q_A02 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **BAKOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +RUNT, +ANVÄND MV, −ROTERA, −HITTA FRIA |
+| Q_A19 = Ja | Q_A04 (matchbild, kan ge lösning), Q_A02 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning), Q_A03 (matchbild, kan ge lösning) | **BAKOM WINGBACK** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi når ytan innan den täcks.) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +BAKOM WINGBACK, −BAKOM |
+
+### Test 5–6 – felvänd mottagare, sedan omedelbar press
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Kort | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, +STÄNG MITTEN |
+| Q_B_AREA = Centralt | Q_B09 (matchbild, kan ge lösning), Q_B29 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B02 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **FÄLLA MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÄLLA MITTEN, −ANPASSA PRESS |
+| Q_B09 = Ja | Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B02 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) | +STYR IN, −KLIV |
+| Q_B37 = Ja | Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B02 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Rekommenderad; kraven uppfyllda; avsedd för matchbilden; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | samma kort |
+
+### Test 7 – felvänd mottagare utan omedelbar press
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Kort | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, +STÄNG MITTEN |
+| Q_B_AREA = Centralt | Q_B09 (matchbild, kan ge lösning), Q_B29 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B02 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **FÄLLA MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÄLLA MITTEN, −ANPASSA PRESS |
+| Q_B09 = Ja | Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B02 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) | +STYR IN, −KLIV |
+| Q_B37 = Nej | Q_B29 (matchbild, kan ge lösning, kompletterar), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, −FÄLLA MITTEN, −STYR IN |
+
+### Test 8 – smalt lågt zonförsvar
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_TYPE = Zon | Q_A07 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +IGENOM, +ÖVERBELASTA, +VÄND |
+| Q_A_HEIGHT = Låg | Q_A10 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **DRIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +DRIV, −IGENOM |
+| Q_A27 = Ja | Q_A10 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning), Q_A07 (matchbild, kan ge lösning) | **VÄND** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **RUNT** (Rekommenderad; ett Ja visar möjligheten) · **ÖVERBELASTA KANTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | +RUNT, +ÖVERBELASTA KANTEN, −ÖVERBELASTA, −DRIV |
+
+### Test 9 – centralt numerärt överläge
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_TYPE = Zon | Q_A07 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +IGENOM, +ÖVERBELASTA, +VÄND |
+| Q_A31 = Ja | Q_A07 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A18 (matchbild) | **ÖVERBELASTA CENTRALT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ÖVERBELASTA CENTRALT, −ÖVERBELASTA |
+
+### Test 10 – varierat uppspel och varierad spelyta
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Varierad | Q_B19 (matchbild, kan ge lösning), Q_B20 (matchbild, kan ge lösning), Q_B22 (matchbild, kan ge lösning), Q_B21 (matchbild, kan ge lösning) | **TVINGA LÅNGT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer) | +TVINGA LÅNGT, +ANPASSA PRESS, +STYR UT |
+| Q_B_AREA = Varierat | Q_B33 (matchbild, kan ge lösning), Q_B36 (matchbild, kan ge lösning), Q_B19 (matchbild, kan ge lösning), Q_B22 (matchbild, kan ge lösning) | **TVINGA LÅNGT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR UT** (Grundförslag; bara grundobservationer) | samma kort |
+| Q_B33 = Ja | Q_B36 (matchbild, kan ge lösning, kontroll), Q_B19 (matchbild, kan ge lösning), Q_B22 (matchbild, kan ge lösning), Q_B21 (matchbild, kan ge lösning) | **STYR UT** (Rekommenderad; ett Ja visar möjligheten) · **LÅS KANT** (Stöds; stöd i fördjupningen; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **TVINGA LÅNGT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +LÅS KANT, −ANPASSA PRESS |
+
+### Test 11 – hanterbar risk för LÅS KANT
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Kort | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, +STÄNG MITTEN |
+| Q_B_AREA = Kant | Q_B08 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **LÅS KANT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR IN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +STYR UT, +LÅS KANT, +STYR IN, −KLIV, −ANPASSA PRESS, −STÄNG MITTEN |
+| Q_B08 = Ja | Q_B09 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning), Q_B27 (matchbild, kontroll), Q_B10 (matchbild, kan ge lösning) | **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STYR UT** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **STYR IN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B27 = Ja | Q_B09 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; risk: Snabb spelvändning – bortre ytterbacken säkrar bortre sidan; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STYR UT** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **STYR IN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+
+### Test 14 – enbart grundobservationer
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_FORMATION = 4-4-2 | Q_A17 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A10 (matchbild), Q_A25 (matchbild, kan ge lösning) | **RUNT** (Grundförslag; bara grundobservationer) · **IGENOM** (Grundförslag; bara grundobservationer) | +RUNT, +IGENOM |
+| Q_A_TYPE = Zon | Q_A17 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A10 (matchbild), Q_A09 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ÖVERBELASTA, +VÄND, −RUNT |
+| Q_A_HEIGHT = Mellan | Q_A17 (matchbild, kan ge lösning), Q_A10 (matchbild, kan ge lösning), Q_A18 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +RUNT, −ÖVERBELASTA |
+
+### Test 17 – överlappande frågor (Q_A07 och Q_A28)
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_TYPE = Zon | Q_A07 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +IGENOM, +ÖVERBELASTA, +VÄND |
+| Q_A_HEIGHT = Låg | Q_A10 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **DRIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +DRIV, −IGENOM |
+| Q_A07 = Ja | Q_A10 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **IGENOM** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden) · **ÖVERBELASTA MELLANYTAN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +IGENOM, +ÖVERBELASTA MELLANYTAN, −ÖVERBELASTA, −DRIV |
+
+### Test 18 – motsägande observationer om central pressfälla
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Kort | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, +STÄNG MITTEN |
+| Q_B_AREA = Centralt | Q_B09 (matchbild, kan ge lösning), Q_B29 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B02 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **FÄLLA MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÄLLA MITTEN, −ANPASSA PRESS |
+| Q_B09 = Ja | Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B02 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) | +STYR IN, −KLIV |
+| Q_B37 = Ja | Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B02 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Rekommenderad; kraven uppfyllda; avsedd för matchbilden; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; stöd i fördjupningen; avsedd för matchbilden) | samma kort |
+| Q_B29 = Ja | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B02 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; avsikt: bibehålla) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, −FÄLLA MITTEN, −STYR IN |
+
+Test 12 (ändrad matchbild), 13 (registreringsordning), 15 (versionskonflikt) och 16 visas inte som tabeller: de prövar att resultatet *inte* ändras och finns som tester.
+
+## Fler varianter, nivåer och hinder
+
+### FÄLLA MITTEN med rättvända mottagare: ett hinder
+
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Kort | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, +STÄNG MITTEN |
+| Q_B_AREA = Centralt | Q_B09 (matchbild, kan ge lösning), Q_B29 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B02 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **FÄLLA MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +FÄLLA MITTEN, −ANPASSA PRESS |
+| Q_B09 = Ja | Q_B37 (matchbild, kontroll), Q_B29 (matchbild, kan ge lösning, kompletterar, kontroll), Q_B02 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **FÄLLA MITTEN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.; avsikt: utnyttja) · **STÄNG MITTEN** (Stöds; stöd i fördjupningen; avsedd för matchbilden; avsikt: bibehålla) · **STYR IN** (Stöds; saknar Ja på Q_B37; avsedd för matchbilden; kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.) | +STYR IN, −KLIV |
+| Q_B29 = Ja | Q_B37 (matchbild), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning) | **STÄNG MITTEN** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; avsikt: bibehålla) · **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, −FÄLLA MITTEN, −STYR IN |
 
 ### LÅS KANT med risk för spelvändning
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_B_TYPE = Kort | Q_B10, Q_B11, Q_B12, Q_B09 | KLIV (Grundförslag, villkorad) · ANPASSA PRESS (Grundförslag, villkorad) · STÄNG MITTEN (Grundförslag, villkorad) |
-| Q_B_AREA = Kant | Q_B09, Q_B08, Q_B24, Q_B27 | STYR UT (Stöds, villkorad) · LÅS KANT (Stöds, villkorad) · STYR IN (Stöds, villkorad) |
-| Q_B08 = Ja | Q_B09, Q_B24, Q_B27, Q_B10 | LÅS KANT (Stöds, villkorad) · STYR UT (Stöds, villkorad) · STYR IN (Stöds, villkorad) |
-| Q_B27 = Ja | Q_B09, Q_B24, Q_B10, Q_B11 | LÅS KANT (Stöds, villkorad, risk) · STYR UT (Stöds, villkorad) · STYR IN (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_B_TYPE = Kort | Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning), Q_B12 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning) | **KLIV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ANPASSA PRESS** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STÄNG MITTEN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +KLIV, +ANPASSA PRESS, +STÄNG MITTEN |
+| Q_B_AREA = Kant | Q_B08 (matchbild, kan ge lösning), Q_B09 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning) | **STYR UT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **LÅS KANT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **STYR IN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +STYR UT, +LÅS KANT, +STYR IN, −KLIV, −ANPASSA PRESS, −STÄNG MITTEN |
+| Q_B08 = Ja | Q_B09 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning), Q_B27 (matchbild, kontroll), Q_B10 (matchbild, kan ge lösning) | **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STYR UT** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **STYR IN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
+| Q_B27 = Ja | Q_B09 (matchbild, kan ge lösning), Q_B24 (matchbild, kan ge lösning), Q_B10 (matchbild, kan ge lösning), Q_B11 (matchbild, kan ge lösning) | **LÅS KANT** (Rekommenderad; ett Ja visar möjligheten; avsedd för matchbilden; risk: Snabb spelvändning – bortre ytterbacken säkrar bortre sidan; kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.) · **STYR UT** (Stöds; stöd i fördjupningen; avsedd för matchbilden) · **STYR IN** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
 
 ### Ibland ger situationsberoende
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_HEIGHT = Hög | Q_A04, Q_A17, Q_A25, Q_A24 | ANVÄND MV (Grundförslag, villkorad) · RUNT (Grundförslag, villkorad) · IGENOM (Grundförslag, villkorad) |
-| Q_A_TYPE = Man | Q_A04, Q_A16, Q_A02, Q_A03 | HITTA FRIA (Stöds, villkorad) · BAKOM (Stöds, villkorad) · ANVÄND MV (Grundförslag, villkorad) |
-| Q_A04 = Ibland | Q_A16, Q_A02, Q_A03, Q_A05 | ANVÄND MV (Stöds, situationsberoende, villkorad) · HITTA FRIA (Stöds, villkorad) · BAKOM (Stöds, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_HEIGHT = Hög | Q_A04 (matchbild, kan ge lösning), Q_A24 (matchbild, kan ge lösning), Q_A25 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning) | **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **RUNT** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVER** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +ANVÄND MV, +RUNT, +ÖVER |
+| Q_A_TYPE = Man | Q_A04 (matchbild, kan ge lösning), Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning) | **ANVÄND MV** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +HITTA FRIA, +ROTERA, −RUNT, −ÖVER |
+| Q_A04 = Ibland | Q_A01 (matchbild, kan ge lösning), Q_A06 (matchbild, kan ge lösning), Q_A17 (matchbild, kan ge lösning), Q_A16 (matchbild, kan ge lösning) | **ANVÄND MV** (Stöds; Ibland; avsedd för matchbilden) · **HITTA FRIA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ROTERA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
 
 ### Oklart ändrar ingenting
 
-| Svar | Föreslagna frågor | Lösningskort |
-|---|---|---|
-| Q_A_TYPE = Zon | Q_A09, Q_A07, Q_A12, Q_A18 | IGENOM (Grundförslag, villkorad) · ÖVERBELASTA (Grundförslag, villkorad) · VÄND (Grundförslag, villkorad) |
-| Q_A07 = Oklart | Q_A09, Q_A11, Q_A12, Q_A18 | IGENOM (Grundförslag, villkorad) · ÖVERBELASTA (Grundförslag, villkorad) · VÄND (Grundförslag, villkorad) |
+| Svar | Föreslagna frågor | Lösningskort | Ändring |
+|---|---|---|---|
+| Q_A_TYPE = Zon | Q_A07 (matchbild, kan ge lösning), Q_A09 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | +IGENOM, +ÖVERBELASTA, +VÄND |
+| Q_A07 = Oklart | Q_A09 (matchbild, kan ge lösning), Q_A11 (matchbild, kan ge lösning), Q_A12 (matchbild, kan ge lösning), Q_A31 (matchbild, kan ge lösning) | **IGENOM** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **ÖVERBELASTA** (Grundförslag; bara grundobservationer; avsedd för matchbilden) · **VÄND** (Grundförslag; bara grundobservationer; avsedd för matchbilden) | samma kort |
 
 ## Om Nej: undersök i stället (§17)
 

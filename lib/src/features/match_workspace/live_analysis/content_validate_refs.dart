@@ -227,6 +227,9 @@ extension _References on _Checker {
         'track',
         'variants',
         'evaluation',
+        'fits',
+        'recommend_requires',
+        'check',
       },
     );
     if (map == null) return;

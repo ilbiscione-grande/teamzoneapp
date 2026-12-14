@@ -68,9 +68,10 @@ void main() {
       expect(validateContent(json).issues, isEmpty);
       final plain = coreContent();
       final deep = plain.questions.where((q) => q.block == 'b2').toList();
-      expect(deep, hasLength(66));
-      expect(deep.where((q) => q.track == 'us'), hasLength(30));
-      expect(deep.where((q) => q.track == 'them'), hasLength(36));
+      // T2.1 §21: Q_A31 and Q_B37 added.
+      expect(deep, hasLength(68));
+      expect(deep.where((q) => q.track == 'us'), hasLength(31));
+      expect(deep.where((q) => q.track == 'them'), hasLength(37));
       for (final track in ['us', 'them']) {
         expect(
           plain.questions.where((q) => q.block == 'b1' && q.track == track),
@@ -130,9 +131,14 @@ void main() {
       ]) {
         expect(pointed, contains(key));
       }
-      // ÖVERBELASTA centralt is never chosen as confirmed just for being
-      // the default: no question points at it.
-      expect(pointed, isNot(contains('s_a11/central')));
+      // ÖVERBELASTA centralt is never chosen just for being the default:
+      // only Q_A31 points at it (T2.1 §12).
+      expect(pointed, contains('s_a11/central'));
+      expect([
+        for (final question in plain.questions)
+          for (final link in question.links)
+            if (link.variant == 'central') question.id,
+      ], ['q_a31']);
     });
 
     test('Eksjö adapts all 24 without copying the bank', () {
@@ -243,11 +249,18 @@ void main() {
         'a19': 'sometimes',
         'a29': 'yes',
       });
+      // T2.1 §14 (test 8): smalt försvar without other support for an
+      // overload on the wing – VÄND and RUNT before ÖVERBELASTA KANTEN,
+      // which stays right after the cards.
       expect(cards(content, state, 'us').toSet(), {
         's_a12',
-        's_a11/wide',
+        's_a07',
         's_a10/behind_wb',
       });
+      expect(
+        coreSolutions(content, state, track: 'us').all[3].key,
+        's_a11/wide',
+      );
       expect(
         solution(content, state, 's_a10/behind_wb', track: 'us')!.situational,
         isTrue,
@@ -278,7 +291,7 @@ void main() {
         's_b05',
       });
       final trap = solution(content, state, 's_b05', track: 'them')!;
-      expect(trap.conditional, isTrue, reason: 'still on its prerequisite');
+      expect(trap.check, isNotNull, reason: 'still on its prerequisite');
       expect(trap.level, isNot(CoreLevel.recommended));
       expect(cards(content, state, 'them'), isNot(contains('s_b08')));
       sound(state, 'them');
@@ -335,8 +348,9 @@ void main() {
       });
       final shown = cards(content, state, 'them');
       expect(shown.take(2).toSet(), {'s_b10', 's_b11'});
-      expect(shown, isNot(contains('s_b12')));
-      expect(relevant(state, 'them'), contains('s_b12'), reason: 'kept');
+      // T2.1 §5.2: SÄKRA DJUP is the third long-build-up card, below the
+      // two Q_B14/Q_B16 support (Q_B15 Nej lowers it).
+      expect(shown.last, 's_b12');
       sound(state, 'them');
     });
   });
@@ -438,7 +452,9 @@ void main() {
         track: 'us',
       )!;
       expect(channel.level, CoreLevel.recommended);
-      expect(channel.prerequisiteConfirmed, isTrue);
+      // T2.1 §10.1: the space is identified, not that we can reach it.
+      expect(channel.prerequisiteConfirmed, isFalse);
+      expect(channel.check, isNotNull);
       expect(cards(content, state, 'us').first, 's_a10/inner_channel');
     });
   });
@@ -504,8 +520,11 @@ void main() {
 
       final switching = match({...s5, 'b27': 'yes', 'b08': 'yes'});
       final lock = solution(content, switching, 's_b04')!;
-      expect(lock.risks.single.sv, 'Säkra bortre sidan');
-      expect(lock.level, isNot(CoreLevel.recommended));
+      // T2.1 §8: a manageable risk is shown with its handling and no
+      // longer stops the recommendation.
+      expect(lock.risks.single.label.sv, contains('bortre ytterbacken'));
+      expect(lock.risks.single.severity, 'manageable');
+      expect(lock.level, CoreLevel.recommended);
 
       final noSecond = match({'b_type': 'long', 'b16': 'no'});
       expect(
@@ -620,14 +639,12 @@ void main() {
   });
 
   group('the questions move with the answers', () {
-    test('a Ja makes the same question about it redundant', () {
+    test('a Ja does not push out a question with another function', () {
+      // T2.1 §9.1 (was: "a Ja makes the same question redundant").
       final state = match({'a_type': 'mixed', 'a13': 'yes'});
       final next = coreQuestions(content, state, track: 'us');
-      expect(
-        next.where((q) => q.solution == 's_a01'),
-        isEmpty,
-        reason: 'ROTERA is already supported by Q_A13',
-      );
+      final follows = next.where((q) => q.question.id == 'q_a01').single;
+      expect(follows.reasons, contains('complement'));
     });
 
     test('a Ja opens a more specific possibility', () {

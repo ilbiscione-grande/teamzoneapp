@@ -1,9 +1,11 @@
-# Taktisk kärna 1.0.0 – innehållspaketet i läsbar form
+# Taktisk kärna 1.1.0 (T2.1) – innehållspaketet i läsbar form
 
 Genererat av `tool/live_analysis/core_package.mjs` från `core_content.mjs`. Ändra där, inte här.
 Paketet: `assets/live_analysis/teamzone_core.json`. Lagnivå för IF Eksjö A: `docs/content/eksjo-a-core.json`.
 
-Innehåll: 7 grundfrågor (varav grundformationen utanför spåren), 66 fördjupningsfrågor, 24 grundlösningar med 19 varianter, 34 urvalsregler.
+Engelska texter är ett utkast (kopior av svenskan) och markeras så i paketet (`settings.draft_languages`).
+
+Innehåll: 7 grundfrågor (varav grundformationen utanför spåren), 68 fördjupningsfrågor, 24 grundlösningar med 19 varianter, 37 urvalsregler.
 
 ## Grundobservationer
 
@@ -65,12 +67,12 @@ Vikt 2 = matrisen i §14. Vikt 1 = det som bara §12 nämner (lösningen blir re
 | Observation | Frågor |
 |---|---|
 | Presstyp = Man | Q_A01, Q_A02, Q_A03, Q_A04, Q_A05, Q_A06, Q_A16 |
-| Presstyp = Zon | Q_A07, Q_A08, Q_A09, Q_A10, Q_A11, Q_A12, Q_A17, Q_A18, Q_A21 |
-| Presstyp = Blandad | Q_A01, Q_A03, Q_A06, Q_A13, Q_A14, Q_A15, Q_A16 |
+| Presstyp = Zon | Q_A07, Q_A08, Q_A09, Q_A10, Q_A11, Q_A12, Q_A17, Q_A18, Q_A21, Q_A31 |
+| Presstyp = Blandad | Q_A01, Q_A03, Q_A06, Q_A13, Q_A14, Q_A15, Q_A16, Q_A31 |
 | Pressformation = 4-4-2 | Q_A10, Q_A17, Q_A18, Q_A25 |
 | Pressformation = 4-3-3 | Q_A04, Q_A17, Q_A18, Q_A25 |
-| Pressformation = 4-2-3-1 | Q_A07, Q_A17, Q_A18, Q_A21 |
-| Pressformation = 4-1-4-1 | Q_A07, Q_A17, Q_A21, Q_A28 |
+| Pressformation = 4-2-3-1 | Q_A07, Q_A17, Q_A18, Q_A21, Q_A31 |
+| Pressformation = 4-1-4-1 | Q_A07, Q_A17, Q_A21, Q_A28, Q_A31 |
 | Pressformation = 4-4-1-1 | Q_A10, Q_A17, Q_A18, Q_A25 |
 | Pressformation = 4-5-1 | Q_A10, Q_A25, Q_A27, Q_A29 |
 | Pressformation = 3-4-3 | Q_A02, Q_A18, Q_A19, Q_A20 |
@@ -92,334 +94,346 @@ Vikt 2 = matrisen i §14. Vikt 1 = det som bara §12 nämner (lösningen blir re
 | Antal i speluppbyggnad = 4+2 | Q_B01, Q_B08, Q_B23, Q_B24 |
 | Typ av speluppbyggnad = Kort | Q_B09, Q_B10, Q_B11, Q_B12, Q_B13 |
 | Typ av speluppbyggnad = Lång | Q_B14, Q_B15, Q_B16, Q_B17, Q_B18 (vikt 20) |
-| Typ av speluppbyggnad = Varierad | Q_B19, Q_B20, Q_B21, Q_B22 |
+| Typ av speluppbyggnad = Varierad | Q_B19, Q_B20, Q_B21, Q_B22 (vikt 15) |
 | Spelyta som söks = Kant | Q_B08, Q_B23, Q_B24, Q_B25, Q_B26, Q_B27 |
-| Spelyta som söks = Centralt | Q_B02, Q_B09, Q_B28, Q_B29, Q_B30, Q_B31, Q_B32 |
-| Spelyta som söks = Varierat | Q_B33, Q_B34, Q_B35, Q_B36 |
+| Spelyta som söks = Centralt | Q_B02, Q_B09, Q_B28, Q_B29, Q_B30, Q_B31, Q_B32, Q_B37 |
+| Spelyta som söks = Varierat | Q_B33, Q_B34, Q_B35, Q_B36 (vikt 20) |
+| Q_A01 = Nej | Q_A31 |
+| Q_B09 = Ja | Q_B37 |
+| Q_B09 = Ibland | Q_B37 |
 
 Nedprioriteras (−10):
 
-- Typ av speluppbyggnad = Lång: Q_B09, Q_B10, Q_B11, Q_B12, Q_B13, Q_B02, Q_B06
+- Typ av speluppbyggnad = Lång: Q_B09, Q_B10, Q_B11, Q_B12, Q_B13, Q_B02, Q_B06, Q_B37
 - Typ av speluppbyggnad = Kort: Q_B14, Q_B15, Q_B16, Q_B17, Q_B18
 
 ## Fördjupningsfrågor – Vi har bollen
 
-Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar förutsättningen och hinder som bara gäller Ja.
+Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat anges. Ibland ger aldrig mer än Stöds (situationsberoende). Inom parentes: frågans taktiska funktion för just den lösningen.
 
 ### Man-orienterad press
 
 **Q_A01** Följer de våra centrala mittfältare vid positionsbyten?
-- stöd (primär): S_A01 ROTERA
-- stöd (sekundär): S_A04 TREDJE MAN
+- stöd (primär): S_A01 ROTERA (möjlighetsidentifierande)
+- stöd (sekundär): S_A04 TREDJE MAN (fördjupande)
 - vid Nej, undersök i stället: Lokala numerära överlägen centralt
 
 **Q_A02** Följer deras mittbackar våra mötande forwards?
-- variant (primär): S_A10 BAKOM → BAKOM MITTBACK
+- variant (primär): S_A10 BAKOM → BAKOM MITTBACK (variantidentifierande)
 - vid Nej, undersök i stället: Spel på mötande forward
 
 **Q_A03** Följer deras kantspelare våra ytterbackar när de ändrar position?
-- variant (primär): S_A10 BAKOM → BAKOM KANTSPELARE
+- variant (primär): S_A10 BAKOM → BAKOM KANTSPELARE (variantidentifierande)
 
 **Q_A04** Kan vi skapa en fri uppspelare genom att använda målvakten?
-- stöd (primär): S_A02 ANVÄND MV
-- bekräftar förutsättningen: S_A02 ANVÄND MV
-- stöd (sekundär): S_A03 HITTA FRIA
+- stöd (primär): S_A02 ANVÄND MV (möjlighetsidentifierande)
+- bekräftar förutsättningen: S_A02 ANVÄND MV (förutsättningsidentifierande)
+- stöd (sekundär): S_A03 HITTA FRIA (fördjupande)
 - vid Nej, undersök i stället: Alternativa uppspelsvägar utan aktiv målvakt
 
 **Q_A05** Kan våra spelare vända bort sina direkta motståndare?
-- stöd (primär): S_A03 HITTA FRIA
-- sammanhang: S_A03 HITTA FRIA – Individuell pressbrytning
+- stöd (sekundär): S_A03 HITTA FRIA (fördjupande)
+- sammanhang: S_A03 HITTA FRIA (fördjupande) – Individuell pressbrytning
 
 **Q_A06** Uppstår fria spelare genom väggspel eller tredjemansspel?
-- stöd (primär): S_A04 TREDJE MAN
-- bekräftar förutsättningen: S_A04 TREDJE MAN
-- stöd (sekundär): S_A03 HITTA FRIA
+- stöd (primär): S_A04 TREDJE MAN (möjlighetsidentifierande)
+- bekräftar förutsättningen: S_A04 TREDJE MAN (förutsättningsidentifierande)
+- stöd (sekundär): S_A03 HITTA FRIA (fördjupande)
 
 ### Zonpress
 
-**Q_A07** Finns det spelbar yta mellan deras lagdelar?
-- stöd (primär): S_A08 IGENOM
-- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA MELLANYTAN
+**Q_A07** Finns det spelbar yta mellan deras lagdelar? *(överlappar: Q_A28)*
+- stöd (primär): S_A08 IGENOM (möjlighetsidentifierande)
+- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA MELLANYTAN (variantidentifierande)
 
-**Q_A08** Finns det yta utanför deras pressorganisation?
-- stöd (primär): S_A07 RUNT
-- stöd (sekundär): S_A03 HITTA FRIA
+**Q_A08** Finns det yta utanför deras pressorganisation? *(överlappar: Q_A18)*
+- stöd (primär): S_A07 RUNT (möjlighetsidentifierande)
+- stöd (sekundär): S_A03 HITTA FRIA (fördjupande)
 
-**Q_A09** Öppnas bortre sidan när de flyttar mot bollen?
-- stöd (primär): S_A12 VÄND
-- bekräftar förutsättningen: S_A12 VÄND
-- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA EN SIDA
+**Q_A09** Öppnas bortre sidan när de flyttar mot bollen? *(överlappar: Q_A29)*
+- stöd (primär): S_A12 VÄND (möjlighetsidentifierande)
+- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA EN SIDA (variantidentifierande)
 
 **Q_A10** Kan våra mittbackar driva framåt utan att bli pressade?
-- stöd (primär): S_A05 DRIV
-- stöd (sekundär): S_A06 LOCKA
+- stöd (primär): S_A05 DRIV (möjlighetsidentifierande)
+- stöd (sekundär): S_A06 LOCKA (fördjupande)
 - vid Nej, undersök i stället: Bollcirkulation och alternativa passningsvägar
 
 **Q_A11** Uppstår luckor mellan deras spelare när de flyttar över?
-- stöd (primär): S_A08 IGENOM
-- stöd (sekundär): S_A12 VÄND
+- stöd (primär): S_A08 IGENOM (möjlighetsidentifierande)
+- stöd (sekundär): S_A12 VÄND (fördjupande)
 
 **Q_A12** Kan vi skapa numerärt överläge på ena kanten?
-- variant (primär): S_A11 ÖVERBELASTA → ÖVERBELASTA KANTEN
-- stöd (sekundär): S_A07 RUNT
+- variant (primär): S_A11 ÖVERBELASTA → ÖVERBELASTA KANTEN (variantidentifierande)
+- stöd (sekundär): S_A07 RUNT (fördjupande)
 
 ### Blandad press
 
 **Q_A13** Bevakar de vår 6:a individuellt?
-- stöd (primär): S_A01 ROTERA
-- stöd (sekundär): S_A04 TREDJE MAN
+- stöd (primär): S_A01 ROTERA (identifierande)
+- stöd (sekundär): S_A04 TREDJE MAN (fördjupande)
 
 **Q_A14** Överlämnar de spelare vid positionsbyten?
-- stöd (primär): S_A01 ROTERA
-- sammanhang: S_A01 ROTERA – Undersök ytor och osäkerhet vid överlämningar
+- sänker: S_A01 ROTERA (fördjupande, vid Ja)
+- sammanhang: S_A01 ROTERA (fördjupande) – Undersök ytor och osäkerhet vid överlämningar
 
 **Q_A15** Övergår de till man-man när bollen spelas ut på kanten?
-- stöd (primär): S_A06 LOCKA
-- stöd (sekundär): S_A04 TREDJE MAN
+- stöd (primär): S_A06 LOCKA (möjlighetsidentifierande)
+- stöd (sekundär): S_A04 TREDJE MAN (fördjupande)
 
 **Q_A16** Kliver spelare ur sin zon för att följa våra rörelser?
-- stöd (primär): S_A10 BAKOM
-- stöd (sekundär): S_A01 ROTERA
+- stöd (primär): S_A10 BAKOM (möjlighetsidentifierande)
+- stöd (sekundär): S_A01 ROTERA (fördjupande)
 
 ### Formationsspecifikt
 
 **Q_A17** Finns det spelbar yta bakom deras första presslinje?
-- stöd (primär): S_A08 IGENOM
-- stöd (sekundär): S_A03 HITTA FRIA
-- stöd (sekundär): S_A04 TREDJE MAN
+- stöd (primär): S_A08 IGENOM (möjlighetsidentifierande)
+- stöd (sekundär): S_A03 HITTA FRIA (fördjupande)
+- stöd (sekundär): S_A04 TREDJE MAN (fördjupande)
 - vid Nej, undersök i stället: Spel utanför första presslinjen
 
-**Q_A18** Finns det yta utanför deras centrala mittfält?
-- stöd (primär): S_A07 RUNT
-- stöd (sekundär): S_A11 ÖVERBELASTA
+**Q_A18** Finns det yta utanför deras centrala mittfält? *(överlappar: Q_A08)*
+- stöd (primär): S_A07 RUNT (möjlighetsidentifierande)
+- stöd (sekundär): S_A11 ÖVERBELASTA (fördjupande)
 
 **Q_A19** Kliver deras wingbacks upp på våra ytterbackar?
-- variant (primär): S_A10 BAKOM → BAKOM WINGBACK
+- variant (primär): S_A10 BAKOM → BAKOM WINGBACK (variantidentifierande)
 - vid Nej, undersök i stället: Spel via ytterback eller andra frigjorda ytor
 
 **Q_A20** Kliver deras yttre mittbackar långt ut mot kanten?
-- variant (primär): S_A10 BAKOM → MELLAN MITTBACKAR
+- variant (primär): S_A10 BAKOM → MELLAN MITTBACKAR (variantidentifierande)
 
 **Q_A21** Finns det yta på sidorna om deras defensiva mittfältare?
-- stöd (primär): S_A08 IGENOM
-- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA MELLANYTAN
+- stöd (primär): S_A08 IGENOM (möjlighetsidentifierande)
+- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA MELLANYTAN (variantidentifierande)
 
 **Q_A22** Kliver deras ytterbackar ur backlinjen för att pressa?
-- variant (primär): S_A10 BAKOM → BAKOM YTTERBACK
+- variant (primär): S_A10 BAKOM → BAKOM YTTERBACK (variantidentifierande)
 
 **Q_A23** Finns det yta mellan deras ytterback och mittback?
-- variant (primär): S_A10 BAKOM → INRE KORRIDOR
-- bekräftar förutsättningen: S_A10 BAKOM → INRE KORRIDOR
+- variant (primär): S_A10 BAKOM → INRE KORRIDOR (variantidentifierande)
 
 ### Presshöjd och ytor
 
 **Q_A24** Finns det spelbar yta bakom deras backlinje?
-- stöd (primär): S_A09 ÖVER
-- variant (sekundär): S_A10 BAKOM → BAKOM BACKLINJEN
-- bekräftar förutsättningen: S_A10 BAKOM → BAKOM BACKLINJEN
+- stöd (primär): S_A09 ÖVER (möjlighetsidentifierande)
+- variant (sekundär): S_A10 BAKOM → BAKOM BACKLINJEN (variantidentifierande)
 
 **Q_A25** Har våra ytterbackar tid och yta med bollen?
-- stöd (primär): S_A07 RUNT
-- stöd (sekundär): S_A03 HITTA FRIA
+- stöd (primär): S_A07 RUNT (möjlighetsidentifierande)
+- stöd (sekundär): S_A03 HITTA FRIA (fördjupande)
 - vid Nej, undersök i stället: Centrala uppspelsalternativ
 
 **Q_A26** Kan vi locka fram deras första presslinje genom att hålla bollen?
-- stöd (primär): S_A06 LOCKA
-- stöd (sekundär): S_A05 DRIV
+- stöd (primär): S_A06 LOCKA (möjlighetsidentifierande)
+- stöd (sekundär): S_A05 DRIV (fördjupande)
 
 **Q_A27** Försvarar de smalt?
-- stöd (primär): S_A12 VÄND
-- stöd (sekundär): S_A07 RUNT
-- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA KANTEN
+- stöd (primär): S_A12 VÄND (möjlighetsidentifierande)
+- stöd (primär): S_A07 RUNT (möjlighetsidentifierande)
+- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA KANTEN (variantidentifierande)
 - vid Nej, undersök i stället: Centrala luckor och mellanrum
 
-**Q_A28** Finns det yta mellan deras mittfält och backlinje?
-- stöd (primär): S_A08 IGENOM
-- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA MELLANYTAN
+**Q_A28** Finns det yta mellan deras mittfält och backlinje? *(överlappar: Q_A07)*
+- stöd (primär): S_A08 IGENOM (möjlighetsidentifierande)
+- variant (sekundär): S_A11 ÖVERBELASTA → ÖVERBELASTA MELLANYTAN (variantidentifierande)
 
-**Q_A29** Flyttar de över långsamt vid spelvändningar?
-- stöd (primär): S_A12 VÄND
-- bekräftar förutsättningen: S_A12 VÄND
+**Q_A29** Flyttar de över långsamt vid spelvändningar? *(överlappar: Q_A09)*
+- stöd (primär): S_A12 VÄND (möjlighetsidentifierande)
 - vid Nej, undersök i stället: Lokala kombinationer och överlägen
 
 **Q_A30** Kliver de upp i hög press vid tillbakaspel?
-- stöd (primär): S_A06 LOCKA
-- stöd (sekundär): S_A09 ÖVER
+- stöd (primär): S_A06 LOCKA (möjlighetsidentifierande)
+- stöd (sekundär): S_A09 ÖVER (fördjupande)
+
+### Zonpress
+
+**Q_A31** Kan vi skapa ett numerärt överläge centralt genom att flytta in ytterligare en spelare?
+- variant (primär): S_A11 ÖVERBELASTA → ÖVERBELASTA CENTRALT (variantidentifierande)
+- vid Nej, undersök i stället: Överläge på kanten eller i mellanytan
 
 ## Fördjupningsfrågor – De har bollen
 
-Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar förutsättningen och hinder som bara gäller Ja.
+Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat anges. Ibland ger aldrig mer än Stöds (situationsberoende). Inom parentes: frågans taktiska funktion för just den lösningen.
 
 ### Uppspelsstruktur
 
 **Q_B01** Använder de målvakten aktivt i uppbyggnaden?
-- variant (primär): S_B09 ANPASSA PRESS → MÅLVAKTEN MED
+- variant (primär): S_B09 ANPASSA PRESS → MÅLVAKTEN MED (variantidentifierande)
 
 **Q_B02** Söker de sin defensiva mittfältare tidigt?
-- stöd (primär): S_B08 LÅS SPELARE
-- stöd (sekundär): S_B01 STÄNG MITTEN
-- stöd (sekundär): S_B05 FÄLLA MITTEN
+- stöd (primär): S_B08 LÅS SPELARE (möjlighetsidentifierande)
+- stöd (sekundär): S_B01 STÄNG MITTEN (fördjupande)
+- stöd (sekundär): S_B05 FÄLLA MITTEN (fördjupande)
 - vid Nej, undersök i stället: Andra återkommande uppspelspunkter
 
 **Q_B03** Faller en central mittfältare ner i backlinjen?
-- variant (primär): S_B09 ANPASSA PRESS → MITTFÄLTARE NER
+- variant (primär): S_B09 ANPASSA PRESS → MITTFÄLTARE NER (variantidentifierande)
 
 **Q_B04** Driver deras mittbackar framåt med boll?
-- variant (primär): S_B09 ANPASSA PRESS → LOCKA MITTBACK
+- variant (primär): S_B09 ANPASSA PRESS → LOCKA MITTBACK (variantidentifierande)
 
 **Q_B05** Söker deras yttre mittbackar spel längs kanten?
-- stöd (primär): S_B02 STYR UT
-- stöd (sekundär): S_B04 LÅS KANT
+- stöd (primär): S_B02 STYR UT (möjlighetsidentifierande)
+- stöd (sekundär): S_B04 LÅS KANT (fördjupande)
 
 **Q_B06** Spelar de ofta i sidled mellan sina uppspelare?
-- stöd (primär): S_B02 STYR UT
-- stöd (sekundär): S_B09 ANPASSA PRESS
+- stöd (primär): S_B02 STYR UT (möjlighetsidentifierande)
+- stöd (sekundär): S_B09 ANPASSA PRESS (fördjupande)
 
 **Q_B07** Har deras centrala mittfältare svårt att bli spelbara?
-- stöd (primär): S_B01 STÄNG MITTEN
-- sammanhang: S_B01 STÄNG MITTEN – Behåll fungerande organisation
+- stöd (primär): S_B01 STÄNG MITTEN (möjlighetsidentifierande, avsikt: bibehålla)
+- bekräftar förutsättningen: S_B09 ANPASSA PRESS (förutsättningsidentifierande)
+- sammanhang: S_B01 STÄNG MITTEN (fördjupande) – Behåll fungerande organisation
 
 **Q_B08** Blir deras ytterbackar isolerade när de får bollen?
-- stöd (primär): S_B04 LÅS KANT
-- stöd (sekundär): S_B02 STYR UT
+- stöd (primär): S_B04 LÅS KANT (möjlighetsidentifierande)
+- stöd (sekundär): S_B02 STYR UT (fördjupande)
 - vid Nej, undersök i stället: Kontroll av kantspelarens understöd
 
 ### Kort speluppbyggnad
 
 **Q_B09** Tar deras centrala mottagare ofta emot bollen felvända?
-- stöd (primär): S_B05 FÄLLA MITTEN
-- stöd (sekundär): S_B08 LÅS SPELARE
-- bekräftar förutsättningen: S_B03 STYR IN
+- stöd (primär): S_B05 FÄLLA MITTEN (identifierande, avsikt: utnyttja)
+- stöd (sekundär): S_B03 STYR IN (fördjupande)
+- stöd (sekundär): S_B01 STÄNG MITTEN (fördjupande, avsikt: bibehålla)
 - vid Nej, undersök i stället: Förhindra central passning eller begränsa mottagaren
 
 **Q_B10** Spelar de ofta tillbaka till målvakten under press?
-- stöd (primär): S_B07 KLIV
-- stöd (sekundär): S_B06 TVINGA LÅNGT
+- stöd (primär): S_B07 KLIV (möjlighetsidentifierande)
+- stöd (sekundär): S_B06 TVINGA LÅNGT (fördjupande)
 
 **Q_B11** Har deras uppspelare svårt att hantera aggressiv press?
-- variant (primär): S_B09 ANPASSA PRESS → TRIGGA PRESS
-- stöd (sekundär): S_B06 TVINGA LÅNGT
+- variant (primär): S_B09 ANPASSA PRESS → TRIGGA PRESS (variantidentifierande)
+- stöd (sekundär): S_B06 TVINGA LÅNGT (fördjupande)
 
 **Q_B12** Spelar de kort även när vi pressar högt?
-- variant (primär): S_B09 ANPASSA PRESS → EN PRESSARE TILL
-- stöd (sekundär): S_B07 KLIV
+- stöd (primär): S_B09 ANPASSA PRESS (fördjupande)
+- stöd (sekundär): S_B07 KLIV (fördjupande)
 
 **Q_B13** Söker de ofta samma spelare i uppbyggnaden?
-- stöd (primär): S_B08 LÅS SPELARE
-- stöd (sekundär): S_B05 FÄLLA MITTEN
+- stöd (primär): S_B08 LÅS SPELARE (möjlighetsidentifierande)
+- stöd (sekundär): S_B05 FÄLLA MITTEN (fördjupande)
 
 ### Lång speluppbyggnad
 
 **Q_B14** Söker de en tydlig targetspelare?
-- stöd (primär): S_B10 FÖRSTABOLL
-- stöd (sekundär): S_B11 ANDRABOLL
+- stöd (primär): S_B10 FÖRSTABOLL (möjlighetsidentifierande)
+- stöd (sekundär): S_B11 ANDRABOLL (fördjupande)
 - vid Nej, undersök i stället: Alternativa mottagare och nedfallsytor
 
-**Q_B15** Söker de ytan bakom vår backlinje?
-- stöd (primär): S_B12 SÄKRA DJUP
-- risk: S_B06 TVINGA LÅNGT – De söker ytan bakom vår backlinje
+**Q_B15** Söker de ytan bakom vår backlinje? *(överlappar: Q_B22)*
+- stöd (primär): S_B12 SÄKRA DJUP (möjlighetsidentifierande)
+- risk: S_B06 TVINGA LÅNGT (riskidentifierande, kritisk) – De söker ytan bakom vår backlinje
 - vid Nej, undersök i stället: Kontroll framför backlinjen
 
 **Q_B16** Fyller deras mittfält på aggressivt runt mottagaren?
-- stöd (primär): S_B11 ANDRABOLL
-- stöd (sekundär): S_B10 FÖRSTABOLL
+- stöd (primär): S_B11 ANDRABOLL (möjlighetsidentifierande)
+- stöd (sekundär): S_B10 FÖRSTABOLL (fördjupande)
 - vid Nej, undersök i stället: Möjlighet till snabb omställning efter bollvinst
 
 **Q_B17** Söker de långa bollar mot våra kanter?
-- stöd (primär): S_B10 FÖRSTABOLL
-- stöd (sekundär): S_B12 SÄKRA DJUP
+- stöd (sekundär): S_B10 FÖRSTABOLL (fördjupande)
+- stöd (sekundär): S_B12 SÄKRA DJUP (fördjupande)
 
 **Q_B18** Slår de långt även när bollhållaren inte är pressad?
-- stöd (primär): S_B10 FÖRSTABOLL
-- stöd (sekundär): S_B11 ANDRABOLL
+- stöd (primär): S_B10 FÖRSTABOLL (möjlighetsidentifierande)
+- stöd (sekundär): S_B11 ANDRABOLL (fördjupande)
 - vid Nej, undersök i stället: Möjlighet att påverka deras val av uppspel
 
 ### Varierad speluppbyggnad
 
 **Q_B19** Spelar de långt när vi stänger centrala alternativ?
-- stöd (primär): S_B06 TVINGA LÅNGT
-- stöd (sekundär): S_B01 STÄNG MITTEN
+- stöd (primär): S_B06 TVINGA LÅNGT (möjlighetsidentifierande)
+- stöd (sekundär): S_B01 STÄNG MITTEN (fördjupande)
 
 **Q_B20** Spelar de kort när vi avvaktar?
-- stöd (primär): S_B09 ANPASSA PRESS
-- stöd (sekundär): S_B04 LÅS KANT
-- stöd (sekundär): S_B05 FÄLLA MITTEN
+- stöd (primär): S_B09 ANPASSA PRESS (möjlighetsidentifierande)
+- stöd (sekundär): S_B04 LÅS KANT (fördjupande)
+- stöd (sekundär): S_B05 FÄLLA MITTEN (fördjupande)
 
 **Q_B21** Söker de långt när målvakten blir pressad?
-- stöd (primär): S_B07 KLIV
-- stöd (sekundär): S_B06 TVINGA LÅNGT
+- stöd (primär): S_B07 KLIV (möjlighetsidentifierande)
+- stöd (sekundär): S_B06 TVINGA LÅNGT (fördjupande)
 
-**Q_B22** Söker de snabbt djupled när vi flyttar upp?
-- stöd (primär): S_B12 SÄKRA DJUP
-- risk: S_B09 ANPASSA PRESS → EN PRESSARE TILL – De söker djupled när vi flyttar upp
-- risk: S_B09 ANPASSA PRESS → TRIGGA PRESS – De söker djupled när vi flyttar upp
+**Q_B22** Söker de snabbt djupled när vi flyttar upp? *(överlappar: Q_B15)*
+- stöd (primär): S_B12 SÄKRA DJUP (möjlighetsidentifierande)
+- risk: S_B09 ANPASSA PRESS → EN PRESSARE TILL (riskidentifierande, hanterbar) – De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled
+- risk: S_B09 ANPASSA PRESS → TRIGGA PRESS (riskidentifierande, hanterbar) – De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled
 
 ### Kantorienterat uppspel
 
 **Q_B23** Söker de tidigt sin ytterback eller wingback?
-- stöd (primär): S_B04 LÅS KANT
-- stöd (sekundär): S_B02 STYR UT
+- stöd (primär): S_B04 LÅS KANT (möjlighetsidentifierande)
+- stöd (sekundär): S_B02 STYR UT (fördjupande)
 - vid Nej, undersök i stället: Identifiera annan primär uppspelspunkt
 
 **Q_B24** Söker kantspelaren passningar in centralt?
-- variant (primär): S_B01 STÄNG MITTEN → STÄNG INSIDAN
-- stöd (sekundär): S_B03 STYR IN
-- stöd (sekundär): S_B05 FÄLLA MITTEN
+- variant (primär): S_B01 STÄNG MITTEN → STÄNG INSIDAN (variantidentifierande)
+- stöd (sekundär): S_B03 STYR IN (fördjupande)
+- stöd (sekundär): S_B05 FÄLLA MITTEN (fördjupande)
 - vid Nej, undersök i stället: Kontrollera spel längs kanten
 
 **Q_B25** Söker de ofta spel längs sidlinjen?
-- stöd (primär): S_B04 LÅS KANT
-- sammanhang: S_B04 LÅS KANT – Kontrollera nästa mottagare
+- stöd (primär): S_B04 LÅS KANT (möjlighetsidentifierande)
+- sammanhang: S_B04 LÅS KANT (fördjupande) – Kontrollera nästa mottagare
 
 **Q_B26** Använder de ofta tillbakaspel från kanten?
-- stöd (primär): S_B07 KLIV
-- stöd (sekundär): S_B04 LÅS KANT
+- stöd (primär): S_B07 KLIV (möjlighetsidentifierande)
+- stöd (sekundär): S_B04 LÅS KANT (fördjupande)
 - vid Nej, undersök i stället: Kontrollera nästa passning framåt
 
 **Q_B27** Vänder de snabbt spelet när vi pressar på kanten?
-- risk: S_B04 LÅS KANT – Säkra bortre sidan
+- risk: S_B04 LÅS KANT (riskidentifierande, hanterbar) – Snabb spelvändning – bortre ytterbacken säkrar bortre sidan
 
 ### Centralt orienterat uppspel
 
 **Q_B28** Söker de spelare bakom vår första presslinje?
-- stöd (primär): S_B01 STÄNG MITTEN
-- stöd (sekundär): S_B09 ANPASSA PRESS
+- stöd (primär): S_B01 STÄNG MITTEN (möjlighetsidentifierande)
+- stöd (sekundär): S_B09 ANPASSA PRESS (fördjupande)
 
 **Q_B29** Blir deras centrala mottagare ofta rättvända?
-- stöd (primär): S_B01 STÄNG MITTEN
-- hinder (motsäger förutsättningen): S_B05 FÄLLA MITTEN – Mottagaren vänder upp
-- hinder (motsäger förutsättningen): S_B03 STYR IN – Mottagaren vänder upp
+- stöd (primär): S_B01 STÄNG MITTEN (möjlighetsidentifierande)
+- hinder (motsäger förutsättningen): S_B05 FÄLLA MITTEN (riskidentifierande, vid Ja) – Mottagaren vänder upp
+- hinder (motsäger förutsättningen): S_B03 STYR IN (riskidentifierande, vid Ja) – Mottagaren vänder upp
 
 **Q_B30** Använder de ofta tredjemansspel centralt?
-- stöd (primär): S_B01 STÄNG MITTEN
-- stöd (sekundär): S_B09 ANPASSA PRESS
-- sammanhang: S_B01 STÄNG MITTEN – Stäng nästa passningsalternativ
+- stöd (primär): S_B01 STÄNG MITTEN (möjlighetsidentifierande)
+- stöd (sekundär): S_B09 ANPASSA PRESS (fördjupande)
+- sammanhang: S_B01 STÄNG MITTEN (fördjupande) – Stäng nästa passningsalternativ
 
 **Q_B31** Överbelastar de centrala ytor med flera spelare?
-- stöd (primär): S_B01 STÄNG MITTEN
-- stöd (sekundär): S_B09 ANPASSA PRESS
+- stöd (primär): S_B01 STÄNG MITTEN (möjlighetsidentifierande)
+- stöd (sekundär): S_B09 ANPASSA PRESS (fördjupande)
 
 **Q_B32** Söker de ofta en mötande central forward?
-- stöd (primär): S_B08 LÅS SPELARE
-- stöd (sekundär): S_B12 SÄKRA DJUP
+- stöd (primär): S_B08 LÅS SPELARE (möjlighetsidentifierande)
+- stöd (sekundär): S_B12 SÄKRA DJUP (fördjupande)
+
+**Q_B37** Kan vi sätta omedelbar press på deras felvända centrala mottagare?
+- bekräftar förutsättningen: S_B05 FÄLLA MITTEN (förutsättningsidentifierande)
+- bekräftar förutsättningen: S_B03 STYR IN (förutsättningsidentifierande)
+- hinder (motsäger förutsättningen): S_B05 FÄLLA MITTEN (riskidentifierande, vid Nej) – Vi hinner inte pressa den felvända mottagaren
+- hinder (motsäger förutsättningen): S_B03 STYR IN (riskidentifierande, vid Nej) – Vi hinner inte pressa den felvända mottagaren
+- vid Nej, undersök i stället: Förhindra den centrala passningen i stället
 
 ### Varierad spelyta
 
 **Q_B33** Söker de kanten när vi stänger mitten?
-- stöd (primär): S_B02 STYR UT
-- stöd (sekundär): S_B04 LÅS KANT
+- stöd (primär): S_B02 STYR UT (möjlighetsidentifierande)
+- stöd (sekundär): S_B04 LÅS KANT (fördjupande)
 
 **Q_B34** Söker de centralt när vi pressar brett?
-- stöd (primär): S_B03 STYR IN
-- stöd (sekundär): S_B05 FÄLLA MITTEN
+- stöd (primär): S_B03 STYR IN (möjlighetsidentifierande)
+- stöd (sekundär): S_B05 FÄLLA MITTEN (fördjupande)
 
 **Q_B35** Föredrar de en viss sida i uppbyggnaden?
-- stöd (primär): S_B02 STYR UT
-- sammanhang: S_B02 STYR UT – Rikta pressen mot vald sida
+- sammanhang: S_B02 STYR UT (fördjupande) – Rikta pressen mot vald sida
 
 **Q_B36** Använder de spelvändningar för att undvika vår press?
-- stöd (primär): S_B09 ANPASSA PRESS
-- risk: S_B04 LÅS KANT – Säkra bortre sidan
+- stöd (primär): S_B09 ANPASSA PRESS (möjlighetsidentifierande)
+- risk: S_B04 LÅS KANT (riskidentifierande, hanterbar) – Snabb spelvändning – bortre ytterbacken säkrar bortre sidan
 
 ## Lösningar
 
@@ -430,7 +444,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Förlorad central balans.
 - Utvärdering: Skapar vi fria spelare centralt?
 - IF Eksjö A: 6:an drar bort sin bevakare, 8:an eller 10:an fyller ytan.
-- Påverkas av: Q_A01 (stöd (primär)), Q_A13 (stöd (primär)), Q_A14 (stöd (primär)), Q_A14 (sammanhang), Q_A16 (stöd (sekundär))
+- Kontextuell relevans: avsedd för presstyp = Man/Blandad; svag i presstyp = Zon
+- Påverkas av: Q_A01 (stöd (primär)), Q_A13 (stöd (primär)), Q_A14 (sänker), Q_A14 (sammanhang), Q_A16 (stöd (sekundär))
 
 ### S_A02 ANVÄND MV – Använd målvakten (Vi har bollen)
 
@@ -439,6 +454,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Bollförlust nära eget mål.
 - Utvärdering: Skapar målvaktens deltagande en fri uppspelare?
 - IF Eksjö A: Målvakten används tillsammans med mittbackarna och 6:an.
+- Kontextuell relevans: avsedd för presshöjd = Hög; motsägs av presshöjd = Låg
 - Påverkas av: Q_A04 (stöd (primär)), Q_A04 (bekräftar förutsättningen)
 
 ### S_A03 HITTA FRIA – Hitta fri spelare (Vi har bollen)
@@ -448,7 +464,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Passning till en fri men isolerad spelare.
 - Utvärdering: Hittar vi fria spelare som kan föra spelet framåt?
 - IF Eksjö A: Hitta den fria mittbacken, ytterbacken eller centrala mittfältaren.
-- Påverkas av: Q_A04 (stöd (sekundär)), Q_A05 (stöd (primär)), Q_A05 (sammanhang), Q_A06 (stöd (sekundär)), Q_A08 (stöd (sekundär)), Q_A17 (stöd (sekundär)), Q_A25 (stöd (sekundär))
+- Kontextuell relevans: avsedd för presstyp = Man; avsedd för presshöjd = Hög
+- Påverkas av: Q_A04 (stöd (sekundär)), Q_A05 (stöd (sekundär)), Q_A05 (sammanhang), Q_A06 (stöd (sekundär)), Q_A08 (stöd (sekundär)), Q_A17 (stöd (sekundär)), Q_A25 (stöd (sekundär))
 
 ### S_A04 TREDJE MAN – Tredjemansspel (Vi har bollen)
 
@@ -457,6 +474,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Dålig tajming och bristande understöd.
 - Utvärdering: Spelar vi förbi deras individuella bevakning?
 - IF Eksjö A: Använd en mötande 6:a eller 9:a för att hitta nästa spelare.
+- Kontextuell relevans: avsedd för presstyp = Man/Blandad
 - Påverkas av: Q_A01 (stöd (sekundär)), Q_A06 (stöd (primär)), Q_A06 (bekräftar förutsättningen), Q_A13 (stöd (sekundär)), Q_A15 (stöd (sekundär)), Q_A17 (stöd (sekundär))
 
 ### S_A05 DRIV – Driv framåt (Vi har bollen)
@@ -466,6 +484,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Bollförlust när uppspelaren lämnat sin position.
 - Utvärdering: Tvingar vi motståndare att kliva och öppna passningsvägar?
 - IF Eksjö A: Den fria mittbacken driver tills motståndaren kliver.
+- Kontextuell relevans: avsedd för presshöjd = Mellan/Låg; svag i presshöjd = Hög
 - Påverkas av: Q_A10 (stöd (primär)), Q_A26 (stöd (sekundär))
 
 ### S_A06 LOCKA – Locka fram pressen (Vi har bollen)
@@ -475,6 +494,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Vi lockar fram press utan att kunna spela förbi.
 - Utvärdering: Skapar vi större spelbara ytor bakom pressen?
 - IF Eksjö A: Behåll ett kontrollerat uppspel tills en presslinje öppnas.
+- Kontextuell relevans: avsedd för presshöjd = Mellan/Blandad; svag i presshöjd = Låg
 - Påverkas av: Q_A10 (stöd (sekundär)), Q_A15 (stöd (primär)), Q_A26 (stöd (primär)), Q_A30 (stöd (primär))
 
 ### S_A07 RUNT – Spela runt pressen (Vi har bollen)
@@ -484,7 +504,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Isolering mot sidlinjen.
 - Utvärdering: Spelar vi förbi pressen kontrollerat via kanten?
 - IF Eksjö A: Hitta ytterbacken med understöd från CM och YF.
-- Påverkas av: Q_A08 (stöd (primär)), Q_A12 (stöd (sekundär)), Q_A18 (stöd (primär)), Q_A25 (stöd (primär)), Q_A27 (stöd (sekundär))
+- Kontextuell relevans: avsedd för presshöjd = Hög/Mellan
+- Påverkas av: Q_A08 (stöd (primär)), Q_A12 (stöd (sekundär)), Q_A18 (stöd (primär)), Q_A25 (stöd (primär)), Q_A27 (stöd (primär))
 
 ### S_A08 IGENOM – Spela genom pressen (Vi har bollen)
 
@@ -493,6 +514,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Central bollförlust.
 - Utvärdering: Bryter vi deras linjer med bibehållen kontroll?
 - IF Eksjö A: Hitta 6:an, 8:an, 10:an eller en mötande 9:a bakom presslinjen.
+- Kontextuell relevans: avsedd för presstyp = Zon; avsedd för presshöjd = Mellan
 - Påverkas av: Q_A07 (stöd (primär)), Q_A11 (stöd (primär)), Q_A17 (stöd (primär)), Q_A21 (stöd (primär)), Q_A28 (stöd (primär))
 
 ### S_A09 ÖVER – Spela över pressen (Vi har bollen)
@@ -502,6 +524,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Okontrollerad bollförlust.
 - Utvärdering: Kan vi etablera kontrollerat spel efter den längre passningen?
 - IF Eksjö A: Sök 9:an med understöd eller YF i djupled.
+- Kontextuell relevans: avsedd för presshöjd = Hög; svag i presshöjd = Låg
 - Påverkas av: Q_A24 (stöd (primär)), Q_A30 (stöd (sekundär))
 
 ### S_A10 BAKOM – Attackera frigjord yta (Vi har bollen)
@@ -511,6 +534,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Ytan täcks av en annan försvarare eller löpningen sker för tidigt.
 - Utvärdering: Kan vi utnyttja den frigjorda ytan?
 - IF Eksjö A: Använd rörelser från YB, YF och 9:an för att frigöra ytor.
+- Kontextuell relevans: avsedd för presstyp = Man; avsedd för presshöjd = Hög; svag i presshöjd = Låg
+- Att kontrollera: Kontrollera att vi når ytan innan den täcks.
 - Variant **BAKOM WINGBACK** (`behind_wb`): Locka fram deras wingback med vår ytterback. Låt ytterforwarden attackera ytan bakom. Ibland: Attackera bakom wingback när denne kliver fram på vår ytterback.
 - Variant **BAKOM YTTERBACK** (`behind_fb`): Dra fram deras ytterback och attackera ytterkorridoren bakom honom. Ibland: Attackera bakom ytterbacken när denne kliver ur backlinjen.
 - Variant **INRE KORRIDOR** (`inner_channel`): Attackera ytan mellan deras ytterback och mittback med en tajmad löpning.
@@ -518,7 +543,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Variant **MELLAN MITTBACKAR** (`between_cbs`): Utnyttja avståndet som uppstår när en yttre mittback kliver ut mot kanten.
 - Variant **BAKOM KANTSPELARE** (`behind_winger`): Låt ytterbacken dra med sig deras kantspelare och spela in i ytan han lämnar.
 - Variant **BAKOM BACKLINJEN** (`behind_line`): Utnyttja djupledsytan bakom backlinjen med tajmade löpningar.
-- Påverkas av: Q_A02 (variant (primär) BAKOM MITTBACK), Q_A03 (variant (primär) BAKOM KANTSPELARE), Q_A16 (stöd (primär)), Q_A19 (variant (primär) BAKOM WINGBACK), Q_A20 (variant (primär) MELLAN MITTBACKAR), Q_A22 (variant (primär) BAKOM YTTERBACK), Q_A23 (variant (primär) INRE KORRIDOR), Q_A23 (bekräftar förutsättningen INRE KORRIDOR), Q_A24 (variant (sekundär) BAKOM BACKLINJEN), Q_A24 (bekräftar förutsättningen BAKOM BACKLINJEN)
+- Påverkas av: Q_A02 (variant (primär) BAKOM MITTBACK), Q_A03 (variant (primär) BAKOM KANTSPELARE), Q_A16 (stöd (primär)), Q_A19 (variant (primär) BAKOM WINGBACK), Q_A20 (variant (primär) MELLAN MITTBACKAR), Q_A22 (variant (primär) BAKOM YTTERBACK), Q_A23 (variant (primär) INRE KORRIDOR), Q_A24 (variant (sekundär) BAKOM BACKLINJEN)
 
 ### S_A11 ÖVERBELASTA – Skapa lokalt numerärt överläge (Vi har bollen)
 
@@ -526,12 +551,13 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Kritisk förutsättning: Överläget kan utnyttjas utan att laget förlorar nödvändig bredd, djup eller defensiv balans.
 - Risk: För många spelare samlas i samma yta utan att skapa användbara passningsalternativ.
 - Utvärdering: Skapar överläget fria spelare och möjlighet att avancera?
-- IF Eksjö A: Skapa lokalt överläge med YB, YF och närmaste CM.
-- Variant **ÖVERBELASTA CENTRALT** (`central`): Samla en extra spelare centralt för att skapa en fri spelare mellan linjerna.
-- Variant **ÖVERBELASTA KANTEN** (`wide`): Skapa överläge på kanten med ytterback, ytterforward och närmaste mittfältare.
-- Variant **ÖVERBELASTA MELLANYTAN** (`between_lines`): Fyll mellanytan med fler spelare än de kan bevaka.
-- Variant **ÖVERBELASTA EN SIDA** (`one_side`): Överbelasta ena sidan för att frigöra bortre sidan.
-- Påverkas av: Q_A07 (variant (sekundär) ÖVERBELASTA MELLANYTAN), Q_A09 (variant (sekundär) ÖVERBELASTA EN SIDA), Q_A12 (variant (primär) ÖVERBELASTA KANTEN), Q_A18 (stöd (sekundär)), Q_A21 (variant (sekundär) ÖVERBELASTA MELLANYTAN), Q_A27 (variant (sekundär) ÖVERBELASTA KANTEN), Q_A28 (variant (sekundär) ÖVERBELASTA MELLANYTAN)
+- IF Eksjö A: Skapa lokalt överläge med närmaste spelare utan att förlora bredd, djupled eller balans.
+- Kontextuell relevans: avsedd för presstyp = Zon; avsedd för presshöjd = Låg
+- Variant **ÖVERBELASTA CENTRALT** (`central`): Flytta in ytterligare en spelare centralt för att skapa ett numerärt överläge eller en fri spelare. Behåll tillräcklig bredd och balans. IF Eksjö A: Använd en mötande 9:a, en inflyttande ytterforward eller en ytterback som går in centralt. Skapa en fri central spelare utan att förlora nödvändig bredd, djupled eller defensiv balans.
+- Variant **ÖVERBELASTA KANTEN** (`wide`): Skapa överläge på kanten med ytterback, ytterforward och närmaste mittfältare. IF Eksjö A: Skapa lokalt överläge på kanten med YB, YF och närmaste CM. Bortre YF håller bredden.
+- Variant **ÖVERBELASTA MELLANYTAN** (`between_lines`): Fyll mellanytan med fler spelare än de kan bevaka. IF Eksjö A: Fyll mellanytan med 8:an, 10:an och en mötande 9:a. Ytterforwards håller bredden.
+- Variant **ÖVERBELASTA EN SIDA** (`one_side`): Överbelasta ena sidan för att frigöra bortre sidan. IF Eksjö A: Samla YB, YF och närmaste CM på ena sidan. Bortre YF håller bredd för spelvändningen.
+- Påverkas av: Q_A07 (variant (sekundär) ÖVERBELASTA MELLANYTAN), Q_A09 (variant (sekundär) ÖVERBELASTA EN SIDA), Q_A12 (variant (primär) ÖVERBELASTA KANTEN), Q_A18 (stöd (sekundär)), Q_A21 (variant (sekundär) ÖVERBELASTA MELLANYTAN), Q_A27 (variant (sekundär) ÖVERBELASTA KANTEN), Q_A28 (variant (sekundär) ÖVERBELASTA MELLANYTAN), Q_A31 (variant (primär) ÖVERBELASTA CENTRALT)
 
 ### S_A12 VÄND – Vänd spelet (Vi har bollen)
 
@@ -540,7 +566,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Spelvändningen går för långsamt och motståndaren hinner flytta över.
 - Utvärdering: Får vi tid och yta på bortre sidan?
 - IF Eksjö A: Behåll bredd på bortre sidan och flytta bollen snabbt.
-- Påverkas av: Q_A09 (stöd (primär)), Q_A09 (bekräftar förutsättningen), Q_A11 (stöd (sekundär)), Q_A27 (stöd (primär)), Q_A29 (stöd (primär)), Q_A29 (bekräftar förutsättningen)
+- Kontextuell relevans: avsedd för presstyp = Zon; avsedd för presshöjd = Låg
+- Påverkas av: Q_A09 (stöd (primär)), Q_A11 (stöd (sekundär)), Q_A27 (stöd (primär)), Q_A29 (stöd (primär))
 
 ### S_B01 STÄNG MITTEN – Begränsa centralt uppspel (De har bollen)
 
@@ -549,8 +576,9 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Motståndaren får för mycket tid och yta utanför vår centrala organisation.
 - Utvärdering: Minskar deras kontrollerade centrala uppspel?
 - IF Eksjö A: 9:an och de centrala mittfältarna begränsar centrala alternativ.
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; avsedd för spelyta som söks = Centralt; svag i typ av speluppbyggnad = Lång
 - Variant **STÄNG INSIDAN** (`close_inside`): Ytterforwarden styr utåt. Närmaste centrala mittfältare stänger passningen in centralt.
-- Påverkas av: Q_B02 (stöd (sekundär)), Q_B07 (stöd (primär)), Q_B07 (sammanhang), Q_B19 (stöd (sekundär)), Q_B24 (variant (primär) STÄNG INSIDAN), Q_B28 (stöd (primär)), Q_B29 (stöd (primär)), Q_B30 (stöd (primär)), Q_B30 (sammanhang), Q_B31 (stöd (primär))
+- Påverkas av: Q_B02 (stöd (sekundär)), Q_B07 (stöd (primär)), Q_B07 (sammanhang), Q_B09 (stöd (sekundär)), Q_B19 (stöd (sekundär)), Q_B24 (variant (primär) STÄNG INSIDAN), Q_B28 (stöd (primär)), Q_B29 (stöd (primär)), Q_B30 (stöd (primär)), Q_B30 (sammanhang), Q_B31 (stöd (primär))
 
 ### S_B02 STYR UT – Styr uppspelet mot kanten (De har bollen)
 
@@ -559,7 +587,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Motståndaren kan avancera obehindrat längs kanten.
 - Utvärdering: Kan vi styra deras uppspel mot önskad sida?
 - IF Eksjö A: Första presslinjen styr mot en förberedd kant.
-- Påverkas av: Q_B05 (stöd (primär)), Q_B06 (stöd (primär)), Q_B08 (stöd (sekundär)), Q_B23 (stöd (sekundär)), Q_B33 (stöd (primär)), Q_B35 (stöd (primär)), Q_B35 (sammanhang)
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
+- Påverkas av: Q_B05 (stöd (primär)), Q_B06 (stöd (primär)), Q_B08 (stöd (sekundär)), Q_B23 (stöd (sekundär)), Q_B33 (stöd (primär)), Q_B35 (sammanhang)
 
 ### S_B03 STYR IN – Styr uppspelet centralt (De har bollen)
 
@@ -568,7 +597,10 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Motståndaren får en rättvänd central mottagare och spelar förbi vår press.
 - Utvärdering: Kan vi styra in bollen till en kontrollerad central pressituation?
 - IF Eksjö A: Styr mot en central yta där närmaste CM och 6:an kan agera.
-- Påverkas av: Q_B09 (bekräftar förutsättningen), Q_B24 (stöd (sekundär)), Q_B29 (hinder (motsäger förutsättningen)), Q_B34 (stöd (primär))
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
+- Rekommenderas först när: Q_B37 = Ja
+- Att kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.
+- Påverkas av: Q_B09 (stöd (sekundär)), Q_B24 (stöd (sekundär)), Q_B29 (hinder (motsäger förutsättningen)), Q_B37 (bekräftar förutsättningen), Q_B37 (hinder (motsäger förutsättningen)), Q_B34 (stöd (primär))
 
 ### S_B04 LÅS KANT – Lås kanten (De har bollen)
 
@@ -577,6 +609,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Motståndaren spelar bakom vår ytterback eller vänder spelet till en fri bortre sida.
 - Utvärdering: Vinner vi bollen eller tvingar fram ett okontrollerat uppspel?
 - IF Eksjö A: YF, CM och YB samverkar. Bortre YB säkrar tillsammans med mittbackarna, och ytan bakom pressen hålls under kontroll.
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; avsedd för spelyta som söks = Kant; svag i typ av speluppbyggnad = Lång
+- Att kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.
 - Påverkas av: Q_B05 (stöd (sekundär)), Q_B08 (stöd (primär)), Q_B20 (stöd (sekundär)), Q_B23 (stöd (primär)), Q_B25 (stöd (primär)), Q_B25 (sammanhang), Q_B26 (stöd (sekundär)), Q_B27 (risk), Q_B33 (stöd (sekundär)), Q_B36 (risk)
 
 ### S_B05 FÄLLA MITTEN – Skapa central pressfälla (De har bollen)
@@ -586,7 +620,10 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Motståndaren spelar förbi flera av våra spelare genom en central mottagning.
 - Utvärdering: Vinner vi bollen eller förhindrar fortsatt centralt spel?
 - IF Eksjö A: Locka fram en passning till en kontrollerbar central mottagare.
-- Påverkas av: Q_B02 (stöd (sekundär)), Q_B09 (stöd (primär)), Q_B13 (stöd (sekundär)), Q_B20 (stöd (sekundär)), Q_B24 (stöd (sekundär)), Q_B29 (hinder (motsäger förutsättningen)), Q_B34 (stöd (sekundär))
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; avsedd för spelyta som söks = Centralt; svag i typ av speluppbyggnad = Lång
+- Rekommenderas först när: Q_B37 = Ja
+- Att kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.
+- Påverkas av: Q_B02 (stöd (sekundär)), Q_B09 (stöd (primär)), Q_B13 (stöd (sekundär)), Q_B20 (stöd (sekundär)), Q_B24 (stöd (sekundär)), Q_B29 (hinder (motsäger förutsättningen)), Q_B37 (bekräftar förutsättningen), Q_B37 (hinder (motsäger förutsättningen)), Q_B34 (stöd (sekundär))
 
 ### S_B06 TVINGA LÅNGT – Tvinga fram långt uppspel (De har bollen)
 
@@ -595,6 +632,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Motståndaren är bättre på långt spel eller utnyttjar ytan bakom vår backlinje.
 - Utvärdering: Tvingar vi fram långa bollar som vi sedan kan kontrollera?
 - IF Eksjö A: Stäng korta alternativ med förberedd kontroll av nedfallsytorna.
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort/Varierad; svag i typ av speluppbyggnad = Lång
+- Att kontrollera: Kontrollera att vi vinner förstabollar och kontrollerar djupled.
 - Påverkas av: Q_B10 (stöd (sekundär)), Q_B11 (stöd (sekundär)), Q_B15 (risk), Q_B19 (stöd (primär)), Q_B21 (stöd (sekundär))
 
 ### S_B07 KLIV – Pressa vid tillbakaspel (De har bollen)
@@ -604,6 +643,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Enskilda spelare kliver utan att övriga laget följer.
 - Utvärdering: Leder tillbakaspelen till bollvinster eller stressade uppspel?
 - IF Eksjö A: Gemensam pressaktion vid tillbakaspel.
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
 - Påverkas av: Q_B10 (stöd (primär)), Q_B12 (stöd (sekundär)), Q_B21 (stöd (primär)), Q_B26 (stöd (primär))
 
 ### S_B08 LÅS SPELARE – Begränsa viktig uppspelare (De har bollen)
@@ -613,7 +653,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Motståndaren utnyttjar ytan som vår bevakande spelare lämnar.
 - Utvärdering: Försämras motståndarens uppspel när nyckelspelaren begränsas?
 - IF Eksjö A: Begränsa nyckelspelaren utan att förlora central balans.
-- Påverkas av: Q_B02 (stöd (primär)), Q_B09 (stöd (sekundär)), Q_B13 (stöd (primär)), Q_B32 (stöd (primär))
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
+- Påverkas av: Q_B02 (stöd (primär)), Q_B13 (stöd (primär)), Q_B32 (stöd (primär))
 
 ### S_B09 ANPASSA PRESS – Anpassa första presslinjen (De har bollen)
 
@@ -622,14 +663,15 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Ytterligare pressande spelare öppnar centrala ytor.
 - Utvärdering: Begränsar vi deras uppspel utan att tappa central kontroll?
 - IF Eksjö A: Dynamisk övergång mellan 2+1 och tre aktiva pressare.
-- Variant **EN PRESSARE TILL** (`add_presser`): Lägg till en aktiv pressande spelare i första linjen.
-- Variant **FÄRRE PRESSARE** (`fewer_pressers`): Minska antalet aktiva pressande spelare och skydda ytan bakom.
-- Variant **STYR, PRESSA INTE** (`steer`): Låt en spelare styra med vinkel snarare än att pressa direkt.
-- Variant **MITTFÄLTARE NER** (`mid_drops`): Anpassa pressen när en mittfältare faller ner i backlinjen: följ inte med en extra spelare utan styr.
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort/Varierad; svag i typ av speluppbyggnad = Lång
+- Variant **EN PRESSARE TILL** (`add_presser`): Lägg till en aktiv pressande spelare i första linjen. IF Eksjö A: 9:an kliver fram mellan våra två ytterforwards. Närmaste 8/10 kontrollerar det centrala passningsalternativet och 6:an säkrar bakom.
+- Variant **FÄRRE PRESSARE** (`fewer_pressers`): Minska antalet aktiva pressande spelare och skydda ytan bakom. IF Eksjö A: Återgå till 2+1. Ytterforwards styr uppspelet och 9:an prioriterar centrala passningsvägar.
+- Variant **STYR, PRESSA INTE** (`steer`): Låt en spelare styra med vinkel snarare än att pressa direkt. IF Eksjö A: Närmaste ytterforward styr bollhållaren mot önskad sida utan att öppna insidan. Övriga spelare behåller kontroll över sina prioriterade ytor.
+- Variant **MITTFÄLTARE NER** (`mid_drops`): Anpassa pressen när en mittfältare faller ner i backlinjen: följ inte med en extra spelare utan styr. IF Eksjö A: Behåll central kontroll när deras mittfältare faller ner i uppspelsstrukturen. Anpassa pressen efter bollens position och motståndarens struktur i stället för att automatiskt följa spelaren.
 - Variant **MÅLVAKTEN MED** (`gk_active`): Anpassa pressen när målvakten används aktivt: välj vem som pressar målvakten och vem som stänger närmaste passning. Ibland: Pressa målvakten när denne används i uppspelet.
-- Variant **TRIGGA PRESS** (`trigger`): Aktivera högre press vid en förutbestämd trigger.
+- Variant **TRIGGA PRESS** (`trigger`): Aktivera högre press vid en förutbestämd trigger. IF Eksjö A: Växla från styrande 2+1 till tre aktiva presspelare vid en identifierad presstrigger. Övriga spelare säkrar centrala alternativ och ytan bakom pressen.
 - Variant **LOCKA MITTBACK** (`lure_cb`): Locka fram den bollförande mittbacken och pressa när denne lämnat sin position. Ibland: Pressa mittbacken när denne driver upp och lämnat sin position.
-- Påverkas av: Q_B01 (variant (primär) MÅLVAKTEN MED), Q_B03 (variant (primär) MITTFÄLTARE NER), Q_B04 (variant (primär) LOCKA MITTBACK), Q_B06 (stöd (sekundär)), Q_B11 (variant (primär) TRIGGA PRESS), Q_B12 (variant (primär) EN PRESSARE TILL), Q_B20 (stöd (primär)), Q_B22 (risk EN PRESSARE TILL), Q_B22 (risk TRIGGA PRESS), Q_B28 (stöd (sekundär)), Q_B30 (stöd (sekundär)), Q_B31 (stöd (sekundär)), Q_B36 (stöd (primär))
+- Påverkas av: Q_B01 (variant (primär) MÅLVAKTEN MED), Q_B03 (variant (primär) MITTFÄLTARE NER), Q_B04 (variant (primär) LOCKA MITTBACK), Q_B06 (stöd (sekundär)), Q_B07 (bekräftar förutsättningen), Q_B11 (variant (primär) TRIGGA PRESS), Q_B12 (stöd (primär)), Q_B20 (stöd (primär)), Q_B22 (risk EN PRESSARE TILL), Q_B22 (risk TRIGGA PRESS), Q_B28 (stöd (sekundär)), Q_B30 (stöd (sekundär)), Q_B31 (stöd (sekundär)), Q_B36 (stöd (primär))
 
 ### S_B10 FÖRSTABOLL – Kontrollera förstabollen (De har bollen)
 
@@ -638,7 +680,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Flera försvarare går på samma boll och lämnar andra ytor.
 - Utvärdering: Vinner vi eller kontrollerar motståndarens första mottagning?
 - IF Eksjö A: Närmaste försvarare utmanar, övriga säkrar.
-- Påverkas av: Q_B14 (stöd (primär)), Q_B16 (stöd (sekundär)), Q_B17 (stöd (primär)), Q_B18 (stöd (primär))
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Lång; svag i typ av speluppbyggnad = Kort
+- Påverkas av: Q_B14 (stöd (primär)), Q_B16 (stöd (sekundär)), Q_B17 (stöd (sekundär)), Q_B18 (stöd (primär))
 
 ### S_B11 ANDRABOLL – Kontrollera andrabollen (De har bollen)
 
@@ -647,6 +690,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: För många spelare samlas runt bollen och lämnar andra ytor.
 - Utvärdering: Vinner vi andrabollar och kan vi spela vidare kontrollerat?
 - IF Eksjö A: 6:an, 8:an och 10:an anpassar positionerna runt nedfallsytan.
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Lång; svag i typ av speluppbyggnad = Kort
 - Påverkas av: Q_B14 (stöd (sekundär)), Q_B16 (stöd (primär)), Q_B18 (stöd (sekundär))
 
 ### S_B12 SÄKRA DJUP – Kontrollera djupled (De har bollen)
@@ -656,4 +700,5 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar
 - Risk: Vi faller för tidigt och öppnar stora mellanytor.
 - Utvärdering: Förhindrar vi kontrollerade mottagningar bakom vår backlinje?
 - IF Eksjö A: Backlinjens höjd anpassas efter pressen på bollhållaren.
+- Kontextuell relevans: avsedd för typ av speluppbyggnad = Lång
 - Påverkas av: Q_B15 (stöd (primär)), Q_B17 (stöd (sekundär)), Q_B22 (stöd (primär)), Q_B32 (stöd (sekundär))

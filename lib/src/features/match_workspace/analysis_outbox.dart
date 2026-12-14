@@ -73,6 +73,7 @@ class OutboxCommand {
     required this.type,
     required this.payload,
     required this.createdAt,
+    this.parked,
   });
 
   factory OutboxCommand.fromJson(Map<String, dynamic> json) => OutboxCommand(
@@ -82,17 +83,38 @@ class OutboxCommand {
     createdAt:
         DateTime.tryParse(json['created_at'] as String? ?? '') ??
         DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    parked: json['parked'] as String?,
   );
 
   final String id, type;
   final Map<String, dynamic> payload;
   final DateTime createdAt;
 
+  /// Why the server could not take it yet (e.g. content_version_conflict):
+  /// kept on the device, not sent again until [Outbox.unpark]. Null: it
+  /// waits to be sent.
+  final String? parked;
+
+  /// The item a command is about: the recorded item, or the one changed.
+  String? get itemId =>
+      (payload['item'] as Map?)?['id'] as String? ??
+      payload['item_id'] as String?;
+
+  OutboxCommand copyWith({Map<String, dynamic>? payload, String? parked}) =>
+      OutboxCommand(
+        id: id,
+        type: type,
+        payload: payload ?? this.payload,
+        createdAt: createdAt,
+        parked: parked,
+      );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type,
     'payload': payload,
     'created_at': createdAt.toUtc().toIso8601String(),
+    'parked': ?parked,
   };
 }
 
@@ -106,6 +128,10 @@ enum OutboxOutcome {
 
   /// The server answered no: remove it, it will never succeed.
   rejected,
+
+  /// The server cannot take it yet, but it may later (a different content
+  /// version, T2.1 §20): keep it, parked, and go on with the rest.
+  parked,
 }
 
 typedef OutboxSender = Future<OutboxOutcome> Function(OutboxCommand command);
@@ -115,10 +141,14 @@ class OutboxFlush {
   const OutboxFlush({
     this.delivered = 0,
     this.rejected = const [],
+    this.parked = const [],
     this.stalled = false,
   });
   final int delivered;
   final List<OutboxCommand> rejected;
+
+  /// Parked by this flush (kept on the device).
+  final List<OutboxCommand> parked;
 
   /// Stopped at a command without an answer; the rest wait.
   final bool stalled;
@@ -136,6 +166,28 @@ class Outbox {
   /// The waiting commands, oldest first.
   List<OutboxCommand> get commands => List.unmodifiable(_commands ?? const []);
   int get length => _commands?.length ?? 0;
+
+  /// The commands that can be sent now (not parked).
+  int get sendable => _commands?.where((c) => c.parked == null).length ?? 0;
+
+  /// The parked commands, oldest first: never lost, never sent twice.
+  List<OutboxCommand> get parked => [
+    for (final command in _commands ?? const <OutboxCommand>[])
+      if (command.parked != null) command,
+  ];
+
+  /// Lets a parked command be sent again, with [payload] when it was
+  /// brought in line (the same id: the server takes a resend as the same
+  /// command, so nothing is doubled).
+  Future<bool> unpark(String id, {Map<String, dynamic>? payload}) async {
+    await load();
+    final list = _commands!;
+    final at = list.indexWhere((c) => c.id == id && c.parked != null);
+    if (at < 0) return false;
+    list[at] = list[at].copyWith(payload: payload);
+    await _save();
+    return true;
+  }
 
   Future<List<OutboxCommand>>? _loading;
 
@@ -184,8 +236,9 @@ class Outbox {
   }
 
   /// Sends the commands in order. Stops at the first without an answer, so
-  /// a later command never overtakes an earlier one. One flush at a time:
-  /// a second call while one runs waits for it.
+  /// a later command never overtakes an earlier one. A parked command is
+  /// passed over, and so is every later command about the same item. One
+  /// flush at a time: a second call while one runs waits for it.
   Future<OutboxFlush> flush(OutboxSender send) {
     final running = _flushing;
     if (running != null) return running;
@@ -198,8 +251,21 @@ class Outbox {
     await load();
     var delivered = 0;
     final rejected = <OutboxCommand>[];
-    while (_commands!.isNotEmpty) {
-      final command = _commands!.first;
+    final parked = <OutboxCommand>[];
+    while (true) {
+      final held = <String>{};
+      OutboxCommand? next;
+      for (final command in _commands!) {
+        final item = command.itemId;
+        if (command.parked != null || (item != null && held.contains(item))) {
+          if (item != null) held.add(item);
+          continue;
+        }
+        next = command;
+        break;
+      }
+      final command = next;
+      if (command == null) break;
       OutboxOutcome outcome;
       try {
         outcome = await send(command);
@@ -210,8 +276,17 @@ class Outbox {
         return OutboxFlush(
           delivered: delivered,
           rejected: rejected,
+          parked: parked,
           stalled: true,
         );
+      }
+      if (outcome == OutboxOutcome.parked) {
+        final at = _commands!.indexWhere((item) => item.id == command.id);
+        final reason = 'content_version_conflict';
+        if (at >= 0) _commands![at] = command.copyWith(parked: reason);
+        await _save();
+        parked.add(command);
+        continue;
       }
       _commands!.removeWhere((item) => item.id == command.id);
       await _save();
@@ -221,7 +296,11 @@ class Outbox {
         rejected.add(command);
       }
     }
-    return OutboxFlush(delivered: delivered, rejected: rejected);
+    return OutboxFlush(
+      delivered: delivered,
+      rejected: rejected,
+      parked: parked,
+    );
   }
 
   Future<void> clear() async {

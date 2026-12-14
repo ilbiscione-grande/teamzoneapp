@@ -85,11 +85,11 @@ const range = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) =>
   `${p}${String(a + i).padStart(2, '0')}`);
 export const SUGGEST = [
   ['q_a_base_type', 'man', [...range('q_a', 1, 6), 'q_a16']],
-  ['q_a_base_type', 'zone', [...range('q_a', 7, 12), 'q_a17', 'q_a18', 'q_a21']],
-  ['q_a_base_type', 'mixed', ['q_a01', 'q_a03', 'q_a06', ...range('q_a', 13, 16)]],
+  ['q_a_base_type', 'zone', [...range('q_a', 7, 12), 'q_a17', 'q_a18', 'q_a21', 'q_a31']],
+  ['q_a_base_type', 'mixed', ['q_a01', 'q_a03', 'q_a06', ...range('q_a', 13, 16), 'q_a31']],
   ...Object.entries({
-    '4-4-2': [10, 17, 18, 25], '4-3-3': [4, 17, 18, 25], '4-2-3-1': [7, 17, 18, 21],
-    '4-1-4-1': [7, 17, 21, 28], '4-4-1-1': [10, 17, 18, 25], '4-5-1': [10, 25, 27, 29],
+    '4-4-2': [10, 17, 18, 25], '4-3-3': [4, 17, 18, 25], '4-2-3-1': [7, 17, 18, 21, 31],
+    '4-1-4-1': [7, 17, 21, 28, 31], '4-4-1-1': [10, 17, 18, 25], '4-5-1': [10, 25, 27, 29],
     '3-4-3': [2, 18, 19, 20], '3-5-2': [17, 18, 19, 20], '3-4-2-1': [18, 19, 20, 25],
     '5-3-2': [18, 19, 20, 29], '5-4-1': [19, 27, 28, 29],
   }).map(([f, n]) => ['q_a_base_formation', f, n.map((x) => range('q_a', x, x)[0])]),
@@ -102,10 +102,15 @@ export const SUGGEST = [
   }).map(([v, n]) => ['q_b_base_structure', v, n.map((x) => range('q_b', x, x)[0])]),
   ['q_b_base_type', 'short', range('q_b', 9, 13)],
   ['q_b_base_type', 'long', range('q_b', 14, 18), 20],
-  ['q_b_base_type', 'varied', range('q_b', 19, 22)],
+  ['q_b_base_type', 'varied', range('q_b', 19, 22), 15],
   ['q_b_base_area', 'wide', ['q_b08', ...range('q_b', 23, 27)]],
-  ['q_b_base_area', 'central', ['q_b02', 'q_b09', ...range('q_b', 28, 32)]],
-  ['q_b_base_area', 'varied', range('q_b', 33, 36)],
+  ['q_b_base_area', 'central', ['q_b02', 'q_b09', ...range('q_b', 28, 32), 'q_b37']],
+  // §13: Varierat – first understand what drives the variation.
+  ['q_b_base_area', 'varied', range('q_b', 33, 36), 20],
+  // T2.1 §11–12: an answer can bring a more specific question forward.
+  ['q_a01', 'no', ['q_a31']],
+  ['q_b09', 'yes', ['q_b37']],
+  ['q_b09', 'sometimes', ['q_b37']],
 ];
 
 // §10: "Frågor som saknar relevans för aktuell uppspelstyp ska
@@ -113,7 +118,7 @@ export const SUGGEST = [
 // balls weigh more than details of short build-up (the long row above
 // weighs 20).
 export const DEPRIORITIZE = [
-  ['q_b_base_type', 'long', [...range('q_b', 9, 13), 'q_b02', 'q_b06']],
+  ['q_b_base_type', 'long', [...range('q_b', 9, 13), 'q_b02', 'q_b06', 'q_b37']],
   ['q_b_base_type', 'short', range('q_b', 14, 18)],
 ];
 
@@ -121,8 +126,14 @@ export const DEPRIORITIZE = [
 // [id, group, question, links, ifNo?]. A link: 'p:s_a01' primary support,
 // 's:s_a04' secondary, 'pv:s_a10/behind_cb' primary variant, 'sv:…'
 // secondary variant, 'pre:s_a12' confirms the prerequisite (optionally
-// '/variant'), 'lim:s_b05' contradicts it, 'risk:s_b04' risk, 'ctx:s_a03'
-// context, each optionally '=note'.
+// '/variant'; Ja confirms, Ibland makes it situational), 'lim:s_b05'
+// contradicts it on Ja ('limn:' on Nej), 'risk:s_b04' risk, 'ctx:s_a03'
+// context, 'neg:s_a01' lowers on Ja (T2.1 §14), each optionally '=note'.
+// Modifiers after the kind (T2.1 §7–9, §15): the question's function for
+// that solution (identify, deepen, opportunity, prerequisite, risk,
+// variant), a risk's severity (manageable, situational, critical) and the
+// instruction's intent (change, reinforce, maintain, exploit), e.g.
+// 'p.identify.exploit:s_b05' or 'risk.critical:s_b06'.
 
 export const GROUPS = {
   a_man: 'Man-orienterad press', a_zone: 'Zonpress', a_mixed: 'Blandad press',
@@ -137,16 +148,16 @@ export const DEEP = [
   ['q_a02', 'a_man', 'Följer deras mittbackar våra mötande forwards?', ['pv:s_a10/behind_cb'], 'Spel på mötande forward'],
   ['q_a03', 'a_man', 'Följer deras kantspelare våra ytterbackar när de ändrar position?', ['pv:s_a10/behind_winger']],
   ['q_a04', 'a_man', 'Kan vi skapa en fri uppspelare genom att använda målvakten?', ['p:s_a02', 'pre:s_a02', 's:s_a03'], 'Alternativa uppspelsvägar utan aktiv målvakt'],
-  ['q_a05', 'a_man', 'Kan våra spelare vända bort sina direkta motståndare?', ['p:s_a03', 'ctx:s_a03=Individuell pressbrytning']],
+  ['q_a05', 'a_man', 'Kan våra spelare vända bort sina direkta motståndare?', ['s:s_a03', 'ctx:s_a03=Individuell pressbrytning']],
   ['q_a06', 'a_man', 'Uppstår fria spelare genom väggspel eller tredjemansspel?', ['p:s_a04', 'pre:s_a04', 's:s_a03']],
   ['q_a07', 'a_zone', 'Finns det spelbar yta mellan deras lagdelar?', ['p:s_a08', 'sv:s_a11/between_lines']],
   ['q_a08', 'a_zone', 'Finns det yta utanför deras pressorganisation?', ['p:s_a07', 's:s_a03']],
-  ['q_a09', 'a_zone', 'Öppnas bortre sidan när de flyttar mot bollen?', ['p:s_a12', 'pre:s_a12', 'sv:s_a11/one_side']],
+  ['q_a09', 'a_zone', 'Öppnas bortre sidan när de flyttar mot bollen?', ['p:s_a12', 'sv:s_a11/one_side']],
   ['q_a10', 'a_zone', 'Kan våra mittbackar driva framåt utan att bli pressade?', ['p:s_a05', 's:s_a06'], 'Bollcirkulation och alternativa passningsvägar'],
   ['q_a11', 'a_zone', 'Uppstår luckor mellan deras spelare när de flyttar över?', ['p:s_a08', 's:s_a12']],
   ['q_a12', 'a_zone', 'Kan vi skapa numerärt överläge på ena kanten?', ['pv:s_a11/wide', 's:s_a07']],
-  ['q_a13', 'a_mixed', 'Bevakar de vår 6:a individuellt?', ['p:s_a01', 's:s_a04']],
-  ['q_a14', 'a_mixed', 'Överlämnar de spelare vid positionsbyten?', ['p:s_a01', 'ctx:s_a01=Undersök ytor och osäkerhet vid överlämningar']],
+  ['q_a13', 'a_mixed', 'Bevakar de vår 6:a individuellt?', ['p.identify:s_a01', 's:s_a04']],
+  ['q_a14', 'a_mixed', 'Överlämnar de spelare vid positionsbyten?', ['neg:s_a01', 'ctx:s_a01=Undersök ytor och osäkerhet vid överlämningar']],
   ['q_a15', 'a_mixed', 'Övergår de till man-man när bollen spelas ut på kanten?', ['p:s_a06', 's:s_a04']],
   ['q_a16', 'a_mixed', 'Kliver spelare ur sin zon för att följa våra rörelser?', ['p:s_a10', 's:s_a01']],
   ['q_a17', 'a_form', 'Finns det spelbar yta bakom deras första presslinje?', ['p:s_a08', 's:s_a03', 's:s_a04'], 'Spel utanför första presslinjen'],
@@ -155,14 +166,15 @@ export const DEEP = [
   ['q_a20', 'a_form', 'Kliver deras yttre mittbackar långt ut mot kanten?', ['pv:s_a10/between_cbs']],
   ['q_a21', 'a_form', 'Finns det yta på sidorna om deras defensiva mittfältare?', ['p:s_a08', 'sv:s_a11/between_lines']],
   ['q_a22', 'a_form', 'Kliver deras ytterbackar ur backlinjen för att pressa?', ['pv:s_a10/behind_fb']],
-  ['q_a23', 'a_form', 'Finns det yta mellan deras ytterback och mittback?', ['pv:s_a10/inner_channel', 'pre:s_a10/inner_channel']],
-  ['q_a24', 'a_height', 'Finns det spelbar yta bakom deras backlinje?', ['p:s_a09', 'sv:s_a10/behind_line', 'pre:s_a10/behind_line']],
+  ['q_a23', 'a_form', 'Finns det yta mellan deras ytterback och mittback?', ['pv:s_a10/inner_channel']],
+  ['q_a24', 'a_height', 'Finns det spelbar yta bakom deras backlinje?', ['p:s_a09', 'sv:s_a10/behind_line']],
   ['q_a25', 'a_height', 'Har våra ytterbackar tid och yta med bollen?', ['p:s_a07', 's:s_a03'], 'Centrala uppspelsalternativ'],
   ['q_a26', 'a_height', 'Kan vi locka fram deras första presslinje genom att hålla bollen?', ['p:s_a06', 's:s_a05']],
-  ['q_a27', 'a_height', 'Försvarar de smalt?', ['p:s_a12', 's:s_a07', 'sv:s_a11/wide'], 'Centrala luckor och mellanrum'],
+  ['q_a27', 'a_height', 'Försvarar de smalt?', ['p:s_a12', 'p:s_a07', 'sv:s_a11/wide'], 'Centrala luckor och mellanrum'],
   ['q_a28', 'a_height', 'Finns det yta mellan deras mittfält och backlinje?', ['p:s_a08', 'sv:s_a11/between_lines']],
-  ['q_a29', 'a_height', 'Flyttar de över långsamt vid spelvändningar?', ['p:s_a12', 'pre:s_a12'], 'Lokala kombinationer och överlägen'],
+  ['q_a29', 'a_height', 'Flyttar de över långsamt vid spelvändningar?', ['p:s_a12'], 'Lokala kombinationer och överlägen'],
   ['q_a30', 'a_height', 'Kliver de upp i hög press vid tillbakaspel?', ['p:s_a06', 's:s_a09']],
+  ['q_a31', 'a_zone', 'Kan vi skapa ett numerärt överläge centralt genom att flytta in ytterligare en spelare?', ['pv:s_a11/central'], 'Överläge på kanten eller i mellanytan'],
 
   ['q_b01', 'b_struct', 'Använder de målvakten aktivt i uppbyggnaden?', ['pv:s_b09/gk_active']],
   ['q_b02', 'b_struct', 'Söker de sin defensiva mittfältare tidigt?', ['p:s_b08', 's:s_b01', 's:s_b05'], 'Andra återkommande uppspelspunkter'],
@@ -170,36 +182,37 @@ export const DEEP = [
   ['q_b04', 'b_struct', 'Driver deras mittbackar framåt med boll?', ['pv:s_b09/lure_cb']],
   ['q_b05', 'b_struct', 'Söker deras yttre mittbackar spel längs kanten?', ['p:s_b02', 's:s_b04']],
   ['q_b06', 'b_struct', 'Spelar de ofta i sidled mellan sina uppspelare?', ['p:s_b02', 's:s_b09']],
-  ['q_b07', 'b_struct', 'Har deras centrala mittfältare svårt att bli spelbara?', ['p:s_b01', 'ctx:s_b01=Behåll fungerande organisation']],
+  ['q_b07', 'b_struct', 'Har deras centrala mittfältare svårt att bli spelbara?', ['p.maintain:s_b01', 'pre:s_b09', 'ctx:s_b01=Behåll fungerande organisation']],
   ['q_b08', 'b_struct', 'Blir deras ytterbackar isolerade när de får bollen?', ['p:s_b04', 's:s_b02'], 'Kontroll av kantspelarens understöd'],
-  ['q_b09', 'b_short', 'Tar deras centrala mottagare ofta emot bollen felvända?', ['p:s_b05', 's:s_b08', 'pre:s_b03'], 'Förhindra central passning eller begränsa mottagaren'],
+  ['q_b09', 'b_short', 'Tar deras centrala mottagare ofta emot bollen felvända?', ['p.identify.exploit:s_b05', 's:s_b03', 's.maintain:s_b01'], 'Förhindra central passning eller begränsa mottagaren'],
   ['q_b10', 'b_short', 'Spelar de ofta tillbaka till målvakten under press?', ['p:s_b07', 's:s_b06']],
   ['q_b11', 'b_short', 'Har deras uppspelare svårt att hantera aggressiv press?', ['pv:s_b09/trigger', 's:s_b06']],
-  ['q_b12', 'b_short', 'Spelar de kort även när vi pressar högt?', ['pv:s_b09/add_presser', 's:s_b07']],
+  ['q_b12', 'b_short', 'Spelar de kort även när vi pressar högt?', ['p.deepen:s_b09', 's:s_b07']],
   ['q_b13', 'b_short', 'Söker de ofta samma spelare i uppbyggnaden?', ['p:s_b08', 's:s_b05']],
   ['q_b14', 'b_long', 'Söker de en tydlig targetspelare?', ['p:s_b10', 's:s_b11'], 'Alternativa mottagare och nedfallsytor'],
-  ['q_b15', 'b_long', 'Söker de ytan bakom vår backlinje?', ['p:s_b12', 'risk:s_b06=De söker ytan bakom vår backlinje'], 'Kontroll framför backlinjen'],
+  ['q_b15', 'b_long', 'Söker de ytan bakom vår backlinje?', ['p:s_b12', 'risk.critical:s_b06=De söker ytan bakom vår backlinje'], 'Kontroll framför backlinjen'],
   ['q_b16', 'b_long', 'Fyller deras mittfält på aggressivt runt mottagaren?', ['p:s_b11', 's:s_b10'], 'Möjlighet till snabb omställning efter bollvinst'],
-  ['q_b17', 'b_long', 'Söker de långa bollar mot våra kanter?', ['p:s_b10', 's:s_b12']],
+  ['q_b17', 'b_long', 'Söker de långa bollar mot våra kanter?', ['s:s_b10', 's:s_b12']],
   ['q_b18', 'b_long', 'Slår de långt även när bollhållaren inte är pressad?', ['p:s_b10', 's:s_b11'], 'Möjlighet att påverka deras val av uppspel'],
   ['q_b19', 'b_varied', 'Spelar de långt när vi stänger centrala alternativ?', ['p:s_b06', 's:s_b01']],
   ['q_b20', 'b_varied', 'Spelar de kort när vi avvaktar?', ['p:s_b09', 's:s_b04', 's:s_b05']],
   ['q_b21', 'b_varied', 'Söker de långt när målvakten blir pressad?', ['p:s_b07', 's:s_b06']],
-  ['q_b22', 'b_varied', 'Söker de snabbt djupled när vi flyttar upp?', ['p:s_b12', 'risk:s_b09/add_presser=De söker djupled när vi flyttar upp', 'risk:s_b09/trigger=De söker djupled när vi flyttar upp']],
+  ['q_b22', 'b_varied', 'Söker de snabbt djupled när vi flyttar upp?', ['p:s_b12', 'risk:s_b09/add_presser=De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled', 'risk:s_b09/trigger=De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled']],
   ['q_b23', 'b_wide', 'Söker de tidigt sin ytterback eller wingback?', ['p:s_b04', 's:s_b02'], 'Identifiera annan primär uppspelspunkt'],
   ['q_b24', 'b_wide', 'Söker kantspelaren passningar in centralt?', ['pv:s_b01/close_inside', 's:s_b03', 's:s_b05'], 'Kontrollera spel längs kanten'],
   ['q_b25', 'b_wide', 'Söker de ofta spel längs sidlinjen?', ['p:s_b04', 'ctx:s_b04=Kontrollera nästa mottagare']],
   ['q_b26', 'b_wide', 'Använder de ofta tillbakaspel från kanten?', ['p:s_b07', 's:s_b04'], 'Kontrollera nästa passning framåt'],
-  ['q_b27', 'b_wide', 'Vänder de snabbt spelet när vi pressar på kanten?', ['risk:s_b04=Säkra bortre sidan']],
+  ['q_b27', 'b_wide', 'Vänder de snabbt spelet när vi pressar på kanten?', ['risk:s_b04=Snabb spelvändning – bortre ytterbacken säkrar bortre sidan']],
   ['q_b28', 'b_central', 'Söker de spelare bakom vår första presslinje?', ['p:s_b01', 's:s_b09']],
   ['q_b29', 'b_central', 'Blir deras centrala mottagare ofta rättvända?', ['p:s_b01', 'lim:s_b05=Mottagaren vänder upp', 'lim:s_b03=Mottagaren vänder upp']],
   ['q_b30', 'b_central', 'Använder de ofta tredjemansspel centralt?', ['p:s_b01', 's:s_b09', 'ctx:s_b01=Stäng nästa passningsalternativ']],
   ['q_b31', 'b_central', 'Överbelastar de centrala ytor med flera spelare?', ['p:s_b01', 's:s_b09']],
   ['q_b32', 'b_central', 'Söker de ofta en mötande central forward?', ['p:s_b08', 's:s_b12']],
+  ['q_b37', 'b_central', 'Kan vi sätta omedelbar press på deras felvända centrala mottagare?', ['pre:s_b05', 'pre:s_b03', 'limn:s_b05=Vi hinner inte pressa den felvända mottagaren', 'limn:s_b03=Vi hinner inte pressa den felvända mottagaren'], 'Förhindra den centrala passningen i stället'],
   ['q_b33', 'b_area', 'Söker de kanten när vi stänger mitten?', ['p:s_b02', 's:s_b04']],
   ['q_b34', 'b_area', 'Söker de centralt när vi pressar brett?', ['p:s_b03', 's:s_b05']],
-  ['q_b35', 'b_area', 'Föredrar de en viss sida i uppbyggnaden?', ['p:s_b02', 'ctx:s_b02=Rikta pressen mot vald sida']],
-  ['q_b36', 'b_area', 'Använder de spelvändningar för att undvika vår press?', ['p:s_b09', 'risk:s_b04=Säkra bortre sidan']],
+  ['q_b35', 'b_area', 'Föredrar de en viss sida i uppbyggnaden?', ['ctx:s_b02=Rikta pressen mot vald sida']],
+  ['q_b36', 'b_area', 'Använder de spelvändningar för att undvika vår press?', ['p:s_b09', 'risk:s_b04=Snabb spelvändning – bortre ytterbacken säkrar bortre sidan']],
 ];
 
 // Solutions (block 3) -------------------------------------------------------
@@ -266,7 +279,7 @@ export const SOLUTIONS = [
     risk: 'För många spelare samlas i samma yta utan att skapa användbara passningsalternativ.',
     evaluation: 'Skapar överläget fria spelare och möjlighet att avancera?',
     variants: [
-      v('central', 'ÖVERBELASTA CENTRALT', 'Samla en extra spelare centralt för att skapa en fri spelare mellan linjerna.'),
+      v('central', 'ÖVERBELASTA CENTRALT', 'Flytta in ytterligare en spelare centralt för att skapa ett numerärt överläge eller en fri spelare. Behåll tillräcklig bredd och balans.'),
       v('wide', 'ÖVERBELASTA KANTEN', 'Skapa överläge på kanten med ytterback, ytterforward och närmaste mittfältare.'),
       v('between_lines', 'ÖVERBELASTA MELLANYTAN', 'Fyll mellanytan med fler spelare än de kan bevaka.'),
       v('one_side', 'ÖVERBELASTA EN SIDA', 'Överbelasta ena sidan för att frigöra bortre sidan.'),
@@ -360,7 +373,7 @@ export const EKSJO = {
   s_a08: 'Hitta 6:an, 8:an, 10:an eller en mötande 9:a bakom presslinjen.',
   s_a09: 'Sök 9:an med understöd eller YF i djupled.',
   s_a10: 'Använd rörelser från YB, YF och 9:an för att frigöra ytor.',
-  s_a11: 'Skapa lokalt överläge med YB, YF och närmaste CM.',
+  s_a11: 'Skapa lokalt överläge med närmaste spelare utan att förlora bredd, djupled eller balans.',
   s_a12: 'Behåll bredd på bortre sidan och flytta bollen snabbt.',
   s_b01: '9:an och de centrala mittfältarna begränsar centrala alternativ.',
   s_b02: 'Första presslinjen styr mot en förberedd kant.',
@@ -374,4 +387,76 @@ export const EKSJO = {
   s_b10: 'Närmaste försvarare utmanar, övriga säkrar.',
   s_b11: '6:an, 8:an och 10:an anpassar positionerna runt nedfallsytan.',
   s_b12: 'Backlinjens höjd anpassas efter pressen på bollhållaren.',
+};
+
+// T2.1 ------------------------------------------------------------------------
+
+// Questions that in the main look into the same thing (§9.3): once one has
+// a current Ja or Nej, the other tells little more.
+export const TOPICS = {
+  q_a07: 'between_lines', q_a28: 'between_lines',
+  q_a08: 'outside_press', q_a18: 'outside_press',
+  q_a09: 'far_side', q_a29: 'far_side',
+  q_b15: 'depth', q_b22: 'depth',
+};
+
+// Contextual relevance (§4–5): the match pictures a solution is primarily
+// for, made weak by, or contradicted by. [question, answers, fit].
+const TYPE = 'q_a_base_type', HEIGHT = 'q_a_base_height';
+const BTYPE = 'q_b_base_type', AREA = 'q_b_base_area';
+export const FITS = {
+  s_a01: [[TYPE, ['man', 'mixed'], 'primary'], [TYPE, ['zone'], 'weak']],
+  s_a02: [[HEIGHT, ['high'], 'primary'], [HEIGHT, ['low'], 'contradicts']],
+  s_a03: [[TYPE, ['man'], 'primary'], [HEIGHT, ['high'], 'primary']],
+  s_a04: [[TYPE, ['man', 'mixed'], 'primary']],
+  s_a05: [[HEIGHT, ['mid', 'low'], 'primary'], [HEIGHT, ['high'], 'weak']],
+  s_a06: [[HEIGHT, ['mid', 'mixed'], 'primary'], [HEIGHT, ['low'], 'weak']],
+  s_a07: [[HEIGHT, ['high', 'mid'], 'primary']],
+  s_a08: [[TYPE, ['zone'], 'primary'], [HEIGHT, ['mid'], 'primary']],
+  s_a09: [[HEIGHT, ['high'], 'primary'], [HEIGHT, ['low'], 'weak']],
+  s_a10: [[TYPE, ['man'], 'primary'], [HEIGHT, ['high'], 'primary'], [HEIGHT, ['low'], 'weak']],
+  s_a11: [[TYPE, ['zone'], 'primary'], [HEIGHT, ['low'], 'primary']],
+  s_a12: [[TYPE, ['zone'], 'primary'], [HEIGHT, ['low'], 'primary']],
+  s_b01: [[BTYPE, ['short'], 'primary'], [AREA, ['central'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b02: [[BTYPE, ['short'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b03: [[BTYPE, ['short'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b04: [[BTYPE, ['short'], 'primary'], [AREA, ['wide'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b05: [[BTYPE, ['short'], 'primary'], [AREA, ['central'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b06: [[BTYPE, ['short', 'varied'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b07: [[BTYPE, ['short'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b08: [[BTYPE, ['short'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b09: [[BTYPE, ['short', 'varied'], 'primary'], [BTYPE, ['long'], 'weak']],
+  s_b10: [[BTYPE, ['long'], 'primary'], [BTYPE, ['short'], 'weak']],
+  s_b11: [[BTYPE, ['long'], 'primary'], [BTYPE, ['short'], 'weak']],
+  s_b12: [[BTYPE, ['long'], 'primary']],
+};
+
+// Questions a solution needs answered Ja before it is recommended (§6.5):
+// one observation of the behaviour is not enough for these.
+export const RECOMMEND = { s_b05: ['q_b37'], s_b03: ['q_b37'] };
+
+// What to check when the critical prerequisite is not confirmed (§7).
+export const CHECKS = {
+  s_a10: 'Kontrollera att vi når ytan innan den täcks.',
+  s_b03: 'Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.',
+  s_b04: 'Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.',
+  s_b05: 'Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.',
+  s_b06: 'Kontrollera att vi vinner förstabollar och kontrollerar djupled.',
+};
+
+// IF Eksjö per variant (§16).
+export const EKSJO_VARIANTS = {
+  s_b09: {
+    add_presser: '9:an kliver fram mellan våra två ytterforwards. Närmaste 8/10 kontrollerar det centrala passningsalternativet och 6:an säkrar bakom.',
+    fewer_pressers: 'Återgå till 2+1. Ytterforwards styr uppspelet och 9:an prioriterar centrala passningsvägar.',
+    steer: 'Närmaste ytterforward styr bollhållaren mot önskad sida utan att öppna insidan. Övriga spelare behåller kontroll över sina prioriterade ytor.',
+    mid_drops: 'Behåll central kontroll när deras mittfältare faller ner i uppspelsstrukturen. Anpassa pressen efter bollens position och motståndarens struktur i stället för att automatiskt följa spelaren.',
+    trigger: 'Växla från styrande 2+1 till tre aktiva presspelare vid en identifierad presstrigger. Övriga spelare säkrar centrala alternativ och ytan bakom pressen.',
+  },
+  s_a11: {
+    central: 'Använd en mötande 9:a, en inflyttande ytterforward eller en ytterback som går in centralt. Skapa en fri central spelare utan att förlora nödvändig bredd, djupled eller defensiv balans.',
+    wide: 'Skapa lokalt överläge på kanten med YB, YF och närmaste CM. Bortre YF håller bredden.',
+    between_lines: 'Fyll mellanytan med 8:an, 10:an och en mötande 9:a. Ytterforwards håller bredden.',
+    one_side: 'Samla YB, YF och närmaste CM på ena sidan. Bortre YF håller bredd för spelvändningen.',
+  },
 };

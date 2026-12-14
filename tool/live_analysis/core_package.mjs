@@ -1,13 +1,23 @@
-// Builds the tactical core 1.0 from core_content.mjs:
+// Builds the tactical core (1.1.0: T2.1) from core_content.mjs:
 //   assets/live_analysis/teamzone_core.json       the global package
 //   docs/content/eksjo-a-core.json                IF Eksjö A's team layer
 //   docs/implementation/live-analysis-tactical-core-package.md  readable
 // Run: node tool/live_analysis/core_package.mjs
 import fs from 'fs';
-import { ACTIVATIONS, BASE, DEEP, DEPRIORITIZE, EKSJO, GROUPS, SOLUTIONS, SUGGEST } from './core_content.mjs';
+import { ACTIVATIONS, BASE, CHECKS, DEEP, DEPRIORITIZE, EKSJO, EKSJO_VARIANTS, FITS, GROUPS, RECOMMEND,
+  SOLUTIONS, SUGGEST, TOPICS } from './core_content.mjs';
 
-const VERSION = '1.0.0';
-const t = (sv) => ({ sv, en: sv }); // English to be written
+// 1.0.0 was never locked to a match nor built into an app (T2.1 §21): 1.1.0
+// replaces it. From 1.1.0 a released version is never changed: the test
+// live_analysis_core_release_test.dart holds each released checksum.
+const VERSION = '1.1.0';
+// English is a draft (T2.1 §22): en = sv until translated; the package says
+// so in settings.draft_languages.
+const t = (sv) => ({ sv, en: sv });
+
+const FUNCTIONS = new Set(['identify', 'deepen', 'opportunity', 'prerequisite', 'risk', 'variant']);
+const SEVERITIES = new Set(['manageable', 'situational', 'critical']);
+const INTENTS = new Set(['change', 'reinforce', 'maintain', 'exploit']);
 
 // Links ----------------------------------------------------------------------
 
@@ -18,19 +28,34 @@ for (const [question, answer, solution, weight, type] of ACTIVATIONS) {
 
 function deepLink(code) {
   const [head, note] = code.split('=');
-  const [kind, target] = head.split(':');
+  const [kinds, target] = head.split(':');
+  const [kind, ...mods] = kinds.split('.');
   const [solution, variant] = target.split('/');
   const yes = ['yes', 'sometimes'];
-  const link = (type, rank, extra = {}) => ({ solution, type, on: yes, rank, ...(variant ? { variant } : {}), ...extra, ...(note ? { note: t(note) } : {}) });
+  let fn = null, severity = null, intent = null;
+  for (const m of mods) {
+    if (FUNCTIONS.has(m)) fn = m;
+    else if (SEVERITIES.has(m)) severity = m;
+    else if (INTENTS.has(m)) intent = m;
+    else throw new Error(`Unknown modifier ${m} in ${code}`);
+  }
+  const link = (type, rank, defaultFn, extra = {}) => ({
+    solution, type, on: yes, rank, ...(variant ? { variant } : {}), function: fn ?? defaultFn,
+    ...(intent ? { intent } : {}), ...extra, ...(note ? { note: t(note) } : {}),
+  });
   switch (kind) {
-    case 'p': return link('supports', 'primary');
-    case 's': return link('supports', 'secondary');
-    case 'pv': return link('variant', 'primary');
-    case 'sv': return link('variant', 'secondary');
-    case 'pre': return { ...link('prerequisite', 'primary'), on: ['yes'] };
-    case 'lim': return { ...link('limits', 'primary'), on: ['yes'] };
-    case 'risk': return link('risk', 'primary');
-    case 'ctx': return link('context', 'secondary');
+    case 'p': return link('supports', 'primary', 'opportunity');
+    case 's': return link('supports', 'secondary', 'deepen');
+    // Lowers the solution on Ja; primary, since the answer can change the
+    // decision about it (T2.1 §9.6).
+    case 'neg': return link('supports', 'primary', 'deepen', { on: ['yes'], weight: -3 });
+    case 'pv': return link('variant', 'primary', 'variant');
+    case 'sv': return link('variant', 'secondary', 'variant');
+    case 'pre': return link('prerequisite', 'primary', 'prerequisite');
+    case 'lim': return link('limits', 'primary', 'risk', { on: ['yes'] });
+    case 'limn': return link('limits', 'primary', 'risk', { on: ['no'] });
+    case 'risk': return link('risk', 'primary', 'risk', { severity: severity ?? 'manageable' });
+    case 'ctx': return link('context', 'secondary', 'deepen');
     default: throw new Error(`Unknown link ${code}`);
   }
 }
@@ -50,6 +75,7 @@ const questions = [
     id, block: 'b2', area: id.startsWith('q_a') ? 'press' : 'build_up', type: 'yes_no_sometimes',
     track: id.startsWith('q_a') ? 'us' : 'them', label: t(label), group, observes: 'pattern',
     links: links.map(deepLink), ...(ifNo ? { if_no: t(ifNo) } : {}),
+    ...(TOPICS[id] ? { topic: TOPICS[id] } : {}),
   })),
 ];
 
@@ -69,6 +95,9 @@ const responses = SOLUTIONS.map((s) => ({
   name: t(s.name), command: t(s.command), instruction: t(s.instruction), requires: [],
   prerequisites: [t(s.prerequisite)], risks: [t(s.risk)], evaluation: t(s.evaluation),
   priority: 50,
+  fits: (FITS[s.id] ?? []).map(([question, on, fit]) => ({ question, on, fit })),
+  ...(RECOMMEND[s.id] ? { recommend_requires: RECOMMEND[s.id] } : {}),
+  ...(CHECKS[s.id] ? { check: t(CHECKS[s.id]) } : {}),
   ...(s.variants ? { variants: s.variants.map((x) => ({ id: x.id, command: t(x.command), instruction: t(x.instruction), ...(x.sometimes ? { sometimes: t(x.sometimes) } : {}) })) } : {}),
 }));
 
@@ -76,8 +105,8 @@ const pkg = {
   schema_version: 1,
   package: { key: 'teamzone.core', version: VERSION, scope: 'global',
     title: t('TeamZone taktisk kärna'),
-    description: t('Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna 1.0).') },
-  settings: { method: 'core', max_solutions: 3 },
+    description: t('Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna, T2.1).') },
+  settings: { method: 'core', max_solutions: 3, draft_languages: ['en'] },
   blocks: [{ id: 'b1', label: t('Grundobservationer') }, { id: 'b2', label: t('Riktad fördjupning') }],
   areas: [{ id: 'opponent', label: t('Motståndaren') }, { id: 'press', label: t('Deras press') },
     { id: 'build_up', label: t('Deras speluppbyggnad') }],
@@ -89,7 +118,8 @@ const eksjo = {
   package: { key: 'eksjo.a.core', version: VERSION, scope: 'team', extends: ['teamzone.core'],
     title: t('IF Eksjö Fotboll A – laganpassning'),
     description: t('Lagets sätt att genomföra den taktiska kärnans lösningar (A-laget 2027).') },
-  adaptations: Object.entries(EKSJO).map(([id, text]) => ({ id, instruction: t(text) })),
+  adaptations: Object.entries(EKSJO).map(([id, text]) => ({ id, instruction: t(text),
+    ...(EKSJO_VARIANTS[id] ? { variants: Object.fromEntries(Object.entries(EKSJO_VARIANTS[id]).map(([v, x]) => [v, t(x)])) } : {}) })),
 };
 
 fs.writeFileSync('assets/live_analysis/teamzone_core.json', JSON.stringify(pkg, null, 1) + '\n');
@@ -102,20 +132,29 @@ const label = (id) => {
   return s ? `${id.toUpperCase()} ${s.command}` : id;
 };
 const variantName = (id, variant) => SOLUTIONS.find((x) => x.id === id)?.variants?.find((x) => x.id === variant)?.command ?? variant;
-const answerLabel = (q, a) => BASE[q]?.answers.find(([x]) => x === a)?.[1] ?? a;
+const answerLabel = (q, a) => BASE[q]?.answers.find(([x]) => x === a)?.[1] ?? { yes: 'Ja', no: 'Nej', sometimes: 'Ibland' }[a] ?? a;
+const qLabel = (q) => BASE[q]?.label ?? q.toUpperCase();
 const linkText = (l) => {
   const target = l.variant ? `${label(l.solution)} → ${variantName(l.solution, l.variant)}` : label(l.solution);
-  const kind = { supports: l.rank === 'primary' ? 'stöd (primär)' : 'stöd (sekundär)',
+  const kind = { supports: (l.weight ?? 0) < 0 ? 'sänker' : l.rank === 'primary' ? 'stöd (primär)' : 'stöd (sekundär)',
     variant: l.rank === 'primary' ? 'variant (primär)' : 'variant (sekundär)',
     prerequisite: 'bekräftar förutsättningen', limits: 'hinder (motsäger förutsättningen)',
     risk: 'risk', context: 'sammanhang', activates: 'aktiverar' }[l.type];
-  return `${kind}: ${target}${l.note ? ` – ${l.note.sv}` : ''}`;
+  const extra = [FN_SV[l.function], l.severity ? SEV_SV[l.severity] : null, l.intent ? `avsikt: ${INTENT_SV[l.intent]}` : null,
+    l.on.length === 1 && l.type !== 'activates' ? `vid ${{ yes: 'Ja', no: 'Nej', sometimes: 'Ibland' }[l.on[0]]}` : null].filter(Boolean);
+  return `${kind}: ${target}${extra.length ? ` (${extra.join(', ')})` : ''}${l.note ? ` – ${l.note.sv}` : ''}`;
 };
+const FN_SV = { identify: 'identifierande', deepen: 'fördjupande', opportunity: 'möjlighetsidentifierande',
+  prerequisite: 'förutsättningsidentifierande', risk: 'riskidentifierande', variant: 'variantidentifierande' };
+const SEV_SV = { manageable: 'hanterbar', situational: 'situationsberoende', critical: 'kritisk' };
+const INTENT_SV = { change: 'förändra', reinforce: 'förstärka', maintain: 'bibehålla', exploit: 'utnyttja' };
+const FIT_SV = { primary: 'avsedd för', weak: 'svag i', contradicts: 'motsägs av' };
 
 const md = [];
-md.push(`# Taktisk kärna ${VERSION} – innehållspaketet i läsbar form`, '',
+md.push(`# Taktisk kärna ${VERSION} (T2.1) – innehållspaketet i läsbar form`, '',
   'Genererat av `tool/live_analysis/core_package.mjs` från `core_content.mjs`. Ändra där, inte här.',
   'Paketet: `assets/live_analysis/teamzone_core.json`. Lagnivå för IF Eksjö A: `docs/content/eksjo-a-core.json`.', '',
+  'Engelska texter är ett utkast (kopior av svenskan) och markeras så i paketet (`settings.draft_languages`).', '',
   `Innehåll: ${Object.keys(BASE).length} grundfrågor (varav grundformationen utanför spåren), ${DEEP.length} fördjupningsfrågor, ${SOLUTIONS.length} grundlösningar med ${SOLUTIONS.reduce((n, s) => n + (s.variants?.length ?? 0), 0)} varianter, ${rules.length} urvalsregler.`, '');
 
 md.push('## Grundobservationer', '');
@@ -136,18 +175,18 @@ for (const [q] of Object.entries(BASE)) {
 md.push('');
 
 md.push('## Urval: grundobservation → fördjupningsfrågor (§10)', '', '| Observation | Frågor |', '|---|---|');
-for (const [q, a, targets, w] of SUGGEST) md.push(`| ${BASE[q].label} = ${answerLabel(q, a)} | ${targets.map((x) => x.toUpperCase()).join(', ')}${w ? ` (vikt ${w})` : ''} |`);
+for (const [q, a, targets, w] of SUGGEST) md.push(`| ${qLabel(q)} = ${answerLabel(q, a)} | ${targets.map((x) => x.toUpperCase()).join(', ')}${w ? ` (vikt ${w})` : ''} |`);
 md.push('', 'Nedprioriteras (−10):', '');
-for (const [q, a, targets] of DEPRIORITIZE) md.push(`- ${BASE[q].label} = ${answerLabel(q, a)}: ${targets.map((x) => x.toUpperCase()).join(', ')}`);
+for (const [q, a, targets] of DEPRIORITIZE) md.push(`- ${qLabel(q)} = ${answerLabel(q, a)}: ${targets.map((x) => x.toUpperCase()).join(', ')}`);
 md.push('');
 
 for (const track of ['a', 'b']) {
   md.push(`## Fördjupningsfrågor – ${track === 'a' ? 'Vi har bollen' : 'De har bollen'}`, '',
-    'Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland, utom bekräftar förutsättningen och hinder som bara gäller Ja.', '');
+    'Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat anges. Ibland ger aldrig mer än Stöds (situationsberoende). Inom parentes: frågans taktiska funktion för just den lösningen.', '');
   let group = null;
   for (const [id, g, text, links, ifNo] of DEEP.filter(([id]) => id.startsWith(`q_${track}`))) {
     if (g !== group) { md.push(`### ${GROUPS[g]}`, ''); group = g; }
-    md.push(`**${id.toUpperCase()}** ${text}`);
+    md.push(`**${id.toUpperCase()}** ${text}${TOPICS[id] ? ` *(överlappar: ${Object.keys(TOPICS).filter((x) => x !== id && TOPICS[x] === TOPICS[id]).map((x) => x.toUpperCase()).join(', ')})*` : ''}`);
     for (const l of links.map(deepLink)) md.push(`- ${linkText(l)}`);
     if (ifNo) md.push(`- vid Nej, undersök i stället: ${ifNo}`);
     md.push('');
@@ -159,7 +198,14 @@ for (const s of SOLUTIONS) {
   md.push(`### ${s.id.toUpperCase()} ${s.command} – ${s.name} (${s.track === 'us' ? 'Vi har bollen' : 'De har bollen'})`, '',
     `- Instruktion: ${s.instruction}`, `- Kritisk förutsättning: ${s.prerequisite}`, `- Risk: ${s.risk}`,
     `- Utvärdering: ${s.evaluation}`, `- IF Eksjö A: ${EKSJO[s.id]}`);
-  for (const x of s.variants ?? []) md.push(`- Variant **${x.command}** (\`${x.id}\`): ${x.instruction}${x.sometimes ? ` Ibland: ${x.sometimes}` : ''}`);
+  const fits = (FITS[s.id] ?? []).map(([q, on, fit]) => `${FIT_SV[fit]} ${BASE[q].label.toLowerCase()} = ${on.map((a) => answerLabel(q, a)).join('/')}`);
+  md.push(`- Kontextuell relevans: ${fits.join('; ') || 'neutral i alla matchbilder'}`);
+  if (RECOMMEND[s.id]) md.push(`- Rekommenderas först när: ${RECOMMEND[s.id].map((x) => x.toUpperCase()).join(', ')} = Ja`);
+  if (CHECKS[s.id]) md.push(`- Att kontrollera: ${CHECKS[s.id]}`);
+  for (const x of s.variants ?? []) {
+    const team = EKSJO_VARIANTS[s.id]?.[x.id];
+    md.push(`- Variant **${x.command}** (\`${x.id}\`): ${x.instruction}${x.sometimes ? ` Ibland: ${x.sometimes}` : ''}${team ? ` IF Eksjö A: ${team}` : ''}`);
+  }
   const from = DEEP.flatMap(([id, , , links]) => links.map(deepLink).filter((l) => l.solution === s.id).map((l) => `${id.toUpperCase()} (${linkText(l).split(':')[0]}${l.variant ? ` ${variantName(s.id, l.variant)}` : ''})`));
   md.push(`- Påverkas av: ${from.join(', ') || '–'}`, '');
 }

@@ -23,6 +23,9 @@ extension _Core on _Checker {
           'variant',
           'weight',
           'note',
+          'function',
+          'severity',
+          'intent',
         },
       );
       if (link == null) continue;
@@ -47,6 +50,16 @@ extension _Core on _Checker {
       }
       integer(link['weight'], '$at.weight', min: -20, max: 20);
       label(link['note'], '$at.note', optional: true);
+      oneOf(link['function'], '$at.function', linkFunctions);
+      oneOf(link['severity'], '$at.severity', riskSeverities);
+      oneOf(link['intent'], '$at.intent', linkIntents);
+      if (link['severity'] != null && type != 'risk') {
+        issue('$at.severity', 'value', 'Only a risk has a severity');
+      }
+    }
+    final topic = map['topic'];
+    if (topic != null && (topic is! String || !_topic.hasMatch(topic))) {
+      issue('$path.topic', 'text', 'Expected a short lower-case topic');
     }
     label(map['if_no'], '$path.if_no', optional: true);
     final group = map['group'];
@@ -59,6 +72,34 @@ extension _Core on _Checker {
   void solutionParts(Map<String, dynamic> map, String path) {
     oneOf(map['track'], '$path.track', questionTracks);
     label(map['evaluation'], '$path.evaluation', optional: true);
+    label(map['check'], '$path.check', optional: true);
+    ids(map['recommend_requires'], '$path.recommend_requires', max: 6);
+    final fits = list(map['fits'], '$path.fits', max: 20);
+    for (var i = 0; i < fits.length; i++) {
+      final at = '$path.fits[$i]';
+      final fit = object(
+        fits[i],
+        at,
+        required: const {'question', 'on', 'fit'},
+        allowed: const {'question', 'on', 'fit', 'variant'},
+      );
+      if (fit == null) continue;
+      final question = id(fit['question'], '$at.question');
+      final on = ids(fit['on'], '$at.on', max: 20);
+      if (on.isEmpty) issue('$at.on', 'required', 'A fit holds on an answer');
+      if (question != null) {
+        if (!questionAnswers.containsKey(question)) {
+          issue('$at.question', 'reference', 'No question "$question"');
+        }
+        answerRefs(question, on, '$at.on');
+      }
+      oneOf(fit['fit'], '$at.fit', fitKinds, optional: false);
+      final variant = fit['variant'];
+      final known = responseVariants[map['id']] ?? const <String>{};
+      if (variant != null && (variant is! String || !known.contains(variant))) {
+        issue('$at.variant', 'reference', 'No variant "$variant"');
+      }
+    }
     final items = list(map['variants'], '$path.variants', max: 12);
     final seen = <String>{};
     for (var i = 0; i < items.length; i++) {
@@ -67,9 +108,16 @@ extension _Core on _Checker {
         items[i],
         at,
         required: const {'id', 'command', 'instruction'},
-        allowed: const {'id', 'command', 'instruction', 'sometimes'},
+        allowed: const {
+          'id',
+          'command',
+          'instruction',
+          'sometimes',
+          'recommend_requires',
+        },
       );
       if (variant == null) continue;
+      ids(variant['recommend_requires'], '$at.recommend_requires');
       unique(id(variant['id'], '$at.id'), seen, '$at.id');
       label(variant['command'], '$at.command');
       label(variant['instruction'], '$at.instruction');
@@ -139,4 +187,66 @@ extension _Core on _Checker {
       }
     }
   }
+
+  /// T2.1: a fit is read from a ground observation, and a question a
+  /// solution requires before it is recommended has a link to it.
+  void coreSolutionRefs(
+    List<Object?> responses,
+    List<(String, Map<String, dynamic>)> questions,
+  ) {
+    final ground = {
+      for (final (_, map) in questions)
+        if (map['suggested'] == true) map['id'],
+    };
+    final linked = <String, Set<String>>{};
+    for (final (_, map) in questions) {
+      for (final link in map['links'] as List? ?? const []) {
+        if (link is Map && link['solution'] is String) {
+          (linked[link['solution'] as String] ??= {}).add(map['id'] as String);
+        }
+      }
+    }
+    for (var i = 0; i < responses.length; i++) {
+      final map = responses[i];
+      if (map is! Map) continue;
+      final path = 'responses[$i]';
+      final fits = map['fits'] as List? ?? const [];
+      for (var j = 0; j < fits.length; j++) {
+        final question = (fits[j] as Map?)?['question'];
+        if (question is String && !ground.contains(question)) {
+          issue(
+            '$path.fits[$j].question',
+            'reference',
+            'A fit is read from a ground observation',
+          );
+        }
+      }
+      void requires(Object? value, String at) {
+        final list = value as List? ?? const [];
+        for (var j = 0; j < list.length; j++) {
+          final question = list[j];
+          if (!(linked[map['id']] ?? const {}).contains(question)) {
+            issue(
+              '$at[$j]',
+              'reference',
+              'Question "$question" has no link to this solution',
+            );
+          }
+        }
+      }
+
+      requires(map['recommend_requires'], '$path.recommend_requires');
+      final variants = map['variants'] as List? ?? const [];
+      for (var j = 0; j < variants.length; j++) {
+        if (variants[j] is Map) {
+          requires(
+            (variants[j] as Map)['recommend_requires'],
+            '$path.variants[$j].recommend_requires',
+          );
+        }
+      }
+    }
+  }
 }
+
+final _topic = RegExp(r'^[a-z][a-z0-9_]{0,39}$');

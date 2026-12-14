@@ -2,20 +2,23 @@
  "schema_version": 1,
  "package": {
   "key": "teamzone.core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "global",
   "title": {
    "sv": "TeamZone taktisk kärna",
    "en": "TeamZone taktisk kärna"
   },
   "description": {
-   "sv": "Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna 1.0).",
-   "en": "Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna 1.0)."
+   "sv": "Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna, T2.1).",
+   "en": "Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna, T2.1)."
   }
  },
  "settings": {
   "method": "core",
-  "max_solutions": 3
+  "max_solutions": 3,
+  "draft_languages": [
+   "en"
+  ]
  },
  "blocks": [
   {
@@ -1308,7 +1311,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a04",
@@ -1317,7 +1321,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -1346,7 +1351,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "behind_cb"
+     "variant": "behind_cb",
+     "function": "variant"
     }
    ],
    "if_no": {
@@ -1375,7 +1381,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "behind_winger"
+     "variant": "behind_winger",
+     "function": "variant"
     }
    ]
   },
@@ -1399,15 +1406,18 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a02",
      "type": "prerequisite",
      "on": [
-      "yes"
+      "yes",
+      "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "prerequisite"
     },
     {
      "solution": "s_a03",
@@ -1416,7 +1426,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -1444,7 +1455,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
      "solution": "s_a03",
@@ -1454,6 +1466,7 @@
       "sometimes"
      ],
      "rank": "secondary",
+     "function": "deepen",
      "note": {
       "sv": "Individuell pressbrytning",
       "en": "Individuell pressbrytning"
@@ -1481,15 +1494,18 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a04",
      "type": "prerequisite",
      "on": [
-      "yes"
+      "yes",
+      "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "prerequisite"
     },
     {
      "solution": "s_a03",
@@ -1498,7 +1514,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -1522,7 +1539,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a11",
@@ -1532,9 +1550,11 @@
       "sometimes"
      ],
      "rank": "secondary",
-     "variant": "between_lines"
+     "variant": "between_lines",
+     "function": "variant"
     }
-   ]
+   ],
+   "topic": "between_lines"
   },
   {
    "id": "q_a08",
@@ -1556,7 +1576,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a03",
@@ -1565,9 +1586,11 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
-   ]
+   ],
+   "topic": "outside_press"
   },
   {
    "id": "q_a09",
@@ -1589,15 +1612,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
-    },
-    {
-     "solution": "s_a12",
-     "type": "prerequisite",
-     "on": [
-      "yes"
-     ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a11",
@@ -1607,9 +1623,11 @@
       "sometimes"
      ],
      "rank": "secondary",
-     "variant": "one_side"
+     "variant": "one_side",
+     "function": "variant"
     }
-   ]
+   ],
+   "topic": "far_side"
   },
   {
    "id": "q_a10",
@@ -1631,7 +1649,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a06",
@@ -1640,7 +1659,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -1668,7 +1688,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a12",
@@ -1677,7 +1698,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -1702,7 +1724,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "wide"
+     "variant": "wide",
+     "function": "variant"
     },
     {
      "solution": "s_a07",
@@ -1711,7 +1734,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -1735,7 +1759,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "identify"
     },
     {
      "solution": "s_a04",
@@ -1744,7 +1769,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -1765,10 +1791,11 @@
      "solution": "s_a01",
      "type": "supports",
      "on": [
-      "yes",
-      "sometimes"
+      "yes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "deepen",
+     "weight": -3
     },
     {
      "solution": "s_a01",
@@ -1778,6 +1805,7 @@
       "sometimes"
      ],
      "rank": "secondary",
+     "function": "deepen",
      "note": {
       "sv": "Undersök ytor och osäkerhet vid överlämningar",
       "en": "Undersök ytor och osäkerhet vid överlämningar"
@@ -1805,7 +1833,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a04",
@@ -1814,7 +1843,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -1838,7 +1868,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a01",
@@ -1847,7 +1878,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -1871,7 +1903,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a03",
@@ -1880,7 +1913,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
      "solution": "s_a04",
@@ -1889,7 +1923,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -1917,7 +1952,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a11",
@@ -1926,9 +1962,11 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
-   ]
+   ],
+   "topic": "outside_press"
   },
   {
    "id": "q_a19",
@@ -1951,7 +1989,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "behind_wb"
+     "variant": "behind_wb",
+     "function": "variant"
     }
    ],
    "if_no": {
@@ -1980,7 +2019,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "between_cbs"
+     "variant": "between_cbs",
+     "function": "variant"
     }
    ]
   },
@@ -2004,7 +2044,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a11",
@@ -2014,7 +2055,8 @@
       "sometimes"
      ],
      "rank": "secondary",
-     "variant": "between_lines"
+     "variant": "between_lines",
+     "function": "variant"
     }
    ]
   },
@@ -2039,7 +2081,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "behind_fb"
+     "variant": "behind_fb",
+     "function": "variant"
     }
    ]
   },
@@ -2064,16 +2107,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "inner_channel"
-    },
-    {
-     "solution": "s_a10",
-     "type": "prerequisite",
-     "on": [
-      "yes"
-     ],
-     "rank": "primary",
-     "variant": "inner_channel"
+     "variant": "inner_channel",
+     "function": "variant"
     }
    ]
   },
@@ -2097,7 +2132,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a10",
@@ -2107,16 +2143,8 @@
       "sometimes"
      ],
      "rank": "secondary",
-     "variant": "behind_line"
-    },
-    {
-     "solution": "s_a10",
-     "type": "prerequisite",
-     "on": [
-      "yes"
-     ],
-     "rank": "primary",
-     "variant": "behind_line"
+     "variant": "behind_line",
+     "function": "variant"
     }
    ]
   },
@@ -2140,7 +2168,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a03",
@@ -2149,7 +2178,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -2177,7 +2207,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a05",
@@ -2186,7 +2217,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2210,7 +2242,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a07",
@@ -2219,7 +2252,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a11",
@@ -2229,7 +2263,8 @@
       "sometimes"
      ],
      "rank": "secondary",
-     "variant": "wide"
+     "variant": "wide",
+     "function": "variant"
     }
    ],
    "if_no": {
@@ -2257,7 +2292,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a11",
@@ -2267,9 +2303,11 @@
       "sometimes"
      ],
      "rank": "secondary",
-     "variant": "between_lines"
+     "variant": "between_lines",
+     "function": "variant"
     }
-   ]
+   ],
+   "topic": "between_lines"
   },
   {
    "id": "q_a29",
@@ -2291,21 +2329,15 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
-    },
-    {
-     "solution": "s_a12",
-     "type": "prerequisite",
-     "on": [
-      "yes"
-     ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     }
    ],
    "if_no": {
     "sv": "Lokala kombinationer och överlägen",
     "en": "Lokala kombinationer och överlägen"
-   }
+   },
+   "topic": "far_side"
   },
   {
    "id": "q_a30",
@@ -2327,7 +2359,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_a09",
@@ -2336,9 +2369,40 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
+  },
+  {
+   "id": "q_a31",
+   "block": "b2",
+   "area": "press",
+   "type": "yes_no_sometimes",
+   "track": "us",
+   "label": {
+    "sv": "Kan vi skapa ett numerärt överläge centralt genom att flytta in ytterligare en spelare?",
+    "en": "Kan vi skapa ett numerärt överläge centralt genom att flytta in ytterligare en spelare?"
+   },
+   "group": "a_zone",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_a11",
+     "type": "variant",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "variant": "central",
+     "function": "variant"
+    }
+   ],
+   "if_no": {
+    "sv": "Överläge på kanten eller i mellanytan",
+    "en": "Överläge på kanten eller i mellanytan"
+   }
   },
   {
    "id": "q_b01",
@@ -2361,7 +2425,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "gk_active"
+     "variant": "gk_active",
+     "function": "variant"
     }
    ]
   },
@@ -2385,7 +2450,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b01",
@@ -2394,7 +2460,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
      "solution": "s_b05",
@@ -2403,7 +2470,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -2432,7 +2500,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "mid_drops"
+     "variant": "mid_drops",
+     "function": "variant"
     }
    ]
   },
@@ -2457,7 +2526,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "lure_cb"
+     "variant": "lure_cb",
+     "function": "variant"
     }
    ]
   },
@@ -2481,7 +2551,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b04",
@@ -2490,7 +2561,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2514,7 +2586,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b09",
@@ -2523,7 +2596,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2547,7 +2621,19 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity",
+     "intent": "maintain"
+    },
+    {
+     "solution": "s_b09",
+     "type": "prerequisite",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "function": "prerequisite"
     },
     {
      "solution": "s_b01",
@@ -2557,6 +2643,7 @@
       "sometimes"
      ],
      "rank": "secondary",
+     "function": "deepen",
      "note": {
       "sv": "Behåll fungerande organisation",
       "en": "Behåll fungerande organisation"
@@ -2584,7 +2671,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b02",
@@ -2593,7 +2681,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -2621,24 +2710,30 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "identify",
+     "intent": "exploit"
     },
     {
-     "solution": "s_b08",
+     "solution": "s_b03",
      "type": "supports",
      "on": [
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
-     "solution": "s_b03",
-     "type": "prerequisite",
+     "solution": "s_b01",
+     "type": "supports",
      "on": [
-      "yes"
+      "yes",
+      "sometimes"
      ],
-     "rank": "primary"
+     "rank": "secondary",
+     "function": "deepen",
+     "intent": "maintain"
     }
    ],
    "if_no": {
@@ -2666,7 +2761,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b06",
@@ -2675,7 +2771,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2700,7 +2797,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "trigger"
+     "variant": "trigger",
+     "function": "variant"
     },
     {
      "solution": "s_b06",
@@ -2709,7 +2807,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2728,13 +2827,13 @@
    "links": [
     {
      "solution": "s_b09",
-     "type": "variant",
+     "type": "supports",
      "on": [
       "yes",
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "add_presser"
+     "function": "deepen"
     },
     {
      "solution": "s_b07",
@@ -2743,7 +2842,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2767,7 +2867,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b05",
@@ -2776,7 +2877,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2800,7 +2902,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b11",
@@ -2809,7 +2912,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -2837,7 +2941,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b06",
@@ -2847,6 +2952,8 @@
       "sometimes"
      ],
      "rank": "primary",
+     "function": "risk",
+     "severity": "critical",
      "note": {
       "sv": "De söker ytan bakom vår backlinje",
       "en": "De söker ytan bakom vår backlinje"
@@ -2856,7 +2963,8 @@
    "if_no": {
     "sv": "Kontroll framför backlinjen",
     "en": "Kontroll framför backlinjen"
-   }
+   },
+   "topic": "depth"
   },
   {
    "id": "q_b16",
@@ -2878,7 +2986,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b10",
@@ -2887,7 +2996,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -2915,7 +3025,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
      "solution": "s_b12",
@@ -2924,7 +3035,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -2948,7 +3060,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b11",
@@ -2957,7 +3070,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -2985,7 +3099,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b01",
@@ -2994,7 +3109,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -3018,7 +3134,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b04",
@@ -3027,7 +3144,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
      "solution": "s_b05",
@@ -3036,7 +3154,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -3060,7 +3179,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b06",
@@ -3069,7 +3189,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -3093,7 +3214,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b09",
@@ -3104,9 +3226,11 @@
      ],
      "rank": "primary",
      "variant": "add_presser",
+     "function": "risk",
+     "severity": "manageable",
      "note": {
-      "sv": "De söker djupled när vi flyttar upp",
-      "en": "De söker djupled när vi flyttar upp"
+      "sv": "De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled",
+      "en": "De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled"
      }
     },
     {
@@ -3118,12 +3242,15 @@
      ],
      "rank": "primary",
      "variant": "trigger",
+     "function": "risk",
+     "severity": "manageable",
      "note": {
-      "sv": "De söker djupled när vi flyttar upp",
-      "en": "De söker djupled när vi flyttar upp"
+      "sv": "De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled",
+      "en": "De söker djupled när vi flyttar upp – backlinjen följer upp och säkrar djupled"
      }
     }
-   ]
+   ],
+   "topic": "depth"
   },
   {
    "id": "q_b23",
@@ -3145,7 +3272,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b02",
@@ -3154,7 +3282,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -3183,7 +3312,8 @@
       "sometimes"
      ],
      "rank": "primary",
-     "variant": "close_inside"
+     "variant": "close_inside",
+     "function": "variant"
     },
     {
      "solution": "s_b03",
@@ -3192,7 +3322,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
      "solution": "s_b05",
@@ -3201,7 +3332,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -3229,7 +3361,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b04",
@@ -3239,6 +3372,7 @@
       "sometimes"
      ],
      "rank": "secondary",
+     "function": "deepen",
      "note": {
       "sv": "Kontrollera nästa mottagare",
       "en": "Kontrollera nästa mottagare"
@@ -3266,7 +3400,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b04",
@@ -3275,7 +3410,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -3304,9 +3440,11 @@
       "sometimes"
      ],
      "rank": "primary",
+     "function": "risk",
+     "severity": "manageable",
      "note": {
-      "sv": "Säkra bortre sidan",
-      "en": "Säkra bortre sidan"
+      "sv": "Snabb spelvändning – bortre ytterbacken säkrar bortre sidan",
+      "en": "Snabb spelvändning – bortre ytterbacken säkrar bortre sidan"
      }
     }
    ]
@@ -3331,7 +3469,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b09",
@@ -3340,7 +3479,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -3364,7 +3504,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b05",
@@ -3373,6 +3514,7 @@
       "yes"
      ],
      "rank": "primary",
+     "function": "risk",
      "note": {
       "sv": "Mottagaren vänder upp",
       "en": "Mottagaren vänder upp"
@@ -3385,6 +3527,7 @@
       "yes"
      ],
      "rank": "primary",
+     "function": "risk",
      "note": {
       "sv": "Mottagaren vänder upp",
       "en": "Mottagaren vänder upp"
@@ -3412,7 +3555,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b09",
@@ -3421,7 +3565,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     },
     {
      "solution": "s_b01",
@@ -3431,6 +3576,7 @@
       "sometimes"
      ],
      "rank": "secondary",
+     "function": "deepen",
      "note": {
       "sv": "Stäng nästa passningsalternativ",
       "en": "Stäng nästa passningsalternativ"
@@ -3458,7 +3604,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b09",
@@ -3467,7 +3614,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -3491,7 +3639,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b12",
@@ -3500,9 +3649,75 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
+  },
+  {
+   "id": "q_b37",
+   "block": "b2",
+   "area": "build_up",
+   "type": "yes_no_sometimes",
+   "track": "them",
+   "label": {
+    "sv": "Kan vi sätta omedelbar press på deras felvända centrala mottagare?",
+    "en": "Kan vi sätta omedelbar press på deras felvända centrala mottagare?"
+   },
+   "group": "b_central",
+   "observes": "pattern",
+   "links": [
+    {
+     "solution": "s_b05",
+     "type": "prerequisite",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "function": "prerequisite"
+    },
+    {
+     "solution": "s_b03",
+     "type": "prerequisite",
+     "on": [
+      "yes",
+      "sometimes"
+     ],
+     "rank": "primary",
+     "function": "prerequisite"
+    },
+    {
+     "solution": "s_b05",
+     "type": "limits",
+     "on": [
+      "no"
+     ],
+     "rank": "primary",
+     "function": "risk",
+     "note": {
+      "sv": "Vi hinner inte pressa den felvända mottagaren",
+      "en": "Vi hinner inte pressa den felvända mottagaren"
+     }
+    },
+    {
+     "solution": "s_b03",
+     "type": "limits",
+     "on": [
+      "no"
+     ],
+     "rank": "primary",
+     "function": "risk",
+     "note": {
+      "sv": "Vi hinner inte pressa den felvända mottagaren",
+      "en": "Vi hinner inte pressa den felvända mottagaren"
+     }
+    }
+   ],
+   "if_no": {
+    "sv": "Förhindra den centrala passningen i stället",
+    "en": "Förhindra den centrala passningen i stället"
+   }
   },
   {
    "id": "q_b33",
@@ -3524,7 +3739,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b04",
@@ -3533,7 +3749,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -3557,7 +3774,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b05",
@@ -3566,7 +3784,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "secondary"
+     "rank": "secondary",
+     "function": "deepen"
     }
    ]
   },
@@ -3585,21 +3804,13 @@
    "links": [
     {
      "solution": "s_b02",
-     "type": "supports",
-     "on": [
-      "yes",
-      "sometimes"
-     ],
-     "rank": "primary"
-    },
-    {
-     "solution": "s_b02",
      "type": "context",
      "on": [
       "yes",
       "sometimes"
      ],
      "rank": "secondary",
+     "function": "deepen",
      "note": {
       "sv": "Rikta pressen mot vald sida",
       "en": "Rikta pressen mot vald sida"
@@ -3627,7 +3838,8 @@
       "yes",
       "sometimes"
      ],
-     "rank": "primary"
+     "rank": "primary",
+     "function": "opportunity"
     },
     {
      "solution": "s_b04",
@@ -3637,9 +3849,11 @@
       "sometimes"
      ],
      "rank": "primary",
+     "function": "risk",
+     "severity": "manageable",
      "note": {
-      "sv": "Säkra bortre sidan",
-      "en": "Säkra bortre sidan"
+      "sv": "Snabb spelvändning – bortre ytterbacken säkrar bortre sidan",
+      "en": "Snabb spelvändning – bortre ytterbacken säkrar bortre sidan"
      }
     }
    ]
@@ -3688,7 +3902,8 @@
     "q_a12",
     "q_a17",
     "q_a18",
-    "q_a21"
+    "q_a21",
+    "q_a31"
    ],
    "priority": 10
   },
@@ -3710,7 +3925,8 @@
     "q_a13",
     "q_a14",
     "q_a15",
-    "q_a16"
+    "q_a16",
+    "q_a31"
    ],
    "priority": 10
   },
@@ -3767,7 +3983,8 @@
     "q_a07",
     "q_a17",
     "q_a18",
-    "q_a21"
+    "q_a21",
+    "q_a31"
    ],
    "priority": 10
   },
@@ -3786,7 +4003,8 @@
     "q_a07",
     "q_a17",
     "q_a21",
-    "q_a28"
+    "q_a28",
+    "q_a31"
    ],
    "priority": 10
   },
@@ -4207,7 +4425,7 @@
     "q_b21",
     "q_b22"
    ],
-   "priority": 10
+   "priority": 15
   },
   {
    "id": "r_b_base_area_wide",
@@ -4248,7 +4466,8 @@
     "q_b29",
     "q_b30",
     "q_b31",
-    "q_b32"
+    "q_b32",
+    "q_b37"
    ],
    "priority": 10
   },
@@ -4268,6 +4487,54 @@
     "q_b34",
     "q_b35",
     "q_b36"
+   ],
+   "priority": 20
+  },
+  {
+   "id": "r_a01_no",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_a01",
+     "in": [
+      "no"
+     ]
+    }
+   },
+   "questions": [
+    "q_a31"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b09_yes",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b09",
+     "in": [
+      "yes"
+     ]
+    }
+   },
+   "questions": [
+    "q_b37"
+   ],
+   "priority": 10
+  },
+  {
+   "id": "r_b09_sometimes",
+   "type": "activate",
+   "when": {
+    "answer": {
+     "question": "q_b09",
+     "in": [
+      "sometimes"
+     ]
+    }
+   },
+   "questions": [
+    "q_b37"
    ],
    "priority": 10
   },
@@ -4289,7 +4556,8 @@
     "q_b12",
     "q_b13",
     "q_b02",
-    "q_b06"
+    "q_b06",
+    "q_b37"
    ],
    "priority": 10
   },
@@ -4349,7 +4617,24 @@
     "sv": "Skapar vi fria spelare centralt?",
     "en": "Skapar vi fria spelare centralt?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "man",
+      "mixed"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "zone"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_a02",
@@ -4385,7 +4670,23 @@
     "sv": "Skapar målvaktens deltagande en fri uppspelare?",
     "en": "Skapar målvaktens deltagande en fri uppspelare?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "high"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "low"
+     ],
+     "fit": "contradicts"
+    }
+   ]
   },
   {
    "id": "s_a03",
@@ -4421,7 +4722,23 @@
     "sv": "Hittar vi fria spelare som kan föra spelet framåt?",
     "en": "Hittar vi fria spelare som kan föra spelet framåt?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "man"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "high"
+     ],
+     "fit": "primary"
+    }
+   ]
   },
   {
    "id": "s_a04",
@@ -4457,7 +4774,17 @@
     "sv": "Spelar vi förbi deras individuella bevakning?",
     "en": "Spelar vi förbi deras individuella bevakning?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "man",
+      "mixed"
+     ],
+     "fit": "primary"
+    }
+   ]
   },
   {
    "id": "s_a05",
@@ -4493,7 +4820,24 @@
     "sv": "Tvingar vi motståndare att kliva och öppna passningsvägar?",
     "en": "Tvingar vi motståndare att kliva och öppna passningsvägar?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "mid",
+      "low"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "high"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_a06",
@@ -4529,7 +4873,24 @@
     "sv": "Skapar vi större spelbara ytor bakom pressen?",
     "en": "Skapar vi större spelbara ytor bakom pressen?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "mid",
+      "mixed"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "low"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_a07",
@@ -4565,7 +4926,17 @@
     "sv": "Spelar vi förbi pressen kontrollerat via kanten?",
     "en": "Spelar vi förbi pressen kontrollerat via kanten?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "high",
+      "mid"
+     ],
+     "fit": "primary"
+    }
+   ]
   },
   {
    "id": "s_a08",
@@ -4601,7 +4972,23 @@
     "sv": "Bryter vi deras linjer med bibehållen kontroll?",
     "en": "Bryter vi deras linjer med bibehållen kontroll?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "zone"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "mid"
+     ],
+     "fit": "primary"
+    }
+   ]
   },
   {
    "id": "s_a09",
@@ -4637,7 +5024,23 @@
     "sv": "Kan vi etablera kontrollerat spel efter den längre passningen?",
     "en": "Kan vi etablera kontrollerat spel efter den längre passningen?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "high"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "low"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_a10",
@@ -4674,6 +5077,33 @@
     "en": "Kan vi utnyttja den frigjorda ytan?"
    },
    "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "man"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "high"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "low"
+     ],
+     "fit": "weak"
+    }
+   ],
+   "check": {
+    "sv": "Kontrollera att vi når ytan innan den täcks.",
+    "en": "Kontrollera att vi når ytan innan den täcks."
+   },
    "variants": [
     {
      "id": "behind_wb",
@@ -4801,6 +5231,22 @@
     "en": "Skapar överläget fria spelare och möjlighet att avancera?"
    },
    "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "zone"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "low"
+     ],
+     "fit": "primary"
+    }
+   ],
    "variants": [
     {
      "id": "central",
@@ -4809,8 +5255,8 @@
       "en": "ÖVERBELASTA CENTRALT"
      },
      "instruction": {
-      "sv": "Samla en extra spelare centralt för att skapa en fri spelare mellan linjerna.",
-      "en": "Samla en extra spelare centralt för att skapa en fri spelare mellan linjerna."
+      "sv": "Flytta in ytterligare en spelare centralt för att skapa ett numerärt överläge eller en fri spelare. Behåll tillräcklig bredd och balans.",
+      "en": "Flytta in ytterligare en spelare centralt för att skapa ett numerärt överläge eller en fri spelare. Behåll tillräcklig bredd och balans."
      }
     },
     {
@@ -4882,7 +5328,23 @@
     "sv": "Får vi tid och yta på bortre sidan?",
     "en": "Får vi tid och yta på bortre sidan?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "zone"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_height",
+     "on": [
+      "low"
+     ],
+     "fit": "primary"
+    }
+   ]
   },
   {
    "id": "s_b01",
@@ -4919,6 +5381,29 @@
     "en": "Minskar deras kontrollerade centrala uppspel?"
    },
    "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_area",
+     "on": [
+      "central"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ],
    "variants": [
     {
      "id": "close_inside",
@@ -4967,7 +5452,23 @@
     "sv": "Kan vi styra deras uppspel mot önskad sida?",
     "en": "Kan vi styra deras uppspel mot önskad sida?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_b03",
@@ -5003,7 +5504,30 @@
     "sv": "Kan vi styra in bollen till en kontrollerad central pressituation?",
     "en": "Kan vi styra in bollen till en kontrollerad central pressituation?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ],
+   "recommend_requires": [
+    "q_b37"
+   ],
+   "check": {
+    "sv": "Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.",
+    "en": "Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren."
+   }
   },
   {
    "id": "s_b04",
@@ -5039,7 +5563,34 @@
     "sv": "Vinner vi bollen eller tvingar fram ett okontrollerat uppspel?",
     "en": "Vinner vi bollen eller tvingar fram ett okontrollerat uppspel?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_area",
+     "on": [
+      "wide"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ],
+   "check": {
+    "sv": "Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.",
+    "en": "Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan."
+   }
   },
   {
    "id": "s_b05",
@@ -5075,7 +5626,37 @@
     "sv": "Vinner vi bollen eller förhindrar fortsatt centralt spel?",
     "en": "Vinner vi bollen eller förhindrar fortsatt centralt spel?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_area",
+     "on": [
+      "central"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ],
+   "recommend_requires": [
+    "q_b37"
+   ],
+   "check": {
+    "sv": "Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.",
+    "en": "Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren."
+   }
   },
   {
    "id": "s_b06",
@@ -5111,7 +5692,28 @@
     "sv": "Tvingar vi fram långa bollar som vi sedan kan kontrollera?",
     "en": "Tvingar vi fram långa bollar som vi sedan kan kontrollera?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short",
+      "varied"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ],
+   "check": {
+    "sv": "Kontrollera att vi vinner förstabollar och kontrollerar djupled.",
+    "en": "Kontrollera att vi vinner förstabollar och kontrollerar djupled."
+   }
   },
   {
    "id": "s_b07",
@@ -5147,7 +5749,23 @@
     "sv": "Leder tillbakaspelen till bollvinster eller stressade uppspel?",
     "en": "Leder tillbakaspelen till bollvinster eller stressade uppspel?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_b08",
@@ -5183,7 +5801,23 @@
     "sv": "Försämras motståndarens uppspel när nyckelspelaren begränsas?",
     "en": "Försämras motståndarens uppspel när nyckelspelaren begränsas?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_b09",
@@ -5220,6 +5854,23 @@
     "en": "Begränsar vi deras uppspel utan att tappa central kontroll?"
    },
    "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short",
+      "varied"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "weak"
+    }
+   ],
    "variants": [
     {
      "id": "add_presser",
@@ -5342,7 +5993,23 @@
     "sv": "Vinner vi eller kontrollerar motståndarens första mottagning?",
     "en": "Vinner vi eller kontrollerar motståndarens första mottagning?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_b11",
@@ -5378,7 +6045,23 @@
     "sv": "Vinner vi andrabollar och kan vi spela vidare kontrollerat?",
     "en": "Vinner vi andrabollar och kan vi spela vidare kontrollerat?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "short"
+     ],
+     "fit": "weak"
+    }
+   ]
   },
   {
    "id": "s_b12",
@@ -5414,7 +6097,16 @@
     "sv": "Förhindrar vi kontrollerade mottagningar bakom vår backlinje?",
     "en": "Förhindrar vi kontrollerade mottagningar bakom vår backlinje?"
    },
-   "priority": 50
+   "priority": 50,
+   "fits": [
+    {
+     "question": "q_b_base_type",
+     "on": [
+      "long"
+     ],
+     "fit": "primary"
+    }
+   ]
   }
  ]
 }

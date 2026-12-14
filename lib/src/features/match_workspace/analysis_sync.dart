@@ -83,6 +83,49 @@ class AnalysisSync extends ChangeNotifier {
   bool get available => loaded && !_denied;
   int get pendingCount => _outbox.length;
 
+  /// Registrations kept on the device because the match is locked to
+  /// another content version (T2.1 §20).
+  List<OutboxCommand> get parked => _outbox.parked;
+
+  /// After the match's locked content is loaded: brings every parked
+  /// registration made with another content version in line with
+  /// [lockedKey] when [compatible] says it means the same there, and sends
+  /// it again under the same id (no duplicate). The rest stay parked and
+  /// the conflict stays shown. Returns how many were sent again.
+  Future<int> resendParked(
+    String lockedKey, {
+    required bool Function(AnalysisItem item) compatible,
+  }) async {
+    var resent = 0;
+    final released = <String>{};
+    for (final command in _outbox.parked) {
+      final item = command.payload['item'];
+      if (command.type == 'record' && item is Map) {
+        final parsed = AnalysisItem.fromJson(Map<String, dynamic>.from(item));
+        if (!compatible(parsed)) continue;
+        final detail = Map<String, dynamic>.from(
+          item['detail'] as Map? ?? const {},
+        );
+        if (detail['content'] != null) detail['content'] = lockedKey;
+        await _outbox.unpark(
+          command.id,
+          payload: {
+            ...command.payload,
+            'item': {...item, 'detail': detail},
+          },
+        );
+        released.add(parsed.id);
+        resent++;
+      } else if (released.contains(command.itemId)) {
+        await _outbox.unpark(command.id);
+      }
+    }
+    if (_outbox.parked.isEmpty) _problem = null;
+    _changed();
+    if (resent > 0) await flush();
+    return resent;
+  }
+
   /// The server's last "no" (`not_allowed`, `stale_revision` …), shown
   /// once; cleared by [clearProblem].
   String? get problem => _problem;
@@ -225,7 +268,7 @@ class AnalysisSync extends ChangeNotifier {
   Future<void> _flushAll() async {
     do {
       await _flushOnce();
-    } while (!_disposed && !_offline && _outbox.length > 0);
+    } while (!_disposed && !_offline && _outbox.sendable > 0);
   }
 
   Future<void> _flushOnce() async {
@@ -243,6 +286,7 @@ class AnalysisSync extends ChangeNotifier {
       return outcome;
     });
     _offline = result.stalled;
+    if (result.parked.isNotEmpty) _problem = 'content_version_conflict';
     if (result.delivered > 0 || result.rejected.isNotEmpty) await _saveCache();
     _changed();
     if (reread) await refresh();
@@ -403,6 +447,11 @@ class AnalysisSync extends ChangeNotifier {
       return OutboxOutcome.delivered;
     } on AnalysisRejected catch (error) {
       _problem = error.reason;
+      // T2.1 §20: another content version is locked to the match. Never
+      // dropped: kept on the device until it can be brought in line.
+      if (error.reason == 'content_version_conflict') {
+        return OutboxOutcome.parked;
+      }
       return OutboxOutcome.rejected;
     } catch (_) {
       _offline = true;

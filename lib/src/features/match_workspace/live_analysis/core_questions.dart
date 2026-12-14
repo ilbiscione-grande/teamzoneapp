@@ -1,26 +1,33 @@
-/// Which deepening questions the tactical core 1.0 suggests per track
-/// (spec §10, §16, §27, approval 2026-12-14 points 2–3). Pure and
-/// deterministic; simple weights the coach never sees.
+/// Which deepening questions the tactical core suggests per track
+/// (docs/implementation/live-analysis-tactical-core-t21.md §5, T2.1 spec
+/// §9, §13). Pure and deterministic; simple weights the coach never sees.
 ///
-/// A question is a candidate when a ground observation brings it forward
-/// (the §10 tables, as `activate` rules) or when it can tell something
-/// about a solution that is relevant now. Its worth:
+/// A question is a candidate when a ground observation (or an answer)
+/// brings it forward – the rules – or when its answer can change a
+/// decision about a solution that is relevant now. Its worth:
 ///
-/// * **Match picture** – [ruleWeight] per ground observation that brings
-///   it forward (the rule's priority).
+/// * **Match picture** – the priority of each rule that brings it forward
+///   (10, the varied build-up 15, the varied area and long build-up 20); a
+///   `deprioritize` rule takes its priority off.
 /// * **Useful solution** – a primary link to a relevant solution adds
-///   [solutionWeight], more when that solution is among the cards now.
-/// * **Obstacle or risk** – a question that can confirm a prerequisite,
-///   show an obstacle or a risk of a solution among the cards adds
-///   [checkWeight].
-/// * **Information value** – a question whose solution a Ja has already
-///   supported adds little ([redundantPenalty]); one whose solution a Nej
-///   lowered adds less. A variant of it still counts: a Ja can open a more
-///   specific possibility.
-/// * **Spread** – each question already chosen for the same solution
-///   and variant lowers the next ([samePenalty]): a soft rule, never a
-///   hard cap. A `deprioritize` rule (§10: not relevant for the build-up
-///   type) takes its priority off.
+///   [solutionWeight], [solutionOnCardWeight] more when it is on a card; a
+///   secondary link [secondaryWeight].
+/// * **Complement** – the solution already has a current Ja from a question
+///   with another function (it identified the behaviour; this one asks
+///   whether it can be used): [complementWeight].
+/// * **Check** – it can confirm a prerequisite, show a risk or an obstacle
+///   of a card that is at least Stöds: [checkWeight] per solution.
+/// * **No decision left** – a question that can only support a solution
+///   already recommended: −[noDecisionPenalty]. Another variant still
+///   counts.
+/// * **Overlap** – a question with the same topic already has a current Ja
+///   or Nej: −[overlapPenalty]. Only true overlap; questions about the same
+///   solution with other functions are not lowered (§9.3).
+/// * **Lowered** – a primary Nej has lowered the solution:
+///   −[loweredPenalty].
+/// * **Spread** – each question already chosen for the same solution,
+///   variant and function lowers the next ([samePenalty]): a soft rule,
+///   never a cap.
 ///
 /// At most [maxCoreQuestions] unanswered questions per track; answered ones
 /// never take a place. [pinned] keeps the question the coach is looking
@@ -34,23 +41,37 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine.d
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_state.dart';
 
 const maxCoreQuestions = 4;
-const ruleWeight = 10;
 const solutionWeight = 4, solutionOnCardWeight = 2, secondaryWeight = 1;
-const checkWeight = 6;
-const redundantPenalty = 12, loweredPenalty = 3;
+const complementWeight = 3, checkWeight = 6;
+const noDecisionPenalty = 6, overlapPenalty = 12, loweredPenalty = 3;
 const samePenalty = 8;
 
-/// One suggested question and why.
+/// One suggested question and why (T2.1 §25).
 class CoreQuestion {
-  const CoreQuestion(this.question, this.score, this.solution, this.rules);
+  const CoreQuestion(
+    this.question,
+    this.score,
+    this.solution,
+    this.rules, {
+    this.reasons = const [],
+    this.affects = const {},
+  });
   final ContentQuestion question;
   final int score;
 
   /// The solution it is mainly about (its first primary link), if any.
   final String? solution;
 
-  /// The ground rules that brought it forward.
+  /// The rules that brought it forward.
   final List<String> rules;
+
+  /// Why it is worth asking now: picture, useful, complement, check,
+  /// no_decision, overlap, lowered, deprioritized.
+  final List<String> reasons;
+
+  /// The solutions (and variants) its answer can affect, with the
+  /// question's function for each.
+  final Map<String, String> affects;
 
   @override
   String toString() => '${question.id} $score';
@@ -73,16 +94,16 @@ List<CoreQuestion> coreQuestions(
   );
   final relevant = {for (final s in solutions.all) s.solution.id};
   final onCards = {for (final s in solutions.top) s.solution.id};
-  // Cards worth checking: supported at least, by solution and by key.
+  final byKey = {
+    for (final s in solutions.all) ...{s.key: s, s.solution.id: s},
+  };
+  // Cards worth checking: Stöds at least, by solution and by key.
   final worthChecking = {
     for (final s in solutions.top)
       if (s.level != CoreLevel.suggestion) ...[s.solution.id, s.key],
   };
-  final confirmed = {
-    for (final s in solutions.all)
-      if (s.primaryConfirmed) s.key,
-  };
-  final lowered = _lowered(content, state);
+  final lowered = _lowered(content, state, recheck);
+  final settled = _settledTopics(content, state, recheck);
 
   final rulesFor = <String, List<ContentRule>>{};
   for (final rule in content.rules) {
@@ -99,23 +120,36 @@ List<CoreQuestion> coreQuestions(
     // answered ones: never a place among the suggestions.
     if (state.answers.containsKey(question.id)) continue;
     final rules = rulesFor[question.id] ?? const [];
-    var worth = rules.fold(
-      0,
-      (sum, rule) => rule.type == 'deprioritize'
-          ? sum - rule.priority
-          : sum + rule.priority,
-    );
-    final brought = rules.any((rule) => rule.type != 'deprioritize');
+    final reasons = <String>{};
+    var worth = 0;
+    for (final rule in rules) {
+      if (rule.type == 'deprioritize') {
+        worth -= rule.priority;
+        reasons.add('deprioritized');
+      } else {
+        worth += rule.priority;
+        reasons.add('picture');
+      }
+    }
+    final brought = reasons.contains('picture');
     var useful = 0;
     String? main;
     String? mainVariant;
+    String? mainFunction;
+    final checked = <String>{};
+    final affects = <String, String>{};
     for (final link in question.links) {
+      final key = link.variant == null
+          ? link.solution
+          : '${link.solution}/${link.variant}';
+      if (link.type != 'context') affects[key] = link.function;
       final isRelevant = relevant.contains(link.solution);
       switch (link.type) {
         case 'supports' || 'variant':
-          if (link.primary) {
-            main ??= link.solution;
-            mainVariant ??= link.variant;
+          if (link.primary && main == null) {
+            main = link.solution;
+            mainVariant = link.variant;
+            mainFunction = link.function;
           }
           if (!isRelevant) continue;
           if (!link.primary) {
@@ -123,31 +157,56 @@ List<CoreQuestion> coreQuestions(
             continue;
           }
           useful += solutionWeight;
+          reasons.add('useful');
           if (onCards.contains(link.solution)) useful += solutionOnCardWeight;
-          final key = link.variant == null
-              ? link.solution
-              : '${link.solution}/${link.variant}';
-          if (link.type == 'supports' && confirmed.contains(key)) {
-            useful -= redundantPenalty;
+          final target = link.type == 'variant'
+              ? byKey[key]
+              : byKey[link.solution];
+          if (target != null) {
+            final yes = target.yesFunctions;
+            if (yes.isNotEmpty && !yes.contains(link.function)) {
+              useful += complementWeight;
+              reasons.add('complement');
+            }
+            if (target.level == CoreLevel.recommended &&
+                (link.type == 'supports' || target.key == key)) {
+              useful -= noDecisionPenalty;
+              reasons.add('no_decision');
+            }
           }
-          if (lowered.contains(link.solution)) useful -= loweredPenalty;
+          if (lowered.contains(link.solution)) {
+            useful -= loweredPenalty;
+            reasons.add('lowered');
+          }
         case 'prerequisite' || 'limits' || 'risk':
-          final key = link.variant == null
-              ? link.solution
-              : '${link.solution}/${link.variant}';
-          if (worthChecking.contains(key)) {
-            useful += checkWeight;
+          if (worthChecking.contains(key) ||
+              worthChecking.contains(link.solution)) {
+            if (checked.add(link.solution)) {
+              useful += checkWeight;
+              reasons.add('check');
+            }
           } else if (isRelevant) {
             useful += secondaryWeight;
           }
       }
     }
     if (!brought && useful < solutionWeight) continue;
+    if (question.topic != null && settled.contains(question.topic)) {
+      useful -= overlapPenalty;
+      reasons.add('overlap');
+    }
     worth += useful + question.priority ~/ 25;
     candidates.add(
-      _Candidate(question, worth, main, mainVariant, [
-        for (final rule in rules) rule.id,
-      ]),
+      _Candidate(
+        question,
+        worth,
+        main,
+        mainVariant,
+        mainFunction,
+        [for (final rule in rules) rule.id],
+        reasons.toList(),
+        affects,
+      ),
     );
   }
 
@@ -173,7 +232,14 @@ List<CoreQuestion> coreQuestions(
   }
   return [
     for (final c in chosen)
-      CoreQuestion(c.question, c.chosenScore ?? c.worth, c.solution, c.rules),
+      CoreQuestion(
+        c.question,
+        c.chosenScore ?? c.worth,
+        c.solution,
+        c.rules,
+        reasons: c.reasons,
+        affects: c.affects,
+      ),
   ];
 }
 
@@ -182,19 +248,43 @@ int _spreadPenalty(_Candidate candidate, List<_Candidate> chosen) {
   var penalty = 0;
   for (final other in chosen) {
     if (other.solution != candidate.solution) continue;
-    // A variant of it is another possibility (approval 2026-12-14: avoid
-    // questions that in practice look into the same thing).
-    if (other.variant == candidate.variant) penalty += samePenalty;
+    // A variant of it is another possibility, and a question with another
+    // function looks into another part of it (T2.1 §9.3).
+    if (other.variant == candidate.variant &&
+        other.function == candidate.function) {
+      penalty += samePenalty;
+    }
   }
   return penalty;
 }
 
-/// Solutions a primary Nej has lowered.
-Set<String> _lowered(AnalysisContent content, EngineState state) => {
+/// Solutions a current primary Nej has lowered.
+Set<String> _lowered(
+  AnalysisContent content,
+  EngineState state,
+  Set<String> recheck,
+) => {
   for (final question in content.questions)
-    if (state.answers[question.id]?.values.contains('no') ?? false)
+    if (!recheck.contains(question.id) &&
+        (state.answers[question.id]?.values.contains('no') ?? false))
       for (final link in question.links)
-        if (link.primary && link.type == 'supports') link.solution,
+        if (link.primary && link.type == 'supports' && link.weight == null)
+          link.solution,
+};
+
+/// Topics a current Ja or Nej has settled (Oklart and Ibland have not).
+Set<String> _settledTopics(
+  AnalysisContent content,
+  EngineState state,
+  Set<String> recheck,
+) => {
+  for (final question in content.questions)
+    if (question.topic != null && !recheck.contains(question.id))
+      if (state.answers[question.id]?.values.any(
+            (v) => v == 'yes' || v == 'no',
+          ) ??
+          false)
+        question.topic!,
 };
 
 class _Candidate {
@@ -203,12 +293,17 @@ class _Candidate {
     this.worth,
     this.solution,
     this.variant,
+    this.function,
     this.rules,
+    this.reasons,
+    this.affects,
   );
   final ContentQuestion question;
   final int worth;
-  final String? solution, variant;
+  final String? solution, variant, function;
   final List<String> rules;
+  final List<String> reasons;
+  final Map<String, String> affects;
   int? chosenScore;
 }
 

@@ -378,6 +378,7 @@ class _Checker {
     }
     adaptations(root['adaptations']);
     coreBank(questionMaps);
+    coreSolutionRefs(responseItems, questionMaps);
     final situationItems = list(root['situations'], 'situations', max: 60);
     final situationIds = <String>{};
     for (var i = 0; i < situationItems.length; i++) {
@@ -443,10 +444,21 @@ class _Checker {
         'solution_threshold',
         'min_question_score',
         'method',
+        'draft_languages',
       },
     );
     if (map == null) return;
     oneOf(map['method'], 'settings.method', contentMethods);
+    final drafts = ids(map['draft_languages'], 'settings.draft_languages');
+    for (var i = 0; i < drafts.length; i++) {
+      if (drafts[i] != 'en') {
+        issue(
+          'settings.draft_languages[$i]',
+          'value',
+          'Only en can be a draft',
+        );
+      }
+    }
     final perBlock = map['suggestions_per_block'];
     if (perBlock != null) {
       if (perBlock is! Map) {
@@ -539,6 +551,7 @@ class _Checker {
         'group',
         'links',
         'if_no',
+        'topic',
       },
     );
     if (map == null) return null;
