@@ -15,6 +15,7 @@
  },
  "settings": {
   "method": "core",
+  "engine": 1,
   "max_solutions": 3,
   "draft_languages": [
    "en"

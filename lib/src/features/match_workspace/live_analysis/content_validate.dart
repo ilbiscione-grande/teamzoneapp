@@ -445,10 +445,15 @@ class _Checker {
         'min_question_score',
         'method',
         'draft_languages',
+        'engine',
       },
     );
     if (map == null) return;
     oneOf(map['method'], 'settings.method', contentMethods);
+    final engine = map['engine'];
+    if (engine != null && (engine is! int || engine < 1 || engine > 999)) {
+      issue('settings.engine', 'value', 'An engine version is 1–999');
+    }
     final drafts = ids(map['draft_languages'], 'settings.draft_languages');
     for (var i = 0; i < drafts.length; i++) {
       if (drafts[i] != 'en') {

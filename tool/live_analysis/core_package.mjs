@@ -107,7 +107,7 @@ const pkg = {
   package: { key: 'teamzone.core', version: VERSION, scope: 'global',
     title: t('TeamZone taktisk kärna'),
     description: t('Speluppbyggnad och press: grundobservationer, riktad fördjupning och lösningar (taktisk kärna, T2.1).') },
-  settings: { method: 'core', max_solutions: 3, draft_languages: ['en'] },
+  settings: { method: 'core', engine: 1, max_solutions: 3, draft_languages: ['en'] },
   blocks: [{ id: 'b1', label: t('Grundobservationer') }, { id: 'b2', label: t('Riktad fördjupning') }],
   areas: [{ id: 'opponent', label: t('Motståndaren') }, { id: 'press', label: t('Deras press') },
     { id: 'build_up', label: t('Deras speluppbyggnad') }],

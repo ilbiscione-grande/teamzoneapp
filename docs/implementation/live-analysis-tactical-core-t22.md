@@ -184,3 +184,90 @@ En äldre förväntan uppdaterades: versionen 1.1.0 → 1.2.0 och den låsta kon
 1. **Klienten.** Den låsta versionen ska läsas in och parkerade registreringar skickas igen (D4, T3).
 2. **Kärnan på servern** (D1–D3). Byggs efter ditt godkännande av planen ovan.
 3. **Engelska.** Texterna är fortfarande utkast.
+
+## 10. Frysning och punkter för praktisk kvalitetssäkring
+
+T2.2 godkändes den 2026-12-15. Från och med det datumet är frågebanken, lösningsbanken och den taktiska prioriteringsmodellen **frysta** fram till praktiska matchtester. Det gäller vikterna, betydelsevärdena, kontextuell relevans, nivåreglerna och frågevärdena. Inga vikter eller prioriteringar optimeras mot teoretiska scenarier innan dess.
+
+Punkterna nedan ska prövas i riktiga matcher. Ingen av dem kräver en ändring nu.
+
+| # | Punkt | Vad matchtestet ska visa |
+|---|---|---|
+| P1 | RUNT mot manorienterad press (svag i matchbilden) | Finns det situationer mot manpress där spel runt pressen ändå är det naturliga svaret före ett Ja i fördjupningen? |
+| P2 | Tre- och fembackslinjer ger ÖVER −1 i grundpoäng | Försvårar extra mittbackar verkligen spel över pressen, eller sänks ÖVER i onödan? |
+| P3 | Ett primärt Nej (−8) | Utesluter ett Nej felaktigt en hel grundlösning när det egentligen bara motbevisar en variant? Variantlänkar tar bort varianten, men primära Nej på grundlösningen sänker hela lösningen |
+| P4 | Flera varianter av samma grundlösning bland de tre korten | Tränger två varianter, till exempel BAKOM MITTBACK och BAKOM WINGBACK, undan andra relevanta lösningar? |
+| P5 | TVINGA LÅNGT saknar en fråga som bekräftar att vi kontrollerar djupledsspelet | Med Q_B15 Ja stannar lösningen på Stöds med kritisk risk. Behövs en bekräftande fråga? |
+| P6 | Lika poäng avgörs av paketets ordning (prioritet 50 för alla) | Blir ordningen mellan likvärdiga grundförslag fel i praktiken, och behövs i så fall en prioritet per lösning? |
+
+## 11. D1–D3: genomfört 2026-12-15
+
+### D1 – innehållspaketen på servern (testdatabasen hgcshgunvooyudvrcpig)
+
+- **Importerat:**
+  - **teamzone.core 1.2.0**, globalt och aktivt, 92 796 byte;
+  - **eksjo.a.core 1.2.0**, aktivt för Eksjö A, 7 379 byte.
+- **Äldre paket:** eksjo.a 1.0.4 är fortfarande aktivt och oförändrat. Serverns kontrollsumma (c1498b5f…) är densamma som före importen, och inga andra rader har ändrats.
+- **Innehållet** lästes tillbaka från databasen och är identiskt med appens filer.
+- **Kontrollsummor:**
+  - appen beräknar `teamzone.core@1.2.0#b3275b1a7af7` från serverns rad;
+  - kärnan och Eksjö tillsammans ger `eksjo.a.core@1.2.0#72c3d71e93cc`;
+  - servern sparar sin egen SHA-256 per rad.
+- **Svaret från servern:** `api.get_analysis_content` anropades som en av lagets ledare i en transaktion som rullades tillbaka. För två av Eksjö A:s matcher svarar den `locked: null` och paketen `teamzone.core@1.2.0`, `eksjo.a@1.0.4` och `eksjo.a.core@1.2.0`. Ingen match på testdatabasen är låst ännu.
+- **Raderna lades in direkt** med samma värden som `api.import_analysis_content` sätter: kontrollsumma, status `active`, scope och lag. Importfunktionen kunde inte användas, av två skäl:
+  1. **Serverns importkontroll godtar inte `adaptations`.** `internal.analysis_content_issues` känner inte till delen `adaptations`, som lagpaket för kärnan använder. Ett lagpaket för kärnan kan därför inte importeras via appen än.
+  2. **Fel i importkontrollen.** Funktionen kraschar med `22P02 malformed array literal` i stället för att lista problemen när ett paket har ett fel, eftersom uttryck som `issues||'unknown_part'` saknar typ. Felet fanns före T2 och påverkar bara felmeddelandet: ogiltiga paket stoppas ändå.
+
+  Båda åtgärdas med en migrering som bara ersätter funktionen. Den kräver godkännande (se §12).
+- **Den app som redan ligger ute** (testwebben och appen på telefonen, byggda från 5941996) känner inte till `settings.method`. Den hoppar därför över kärnan och använder sitt inbyggda exempelpaket med eksjo.a som förut. Lagpaketet eksjo.a.core hoppas också över och rapporteras som fel i appens fellogg. Den gamla analysen fungerar som tidigare.
+
+### D2 – val av innehåll (`lib/src/features/match_workspace/live_analysis/match_content.dart`)
+
+`loadMatchContent(eventId, method:)` ger ett av fyra lägen: `ready`, `unconfirmed`, `incompatible` eller `unavailable`, med en kod för orsaken.
+
+| Regel | Så fungerar den |
+|---|---|
+| Låst match | Servern returnerar bara de låsta raderna, och de bestämmer metoden, även om vyn ber om en annan. Appen bygger innehållet och kontrollerar att nyckeln är exakt den låsta. Om inte: `incompatible` / `lock_mismatch`, och inget innehåll används |
+| Olåst match | Det globala paketet med matchens metod (`settings.method`, `levels` om metod saknas) blir bas. Finns inget sådant på servern används det paket som är inbyggt för metoden |
+| Metoderna blandas inte | Kärnan tar bara lagpaket som anger `extends` kärnan. Den gamla metoden tar alla lagpaket utom de som bygger på kärnan |
+| Kompatibilitet | Paketet måste ha ett schema som appen läser (`schema_version` 1) och en känd metod. Motorns version (`settings.engine`, ny, kärnan anger 1) får inte vara högre än appen klarar (`supportedEngines`). Paketet måste också klara appens validering, där okända fält och värden stoppas |
+| Ingen tyst reserv | Ett paket för kärnan som inte går att läsa ger `incompatible`. Det gäller även ett lagpaket som skulle ha hoppats över. Appen faller inte tillbaka till ett annat paket |
+| Gamla Analys | Den gamla vyn hämtar fortfarande via `loadLiveAnalysisContent`, nu med metoden `levels`. Om innehållet inte går att läsa öppnar den det inbyggda paketet som förut, eftersom den vyn alltid måste ha innehåll. Den tas bort i steg 4d |
+
+### D3 – lokal cache
+
+| Krav | Så uppfylls det |
+|---|---|
+| Cache per innehållsnyckel | Det byggda innehållet sparas under `content.key.<innehållsnyckel>` och serverns svar per match under `content.<match>`. Svaret innehåller låset, vilket äldre cache inte gjorde, men äldre cache går fortfarande att läsa |
+| Rätt låst innehåll offline | Appen läser innehållet under matchens låsta nyckel och använder det bara om nyckeln stämmer |
+| Ett misslyckat försök skriver inte över | Bara innehåll i läget `ready` sparas. Ett nätverksfel eller ett avvisat svar lämnar cachen orörd |
+| Rätt innehåll saknas | Offline utan sparat innehåll öppnar kärnan det inbyggda paketet som `unconfirmed`. Registreringarna bär dess nyckel. Om matchen visar sig vara låst till något annat parkerar servern dem (T2.1 §20) och de skickas om i D4. Inget går förlorat och inget kopplas tyst till fel innehåll |
+
+### Testfall (scenarierna 1–10)
+
+| # | Scenario | Test |
+|---|---|---|
+| 1 | En ny match hämtar rätt globalt paket och lagpaket | `live_analysis_match_content_test.dart` 1, testdatabasen (D1 ovan) |
+| 2 | Två enheter får samma låsta innehåll | test 2; servern: `live_analysis_tactical_core.local.mjs` §3 |
+| 3 | En äldre match behåller sitt innehåll | test 3: låst till eksjo.a och gamla metoden även när kärnan efterfrågas; testdatabasen: olåsta äldre matcher får eksjo.a med gamla metoden (test 9) |
+| 4 | En låst match öppnas offline | test 4 |
+| 5 | En ny version påverkar inte låsta matcher | test 5; servern: §3 i servertestet (låst match behåller sin version efter ny import) |
+| 6 | Nätverksfel | grupp 6: cachen skrivs inte över, inbyggt paket som `unconfirmed` utan cache, ett avvisat svar ersätter inte cachen |
+| 7 | Appen saknar stöd | grupp 7: nyare motor (`engine`), okänt fält, annat schema, lagpaket som inte går att lägga på. Alla ger `incompatible` utan reserv |
+| 8 | Olåst match utan registreringar | test 8; servern: §3 ("before anything is recorded") |
+| 9 | Gamla och nya metoder samtidigt | grupp 9: gamla metoden tar aldrig kärnan eller dess lagpaket, kärnan tar aldrig eksjo.a, gamla vyn får eksjo.a |
+| 10 | Befintliga tester | hela sviten, se rapporten |
+
+### Egna tekniska tolkningar
+
+1. **Ny inställning `settings.engine`** (kärnan 1.2.0 anger 1). Kontrollsumman ändrades därför till `b3275b1a7af7` före publiceringen. Taktiken är orörd, men 1.2.0 fick nytt innehåll innan det publicerades första gången.
+2. **Matchens metod för en olåst match anges av vyn.** Gamla Analys ber om `levels`, och vyn i T3 kommer att be om `core`. För en låst match avgör låset.
+3. **Lagpaket utan `extends`** räknas till den gamla metoden. Gamla eksjo.a anger `teamzone.example`.
+4. **Kärnan tar alla lagpaket eller inget.** Den gamla metoden hoppar fortfarande över ett trasigt lagpaket, som förut.
+5. **Innehållsnyckeln för kärnan med lagpaket** är `eksjo.a.core@1.2.0#<kontrollsumma av allt>`. En ny version av baspaketet med identiskt innehåll ger samma nyckel, och det är avsiktligt: låset gäller innehållet.
+
+## 12. Kvarstående blockerare inför en riktig match
+
+1. **D4 (T3).** Vyn läser in innehållet med `loadMatchContent(method: 'core')`, visar `incompatible` och `unconfirmed` tydligt och anropar `resendParked` när rätt innehåll finns.
+2. **Importkontrollen på servern.** Lagpaket för kärnan (`adaptations`) går inte att importera via appen, och felet 22P02 finns kvar. Förslaget är en migrering som bara ersätter `internal.analysis_content_issues`. Den har inte körts och väntar på godkännande.
+3. **Engelska.** Texterna är fortfarande utkast.

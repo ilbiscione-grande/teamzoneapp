@@ -10,6 +10,14 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_
 /// up to 0.7.0) or `core` (tactical core 1.0).
 const contentMethods = {'levels', 'core'};
 
+/// The highest engine version (`settings.engine`) each method's engine
+/// in this build can run (D2): a package that needs more is refused, never
+/// read with an engine that lacks what it relies on.
+const supportedEngines = {'levels': 1, 'core': 1};
+
+/// The content schema versions this build reads.
+const supportedSchemas = {1};
+
 /// What an answer does to a solution (spec §15, approval 2026-12-14).
 const linkTypes = {
   /// Makes the solution relevant: a ground suggestion (§14).

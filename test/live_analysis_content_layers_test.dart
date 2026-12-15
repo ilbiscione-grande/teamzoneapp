@@ -376,7 +376,8 @@ class _Source implements LiveAnalysisContentSource {
   final List<Map<String, dynamic>> rows;
 
   @override
-  Future<List<Map<String, dynamic>>> packages(String eventId) async => rows;
+  Future<MatchContentAnswer> answer(String eventId) async =>
+      MatchContentAnswer(packages: rows);
 }
 
 class _FileBundle extends CachingAssetBundle {

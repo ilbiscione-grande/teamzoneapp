@@ -82,10 +82,12 @@ class ContentLayerResult {
 /// bundled package when no global layer is there). A layer that would
 /// break the content is passed over and reported, so one bad package
 /// never stops a match.
-({AnalysisContent content, List<ContentLayerResult> layers}) layerContent(
-  Map<String, dynamic> base,
-  List<Map<String, dynamic>> layers,
-) {
+({
+  AnalysisContent content,
+  Map<String, dynamic> json,
+  List<ContentLayerResult> layers,
+})
+layerContent(Map<String, dynamic> base, List<Map<String, dynamic>> layers) {
   var merged = base;
   var content = validateContent(base).content!;
   final results = <ContentLayerResult>[];
@@ -106,5 +108,5 @@ class ContentLayerResult {
     merged = candidate;
     content = validation.content!;
   }
-  return (content: content, layers: results);
+  return (content: content, json: merged, layers: results);
 }
