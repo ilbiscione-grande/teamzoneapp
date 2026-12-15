@@ -74,6 +74,26 @@ extension _Core on _Checker {
     label(map['evaluation'], '$path.evaluation', optional: true);
     label(map['check'], '$path.check', optional: true);
     ids(map['recommend_requires'], '$path.recommend_requires', max: 6);
+    final dimensions = list(map['dimensions'], '$path.dimensions', max: 6);
+    final seenDimensions = <String>{};
+    for (var i = 0; i < dimensions.length; i++) {
+      final at = '$path.dimensions[$i]';
+      final dimension = object(
+        dimensions[i],
+        at,
+        required: const {'question', 'weight'},
+        allowed: const {'question', 'weight'},
+      );
+      if (dimension == null) continue;
+      final question = id(dimension['question'], '$at.question');
+      if (question != null && !seenDimensions.add(question)) {
+        issue('$at.question', 'duplicate', 'Named twice');
+      }
+      final weight = dimension['weight'];
+      if (weight is! int || !dimensionWeights.contains(weight)) {
+        issue('$at.weight', 'value', 'A dimension weighs 1, 2 or 3');
+      }
+    }
     final fits = list(map['fits'], '$path.fits', max: 20);
     for (var i = 0; i < fits.length; i++) {
       final at = '$path.fits[$i]';
@@ -210,6 +230,17 @@ extension _Core on _Checker {
       final map = responses[i];
       if (map is! Map) continue;
       final path = 'responses[$i]';
+      final dimensions = map['dimensions'] as List? ?? const [];
+      for (var j = 0; j < dimensions.length; j++) {
+        final question = (dimensions[j] as Map?)?['question'];
+        if (question is String && !ground.contains(question)) {
+          issue(
+            '$path.dimensions[$j].question',
+            'reference',
+            'A dimension is a ground observation',
+          );
+        }
+      }
       final fits = map['fits'] as List? ?? const [];
       for (var j = 0; j < fits.length; j++) {
         final question = (fits[j] as Map?)?['question'];

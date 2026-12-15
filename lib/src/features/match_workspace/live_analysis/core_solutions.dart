@@ -21,7 +21,12 @@
 ///    opportunity or a variant, or the questions the solution requires)
 ///    and nothing against it makes it Rekommenderad. Ibland: situational,
 ///    never more than Stöds.
-/// 7. **Rank** – level, primary support, fit, then points.
+/// 7. **Rank** – level, primary support, fit, then points. Ground points
+///    are the hypothesis (T2.2): per ground dimension, the strongest link
+///    that holds times how much that dimension matters to the solution
+///    ([ContentResponse.dimensions]); a dimension the solution is for
+///    without a link counts its weight once, a `counter` fit takes its
+///    weight off. A deepening Ja (+[primaryYes]) outweighs one dimension.
 /// 8. **Experience** – at most [maxExperienceBonus] points, so never past
 ///    a solution of another level or fit.
 ///
@@ -37,7 +42,7 @@ import 'package:teamzone_app/src/features/match_workspace/live_analysis/engine_s
 const groundWeight = 2;
 
 /// Deepening answers: primary Ja, Ibland, Nej; secondary Ja, Ibland.
-const primaryYes = 8, primarySometimes = 4, primaryNo = -4;
+const primaryYes = 8, primarySometimes = 4, primaryNo = -8;
 const secondaryYes = 3, secondarySometimes = 1;
 
 /// Taken while a risk holds.
@@ -102,6 +107,10 @@ class CoreSolution {
 
   /// The ground observations that made it relevant or fit it.
   final ground = <String>[];
+
+  /// The hypothesis behind a Grundförslag (T2.2): each ground
+  /// observation and the points it gave (negative: counted against).
+  final hypothesis = <String, int>{};
 
   /// The deepening answers that support it, and those against it.
   final support = <String>[];
@@ -294,9 +303,8 @@ List<CoreSolution> _read(
   EngineState state,
   Set<String> recheck,
 ) {
-  var ground = 0;
   var activated = false;
-  final groundBecause = <String>[];
+  final ground = <String, int>{};
   final deep = _Deep();
 
   for (final (question, link) in links) {
@@ -305,9 +313,9 @@ List<CoreSolution> _read(
     final holds = values.any(link.on.contains);
     if (isGround(question)) {
       if (!holds) continue;
-      ground += link.weight ?? groundWeight;
+      final weight = link.weight ?? groundWeight;
+      if (weight > (ground[question.id] ?? 0)) ground[question.id] = weight;
       if (link.type == 'activates') activated = true;
-      groundBecause.add(question.id);
       continue;
     }
     if (recheck.contains(question.id)) {
@@ -335,7 +343,7 @@ List<CoreSolution> _read(
     for (final variant in variants) CoreSolution(solution, variant),
   ];
   for (final entry in entries) {
-    _judge(entry, deep, state, ground, groundBecause);
+    _judge(entry, deep, state, ground);
   }
   return entries;
 }
@@ -423,12 +431,40 @@ void _deepLink(
   }
 }
 
+/// The ground hypothesis (T2.2): per dimension, its strongest link times
+/// how much it matters to the solution; for it without a link: its
+/// weight; a `counter` fit: minus its weight. In the package's order.
+void _hypothesis(
+  CoreSolution entry,
+  EngineState state,
+  Map<String, int> ground,
+) {
+  final dimensions = entry.solution.dimensions;
+  int weight(String question) => dimensions[question] ?? 1;
+  final points = <String, int>{
+    for (final MapEntry(:key, :value) in ground.entries)
+      key: value * weight(key),
+  };
+  for (final item in entry.solution.fits) {
+    if (item.variant != null && item.variant != entry.variant?.id) continue;
+    final answer = state.answers[item.question]?.values;
+    if (answer == null || !answer.any(item.on.contains)) continue;
+    if (item.fit == 'primary') {
+      points.putIfAbsent(item.question, () => weight(item.question));
+    } else if (item.fit == 'counter') {
+      points[item.question] =
+          (points[item.question] ?? 0) - weight(item.question);
+      entry.fitAgainst.add(item.question);
+    }
+  }
+  entry.hypothesis.addAll(points);
+}
+
 void _judge(
   CoreSolution entry,
   _Deep deep,
   EngineState state,
-  int ground,
-  List<String> groundBecause,
+  Map<String, int> ground,
 ) {
   final v = entry.variant?.id;
   final keys = [null, ?v];
@@ -437,8 +473,14 @@ void _judge(
     for (final k in keys) ...?map[k],
   ];
 
-  entry.score = ground + keys.fold(0, (sum, k) => sum + (deep.points[k] ?? 0));
-  entry.ground.addAll(groundBecause);
+  _hypothesis(entry, state, ground);
+  entry.score =
+      entry.hypothesis.values.fold(0, (sum, p) => sum + p) +
+      keys.fold(0, (sum, k) => sum + (deep.points[k] ?? 0));
+  entry.ground.addAll([
+    for (final MapEntry(:key, :value) in entry.hypothesis.entries)
+      if (value > 0) key,
+  ]);
   entry.support.addAll(all(deep.support));
   entry.against.addAll(all(deep.against));
   entry.stale.addAll(deep.stale);
@@ -515,7 +557,10 @@ void _judge(
       : any(deep.concreteYes);
   final blocked = entry.obstacle
       ? 'obstacle'
-      : entry.criticalRisk
+      // A critical risk is handled once the prerequisite is confirmed
+      // (T2.2: Q_B15 does not rule out TVINGA LÅNGT when we control the
+      // depth); until then it stops a recommendation, never the card.
+      : entry.criticalRisk && !entry.prerequisiteConfirmed
       ? 'critical_risk'
       : fit == CoreFit.contradicts
       ? 'contradicted_picture'

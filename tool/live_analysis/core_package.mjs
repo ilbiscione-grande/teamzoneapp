@@ -1,16 +1,16 @@
-// Builds the tactical core (1.1.0: T2.1) from core_content.mjs:
+// Builds the tactical core (1.2.0: T2.2; 1.1.0: T2.1) from core_content.mjs:
 //   assets/live_analysis/teamzone_core.json       the global package
 //   docs/content/eksjo-a-core.json                IF Eksjö A's team layer
 //   docs/implementation/live-analysis-tactical-core-package.md  readable
 // Run: node tool/live_analysis/core_package.mjs
 import fs from 'fs';
-import { ACTIVATIONS, BASE, CHECKS, DEEP, DEPRIORITIZE, EKSJO, EKSJO_VARIANTS, FITS, GROUPS, RECOMMEND,
+import { ACTIVATIONS, BASE, CHECKS, DEEP, DIMENSIONS, DEPRIORITIZE, EKSJO, EKSJO_VARIANTS, FITS, GROUPS, RECOMMEND,
   SOLUTIONS, SUGGEST, TOPICS } from './core_content.mjs';
 
 // 1.0.0 was never locked to a match nor built into an app (T2.1 §21): 1.1.0
 // replaces it. From 1.1.0 a released version is never changed: the test
 // live_analysis_core_release_test.dart holds each released checksum.
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 // English is a draft (T2.1 §22): en = sv until translated; the package says
 // so in settings.draft_languages.
 const t = (sv) => ({ sv, en: sv });
@@ -96,6 +96,7 @@ const responses = SOLUTIONS.map((s) => ({
   prerequisites: [t(s.prerequisite)], risks: [t(s.risk)], evaluation: t(s.evaluation),
   priority: 50,
   fits: (FITS[s.id] ?? []).map(([question, on, fit]) => ({ question, on, fit })),
+  ...(DIMENSIONS[s.id] ? { dimensions: Object.entries(DIMENSIONS[s.id]).map(([question, weight]) => ({ question, weight })) } : {}),
   ...(RECOMMEND[s.id] ? { recommend_requires: RECOMMEND[s.id] } : {}),
   ...(CHECKS[s.id] ? { check: t(CHECKS[s.id]) } : {}),
   ...(s.variants ? { variants: s.variants.map((x) => ({ id: x.id, command: t(x.command), instruction: t(x.instruction), ...(x.sometimes ? { sometimes: t(x.sometimes) } : {}) })) } : {}),
@@ -148,7 +149,8 @@ const FN_SV = { identify: 'identifierande', deepen: 'fördjupande', opportunity:
   prerequisite: 'förutsättningsidentifierande', risk: 'riskidentifierande', variant: 'variantidentifierande' };
 const SEV_SV = { manageable: 'hanterbar', situational: 'situationsberoende', critical: 'kritisk' };
 const INTENT_SV = { change: 'förändra', reinforce: 'förstärka', maintain: 'bibehålla', exploit: 'utnyttja' };
-const FIT_SV = { primary: 'avsedd för', weak: 'svag i', contradicts: 'motsägs av' };
+const FIT_SV = { primary: 'avsedd för', weak: 'svag i', counter: 'talar emot vid', contradicts: 'motsägs av' };
+const WEIGHT_SV = { 3: 'avgörande', 2: 'viktig', 1: 'normal' };
 
 const md = [];
 md.push(`# Taktisk kärna ${VERSION} (T2.1) – innehållspaketet i läsbar form`, '',
@@ -200,6 +202,8 @@ for (const s of SOLUTIONS) {
     `- Utvärdering: ${s.evaluation}`, `- IF Eksjö A: ${EKSJO[s.id]}`);
   const fits = (FITS[s.id] ?? []).map(([q, on, fit]) => `${FIT_SV[fit]} ${BASE[q].label.toLowerCase()} = ${on.map((a) => answerLabel(q, a)).join('/')}`);
   md.push(`- Kontextuell relevans: ${fits.join('; ') || 'neutral i alla matchbilder'}`);
+  const dims = Object.entries(DIMENSIONS[s.id] ?? {}).map(([q, w]) => `${BASE[q].label.toLowerCase()} (${WEIGHT_SV[w]})`);
+  if (dims.length) md.push(`- Viktigaste grundobservationer: ${dims.join(', ')}; övriga räknas normalt`);
   if (RECOMMEND[s.id]) md.push(`- Rekommenderas först när: ${RECOMMEND[s.id].map((x) => x.toUpperCase()).join(', ')} = Ja`);
   if (CHECKS[s.id]) md.push(`- Att kontrollera: ${CHECKS[s.id]}`);
   for (const x of s.variants ?? []) {

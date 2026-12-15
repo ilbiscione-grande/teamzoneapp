@@ -184,7 +184,7 @@ export const DEEP = [
   ['q_b06', 'b_struct', 'Spelar de ofta i sidled mellan sina uppspelare?', ['p:s_b02', 's:s_b09']],
   ['q_b07', 'b_struct', 'Har deras centrala mittfältare svårt att bli spelbara?', ['p.maintain:s_b01', 'pre:s_b09', 'ctx:s_b01=Behåll fungerande organisation']],
   ['q_b08', 'b_struct', 'Blir deras ytterbackar isolerade när de får bollen?', ['p:s_b04', 's:s_b02'], 'Kontroll av kantspelarens understöd'],
-  ['q_b09', 'b_short', 'Tar deras centrala mottagare ofta emot bollen felvända?', ['p.identify.exploit:s_b05', 's:s_b03', 's.maintain:s_b01'], 'Förhindra central passning eller begränsa mottagaren'],
+  ['q_b09', 'b_short', 'Tar deras centrala mottagare ofta emot bollen felvända?', ['p.identify.exploit:s_b05', 's:s_b03', 's:s_b01'], 'Förhindra central passning eller begränsa mottagaren'],
   ['q_b10', 'b_short', 'Spelar de ofta tillbaka till målvakten under press?', ['p:s_b07', 's:s_b06']],
   ['q_b11', 'b_short', 'Har deras uppspelare svårt att hantera aggressiv press?', ['pv:s_b09/trigger', 's:s_b06']],
   ['q_b12', 'b_short', 'Spelar de kort även när vi pressar högt?', ['p.deepen:s_b09', 's:s_b07']],
@@ -402,7 +402,9 @@ export const TOPICS = {
 
 // Contextual relevance (§4–5): the match pictures a solution is primarily
 // for, made weak by, or contradicted by. [question, answers, fit].
-const TYPE = 'q_a_base_type', HEIGHT = 'q_a_base_height';
+const TYPE = 'q_a_base_type', HEIGHT = 'q_a_base_height', FORM = 'q_a_base_formation';
+const STRUCT = 'q_b_base_structure';
+const BACK_THREE = ['3-4-3', '3-5-2', '3-4-2-1', '5-3-2', '5-4-1'];
 const BTYPE = 'q_b_base_type', AREA = 'q_b_base_area';
 export const FITS = {
   s_a01: [[TYPE, ['man', 'mixed'], 'primary'], [TYPE, ['zone'], 'weak']],
@@ -411,9 +413,12 @@ export const FITS = {
   s_a04: [[TYPE, ['man', 'mixed'], 'primary']],
   s_a05: [[HEIGHT, ['mid', 'low'], 'primary'], [HEIGHT, ['high'], 'weak']],
   s_a06: [[HEIGHT, ['mid', 'mixed'], 'primary'], [HEIGHT, ['low'], 'weak']],
-  s_a07: [[HEIGHT, ['high', 'mid'], 'primary']],
+  // RUNT is the zone-press answer: a man press follows our players, so
+  // there is no organisation to play around (T2.2).
+  s_a07: [[HEIGHT, ['high', 'mid'], 'primary'], [TYPE, ['zone'], 'primary'], [TYPE, ['man'], 'weak']],
   s_a08: [[TYPE, ['zone'], 'primary'], [HEIGHT, ['mid'], 'primary']],
-  s_a09: [[HEIGHT, ['high'], 'primary'], [HEIGHT, ['low'], 'weak']],
+  // A back three or five covers the depth a ball over the press needs.
+  s_a09: [[HEIGHT, ['high'], 'primary'], [HEIGHT, ['low'], 'weak'], [FORM, BACK_THREE, 'counter']],
   s_a10: [[TYPE, ['man'], 'primary'], [HEIGHT, ['high'], 'primary'], [HEIGHT, ['low'], 'weak']],
   s_a11: [[TYPE, ['zone'], 'primary'], [HEIGHT, ['low'], 'primary']],
   s_a12: [[TYPE, ['zone'], 'primary'], [HEIGHT, ['low'], 'primary']],
@@ -429,6 +434,38 @@ export const FITS = {
   s_b10: [[BTYPE, ['long'], 'primary'], [BTYPE, ['short'], 'weak']],
   s_b11: [[BTYPE, ['long'], 'primary'], [BTYPE, ['short'], 'weak']],
   s_b12: [[BTYPE, ['long'], 'primary']],
+};
+
+// How much each ground observation matters to a solution (T2.2): 3
+// decisive, 2 important, 1 (left out) normal. A ground link counts its
+// weight times this, so the observation that decides a solution carries
+// it: press type for ROTERA, press height for ANVÄND MV and ÖVER, the
+// formation for RUNT and BAKOM, the build-up type for the long answers.
+export const DIMENSIONS = {
+  s_a01: { [TYPE]: 3 },
+  s_a02: { [HEIGHT]: 3 },
+  s_a03: { [TYPE]: 2 },
+  s_a04: { [TYPE]: 2 },
+  s_a05: { [HEIGHT]: 3 },
+  s_a06: { [HEIGHT]: 3 },
+  s_a07: { [FORM]: 3, [TYPE]: 2 },
+  s_a08: { [FORM]: 2, [TYPE]: 2 },
+  s_a09: { [HEIGHT]: 3 },
+  s_a10: { [FORM]: 3 },
+  s_a11: { [FORM]: 2, [TYPE]: 2 },
+  s_a12: { [TYPE]: 2 },
+  s_b01: { [AREA]: 3 },
+  s_b02: { [AREA]: 3 },
+  s_b03: { [AREA]: 2 },
+  s_b04: { [AREA]: 3 },
+  s_b05: { [AREA]: 3, [BTYPE]: 2 },
+  s_b06: { [BTYPE]: 2 },
+  s_b07: { [BTYPE]: 2 },
+  s_b08: { [STRUCT]: 2 },
+  s_b09: { [STRUCT]: 3 },
+  s_b10: { [BTYPE]: 3 },
+  s_b11: { [BTYPE]: 3 },
+  s_b12: { [BTYPE]: 3 },
 };
 
 // Questions a solution needs answered Ja before it is recommended (§6.5):

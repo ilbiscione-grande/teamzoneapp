@@ -2,7 +2,7 @@
  "schema_version": 1,
  "package": {
   "key": "teamzone.core",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "scope": "global",
   "title": {
    "sv": "TeamZone taktisk kärna",
@@ -2732,8 +2732,7 @@
       "sometimes"
      ],
      "rank": "secondary",
-     "function": "deepen",
-     "intent": "maintain"
+     "function": "deepen"
     }
    ],
    "if_no": {
@@ -4634,6 +4633,12 @@
      ],
      "fit": "weak"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_type",
+     "weight": 3
+    }
    ]
   },
   {
@@ -4685,6 +4690,12 @@
       "low"
      ],
      "fit": "contradicts"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_height",
+     "weight": 3
     }
    ]
   },
@@ -4738,6 +4749,12 @@
      ],
      "fit": "primary"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_type",
+     "weight": 2
+    }
    ]
   },
   {
@@ -4783,6 +4800,12 @@
       "mixed"
      ],
      "fit": "primary"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_type",
+     "weight": 2
     }
    ]
   },
@@ -4837,6 +4860,12 @@
      ],
      "fit": "weak"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_height",
+     "weight": 3
+    }
    ]
   },
   {
@@ -4890,6 +4919,12 @@
      ],
      "fit": "weak"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_height",
+     "weight": 3
+    }
    ]
   },
   {
@@ -4935,6 +4970,30 @@
       "mid"
      ],
      "fit": "primary"
+    },
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "zone"
+     ],
+     "fit": "primary"
+    },
+    {
+     "question": "q_a_base_type",
+     "on": [
+      "man"
+     ],
+     "fit": "weak"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_formation",
+     "weight": 3
+    },
+    {
+     "question": "q_a_base_type",
+     "weight": 2
     }
    ]
   },
@@ -4988,6 +5047,16 @@
      ],
      "fit": "primary"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_formation",
+     "weight": 2
+    },
+    {
+     "question": "q_a_base_type",
+     "weight": 2
+    }
    ]
   },
   {
@@ -5039,6 +5108,23 @@
       "low"
      ],
      "fit": "weak"
+    },
+    {
+     "question": "q_a_base_formation",
+     "on": [
+      "3-4-3",
+      "3-5-2",
+      "3-4-2-1",
+      "5-3-2",
+      "5-4-1"
+     ],
+     "fit": "counter"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_height",
+     "weight": 3
     }
    ]
   },
@@ -5098,6 +5184,12 @@
       "low"
      ],
      "fit": "weak"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_formation",
+     "weight": 3
     }
    ],
    "check": {
@@ -5247,6 +5339,16 @@
      "fit": "primary"
     }
    ],
+   "dimensions": [
+    {
+     "question": "q_a_base_formation",
+     "weight": 2
+    },
+    {
+     "question": "q_a_base_type",
+     "weight": 2
+    }
+   ],
    "variants": [
     {
      "id": "central",
@@ -5344,6 +5446,12 @@
      ],
      "fit": "primary"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_a_base_type",
+     "weight": 2
+    }
    ]
   },
   {
@@ -5402,6 +5510,12 @@
       "long"
      ],
      "fit": "weak"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_area",
+     "weight": 3
     }
    ],
    "variants": [
@@ -5468,6 +5582,12 @@
      ],
      "fit": "weak"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_area",
+     "weight": 3
+    }
    ]
   },
   {
@@ -5519,6 +5639,12 @@
       "long"
      ],
      "fit": "weak"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_area",
+     "weight": 2
     }
    ],
    "recommend_requires": [
@@ -5587,6 +5713,12 @@
      "fit": "weak"
     }
    ],
+   "dimensions": [
+    {
+     "question": "q_b_base_area",
+     "weight": 3
+    }
+   ],
    "check": {
     "sv": "Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.",
     "en": "Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan."
@@ -5650,6 +5782,16 @@
      "fit": "weak"
     }
    ],
+   "dimensions": [
+    {
+     "question": "q_b_base_area",
+     "weight": 3
+    },
+    {
+     "question": "q_b_base_type",
+     "weight": 2
+    }
+   ],
    "recommend_requires": [
     "q_b37"
    ],
@@ -5710,6 +5852,12 @@
      "fit": "weak"
     }
    ],
+   "dimensions": [
+    {
+     "question": "q_b_base_type",
+     "weight": 2
+    }
+   ],
    "check": {
     "sv": "Kontrollera att vi vinner förstabollar och kontrollerar djupled.",
     "en": "Kontrollera att vi vinner förstabollar och kontrollerar djupled."
@@ -5765,6 +5913,12 @@
      ],
      "fit": "weak"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_type",
+     "weight": 2
+    }
    ]
   },
   {
@@ -5816,6 +5970,12 @@
       "long"
      ],
      "fit": "weak"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_structure",
+     "weight": 2
     }
    ]
   },
@@ -5869,6 +6029,12 @@
       "long"
      ],
      "fit": "weak"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_structure",
+     "weight": 3
     }
    ],
    "variants": [
@@ -6009,6 +6175,12 @@
      ],
      "fit": "weak"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_type",
+     "weight": 3
+    }
    ]
   },
   {
@@ -6061,6 +6233,12 @@
      ],
      "fit": "weak"
     }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_type",
+     "weight": 3
+    }
    ]
   },
   {
@@ -6105,6 +6283,12 @@
       "long"
      ],
      "fit": "primary"
+    }
+   ],
+   "dimensions": [
+    {
+     "question": "q_b_base_type",
+     "weight": 3
     }
    ]
   }

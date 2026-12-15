@@ -40,6 +40,14 @@ void main() {
       CoreFit.weak: 'svag i matchbilden',
       CoreFit.contradicts: 'matchbilden motsäger',
     };
+    const dimensionSv = {
+      'q_a_base_formation': 'pressformation',
+      'q_a_base_type': 'presstyp',
+      'q_a_base_height': 'presshöjd',
+      'q_b_base_structure': 'struktur',
+      'q_b_base_type': 'uppspelstyp',
+      'q_b_base_area': 'spelyta',
+    };
     const intentSv = {
       'change': 'förändra',
       'reinforce': 'förstärka',
@@ -69,6 +77,8 @@ void main() {
           CoreLevel.suggestion => 'Grundförslag',
         },
         why,
+        if (s.level == CoreLevel.suggestion && s.hypothesis.isNotEmpty)
+          'grund: ${[for (final MapEntry(:key, :value) in s.hypothesis.entries) '${dimensionSv[key] ?? key} ${value > 0 ? '+' : ''}$value'].join(' ')}',
         if (fitSv[s.fit]!.isNotEmpty) fitSv[s.fit]!,
         if (s.situational && s.levelReason != 'situational')
           'situationsberoende',
@@ -376,12 +386,14 @@ void main() {
     File(
       'docs/implementation/live-analysis-tactical-core-walkthrough.md',
     ).writeAsStringSync(
-      '# Taktisk kärna 1.1.0 (T2.1) – genomgång svar för svar\n\n'
+      '# Taktisk kärna ${content.info.version} (T2.2) – genomgång svar för svar\n\n'
       'Skapad av `flutter test test/live_analysis_core_probe_test.dart` '
       'från paketet teamzone.core ${content.info.version} med Eksjös '
       'lagpaket, direkt från motorn. Varje rad är läget efter svaret på '
       'raden: högst fyra föreslagna frågor (med varför de föreslås) och '
-      'högst tre lösningskort för spåret (nivå, varför, kontextuell '
+      'högst tre lösningskort för spåret (nivå, varför, för Grundförslag '
+      'grundpoängen per observation – länkens vikt gånger hur viktig '
+      'observationen är för lösningen –, kontextuell '
       'relevans, risker, hinder och vad som ska kontrolleras). Kolumnen '
       'Ändring visar kort som kom till (+) eller försvann (−).\n\n$out',
     );

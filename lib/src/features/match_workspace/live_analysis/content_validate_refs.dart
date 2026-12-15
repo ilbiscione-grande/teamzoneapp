@@ -228,6 +228,7 @@ extension _References on _Checker {
         'variants',
         'evaluation',
         'fits',
+        'dimensions',
         'recommend_requires',
         'check',
       },

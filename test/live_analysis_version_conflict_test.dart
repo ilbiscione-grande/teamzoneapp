@@ -116,7 +116,7 @@ void main() {
     final eksjo = coreContent(eksjo: true);
     expect(
       plain.versionKey,
-      matches(RegExp(r'^teamzone\.core@1\.1\.0#[0-9a-f]{12}$')),
+      matches(RegExp(r'^teamzone\.core@1\.2\.0#[0-9a-f]{12}$')),
     );
     expect(eksjo.versionKey, isNot(plain.versionKey));
     // The same content gives the same key, whatever the key order.

@@ -1,4 +1,4 @@
-# Taktisk kärna 1.1.0 (T2.1) – innehållspaketet i läsbar form
+# Taktisk kärna 1.2.0 (T2.1) – innehållspaketet i läsbar form
 
 Genererat av `tool/live_analysis/core_package.mjs` från `core_content.mjs`. Ändra där, inte här.
 Paketet: `assets/live_analysis/teamzone_core.json`. Lagnivå för IF Eksjö A: `docs/content/eksjo-a-core.json`.
@@ -297,7 +297,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 **Q_B09** Tar deras centrala mottagare ofta emot bollen felvända?
 - stöd (primär): S_B05 FÄLLA MITTEN (identifierande, avsikt: utnyttja)
 - stöd (sekundär): S_B03 STYR IN (fördjupande)
-- stöd (sekundär): S_B01 STÄNG MITTEN (fördjupande, avsikt: bibehålla)
+- stöd (sekundär): S_B01 STÄNG MITTEN (fördjupande)
 - vid Nej, undersök i stället: Förhindra central passning eller begränsa mottagaren
 
 **Q_B10** Spelar de ofta tillbaka till målvakten under press?
@@ -445,6 +445,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Skapar vi fria spelare centralt?
 - IF Eksjö A: 6:an drar bort sin bevakare, 8:an eller 10:an fyller ytan.
 - Kontextuell relevans: avsedd för presstyp = Man/Blandad; svag i presstyp = Zon
+- Viktigaste grundobservationer: presstyp (avgörande); övriga räknas normalt
 - Påverkas av: Q_A01 (stöd (primär)), Q_A13 (stöd (primär)), Q_A14 (sänker), Q_A14 (sammanhang), Q_A16 (stöd (sekundär))
 
 ### S_A02 ANVÄND MV – Använd målvakten (Vi har bollen)
@@ -455,6 +456,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Skapar målvaktens deltagande en fri uppspelare?
 - IF Eksjö A: Målvakten används tillsammans med mittbackarna och 6:an.
 - Kontextuell relevans: avsedd för presshöjd = Hög; motsägs av presshöjd = Låg
+- Viktigaste grundobservationer: presshöjd (avgörande); övriga räknas normalt
 - Påverkas av: Q_A04 (stöd (primär)), Q_A04 (bekräftar förutsättningen)
 
 ### S_A03 HITTA FRIA – Hitta fri spelare (Vi har bollen)
@@ -465,6 +467,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Hittar vi fria spelare som kan föra spelet framåt?
 - IF Eksjö A: Hitta den fria mittbacken, ytterbacken eller centrala mittfältaren.
 - Kontextuell relevans: avsedd för presstyp = Man; avsedd för presshöjd = Hög
+- Viktigaste grundobservationer: presstyp (viktig); övriga räknas normalt
 - Påverkas av: Q_A04 (stöd (sekundär)), Q_A05 (stöd (sekundär)), Q_A05 (sammanhang), Q_A06 (stöd (sekundär)), Q_A08 (stöd (sekundär)), Q_A17 (stöd (sekundär)), Q_A25 (stöd (sekundär))
 
 ### S_A04 TREDJE MAN – Tredjemansspel (Vi har bollen)
@@ -475,6 +478,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Spelar vi förbi deras individuella bevakning?
 - IF Eksjö A: Använd en mötande 6:a eller 9:a för att hitta nästa spelare.
 - Kontextuell relevans: avsedd för presstyp = Man/Blandad
+- Viktigaste grundobservationer: presstyp (viktig); övriga räknas normalt
 - Påverkas av: Q_A01 (stöd (sekundär)), Q_A06 (stöd (primär)), Q_A06 (bekräftar förutsättningen), Q_A13 (stöd (sekundär)), Q_A15 (stöd (sekundär)), Q_A17 (stöd (sekundär))
 
 ### S_A05 DRIV – Driv framåt (Vi har bollen)
@@ -485,6 +489,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Tvingar vi motståndare att kliva och öppna passningsvägar?
 - IF Eksjö A: Den fria mittbacken driver tills motståndaren kliver.
 - Kontextuell relevans: avsedd för presshöjd = Mellan/Låg; svag i presshöjd = Hög
+- Viktigaste grundobservationer: presshöjd (avgörande); övriga räknas normalt
 - Påverkas av: Q_A10 (stöd (primär)), Q_A26 (stöd (sekundär))
 
 ### S_A06 LOCKA – Locka fram pressen (Vi har bollen)
@@ -495,6 +500,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Skapar vi större spelbara ytor bakom pressen?
 - IF Eksjö A: Behåll ett kontrollerat uppspel tills en presslinje öppnas.
 - Kontextuell relevans: avsedd för presshöjd = Mellan/Blandad; svag i presshöjd = Låg
+- Viktigaste grundobservationer: presshöjd (avgörande); övriga räknas normalt
 - Påverkas av: Q_A10 (stöd (sekundär)), Q_A15 (stöd (primär)), Q_A26 (stöd (primär)), Q_A30 (stöd (primär))
 
 ### S_A07 RUNT – Spela runt pressen (Vi har bollen)
@@ -504,7 +510,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Risk: Isolering mot sidlinjen.
 - Utvärdering: Spelar vi förbi pressen kontrollerat via kanten?
 - IF Eksjö A: Hitta ytterbacken med understöd från CM och YF.
-- Kontextuell relevans: avsedd för presshöjd = Hög/Mellan
+- Kontextuell relevans: avsedd för presshöjd = Hög/Mellan; avsedd för presstyp = Zon; svag i presstyp = Man
+- Viktigaste grundobservationer: pressformation (avgörande), presstyp (viktig); övriga räknas normalt
 - Påverkas av: Q_A08 (stöd (primär)), Q_A12 (stöd (sekundär)), Q_A18 (stöd (primär)), Q_A25 (stöd (primär)), Q_A27 (stöd (primär))
 
 ### S_A08 IGENOM – Spela genom pressen (Vi har bollen)
@@ -515,6 +522,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Bryter vi deras linjer med bibehållen kontroll?
 - IF Eksjö A: Hitta 6:an, 8:an, 10:an eller en mötande 9:a bakom presslinjen.
 - Kontextuell relevans: avsedd för presstyp = Zon; avsedd för presshöjd = Mellan
+- Viktigaste grundobservationer: pressformation (viktig), presstyp (viktig); övriga räknas normalt
 - Påverkas av: Q_A07 (stöd (primär)), Q_A11 (stöd (primär)), Q_A17 (stöd (primär)), Q_A21 (stöd (primär)), Q_A28 (stöd (primär))
 
 ### S_A09 ÖVER – Spela över pressen (Vi har bollen)
@@ -524,7 +532,8 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Risk: Okontrollerad bollförlust.
 - Utvärdering: Kan vi etablera kontrollerat spel efter den längre passningen?
 - IF Eksjö A: Sök 9:an med understöd eller YF i djupled.
-- Kontextuell relevans: avsedd för presshöjd = Hög; svag i presshöjd = Låg
+- Kontextuell relevans: avsedd för presshöjd = Hög; svag i presshöjd = Låg; talar emot vid pressformation = 3-4-3/3-5-2/3-4-2-1/5-3-2/5-4-1
+- Viktigaste grundobservationer: presshöjd (avgörande); övriga räknas normalt
 - Påverkas av: Q_A24 (stöd (primär)), Q_A30 (stöd (sekundär))
 
 ### S_A10 BAKOM – Attackera frigjord yta (Vi har bollen)
@@ -535,6 +544,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Kan vi utnyttja den frigjorda ytan?
 - IF Eksjö A: Använd rörelser från YB, YF och 9:an för att frigöra ytor.
 - Kontextuell relevans: avsedd för presstyp = Man; avsedd för presshöjd = Hög; svag i presshöjd = Låg
+- Viktigaste grundobservationer: pressformation (avgörande); övriga räknas normalt
 - Att kontrollera: Kontrollera att vi når ytan innan den täcks.
 - Variant **BAKOM WINGBACK** (`behind_wb`): Locka fram deras wingback med vår ytterback. Låt ytterforwarden attackera ytan bakom. Ibland: Attackera bakom wingback när denne kliver fram på vår ytterback.
 - Variant **BAKOM YTTERBACK** (`behind_fb`): Dra fram deras ytterback och attackera ytterkorridoren bakom honom. Ibland: Attackera bakom ytterbacken när denne kliver ur backlinjen.
@@ -553,6 +563,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Skapar överläget fria spelare och möjlighet att avancera?
 - IF Eksjö A: Skapa lokalt överläge med närmaste spelare utan att förlora bredd, djupled eller balans.
 - Kontextuell relevans: avsedd för presstyp = Zon; avsedd för presshöjd = Låg
+- Viktigaste grundobservationer: pressformation (viktig), presstyp (viktig); övriga räknas normalt
 - Variant **ÖVERBELASTA CENTRALT** (`central`): Flytta in ytterligare en spelare centralt för att skapa ett numerärt överläge eller en fri spelare. Behåll tillräcklig bredd och balans. IF Eksjö A: Använd en mötande 9:a, en inflyttande ytterforward eller en ytterback som går in centralt. Skapa en fri central spelare utan att förlora nödvändig bredd, djupled eller defensiv balans.
 - Variant **ÖVERBELASTA KANTEN** (`wide`): Skapa överläge på kanten med ytterback, ytterforward och närmaste mittfältare. IF Eksjö A: Skapa lokalt överläge på kanten med YB, YF och närmaste CM. Bortre YF håller bredden.
 - Variant **ÖVERBELASTA MELLANYTAN** (`between_lines`): Fyll mellanytan med fler spelare än de kan bevaka. IF Eksjö A: Fyll mellanytan med 8:an, 10:an och en mötande 9:a. Ytterforwards håller bredden.
@@ -567,6 +578,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Får vi tid och yta på bortre sidan?
 - IF Eksjö A: Behåll bredd på bortre sidan och flytta bollen snabbt.
 - Kontextuell relevans: avsedd för presstyp = Zon; avsedd för presshöjd = Låg
+- Viktigaste grundobservationer: presstyp (viktig); övriga räknas normalt
 - Påverkas av: Q_A09 (stöd (primär)), Q_A11 (stöd (sekundär)), Q_A27 (stöd (primär)), Q_A29 (stöd (primär))
 
 ### S_B01 STÄNG MITTEN – Begränsa centralt uppspel (De har bollen)
@@ -577,6 +589,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Minskar deras kontrollerade centrala uppspel?
 - IF Eksjö A: 9:an och de centrala mittfältarna begränsar centrala alternativ.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; avsedd för spelyta som söks = Centralt; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: spelyta som söks (avgörande); övriga räknas normalt
 - Variant **STÄNG INSIDAN** (`close_inside`): Ytterforwarden styr utåt. Närmaste centrala mittfältare stänger passningen in centralt.
 - Påverkas av: Q_B02 (stöd (sekundär)), Q_B07 (stöd (primär)), Q_B07 (sammanhang), Q_B09 (stöd (sekundär)), Q_B19 (stöd (sekundär)), Q_B24 (variant (primär) STÄNG INSIDAN), Q_B28 (stöd (primär)), Q_B29 (stöd (primär)), Q_B30 (stöd (primär)), Q_B30 (sammanhang), Q_B31 (stöd (primär))
 
@@ -588,6 +601,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Kan vi styra deras uppspel mot önskad sida?
 - IF Eksjö A: Första presslinjen styr mot en förberedd kant.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: spelyta som söks (avgörande); övriga räknas normalt
 - Påverkas av: Q_B05 (stöd (primär)), Q_B06 (stöd (primär)), Q_B08 (stöd (sekundär)), Q_B23 (stöd (sekundär)), Q_B33 (stöd (primär)), Q_B35 (sammanhang)
 
 ### S_B03 STYR IN – Styr uppspelet centralt (De har bollen)
@@ -598,6 +612,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Kan vi styra in bollen till en kontrollerad central pressituation?
 - IF Eksjö A: Styr mot en central yta där närmaste CM och 6:an kan agera.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: spelyta som söks (viktig); övriga räknas normalt
 - Rekommenderas först när: Q_B37 = Ja
 - Att kontrollera: Kontrollera att vi kan sätta omedelbar press på den centrala mottagaren.
 - Påverkas av: Q_B09 (stöd (sekundär)), Q_B24 (stöd (sekundär)), Q_B29 (hinder (motsäger förutsättningen)), Q_B37 (bekräftar förutsättningen), Q_B37 (hinder (motsäger förutsättningen)), Q_B34 (stöd (primär))
@@ -610,6 +625,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Vinner vi bollen eller tvingar fram ett okontrollerat uppspel?
 - IF Eksjö A: YF, CM och YB samverkar. Bortre YB säkrar tillsammans med mittbackarna, och ytan bakom pressen hålls under kontroll.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; avsedd för spelyta som söks = Kant; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: spelyta som söks (avgörande); övriga räknas normalt
 - Att kontrollera: Kontrollera att vi kan säkra ytan bakom vår ytterback och bortre sidan.
 - Påverkas av: Q_B05 (stöd (sekundär)), Q_B08 (stöd (primär)), Q_B20 (stöd (sekundär)), Q_B23 (stöd (primär)), Q_B25 (stöd (primär)), Q_B25 (sammanhang), Q_B26 (stöd (sekundär)), Q_B27 (risk), Q_B33 (stöd (sekundär)), Q_B36 (risk)
 
@@ -621,6 +637,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Vinner vi bollen eller förhindrar fortsatt centralt spel?
 - IF Eksjö A: Locka fram en passning till en kontrollerbar central mottagare.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; avsedd för spelyta som söks = Centralt; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: spelyta som söks (avgörande), typ av speluppbyggnad (viktig); övriga räknas normalt
 - Rekommenderas först när: Q_B37 = Ja
 - Att kontrollera: Kontrollera att vi kan sätta omedelbar press på den felvända mottagaren.
 - Påverkas av: Q_B02 (stöd (sekundär)), Q_B09 (stöd (primär)), Q_B13 (stöd (sekundär)), Q_B20 (stöd (sekundär)), Q_B24 (stöd (sekundär)), Q_B29 (hinder (motsäger förutsättningen)), Q_B37 (bekräftar förutsättningen), Q_B37 (hinder (motsäger förutsättningen)), Q_B34 (stöd (sekundär))
@@ -633,6 +650,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Tvingar vi fram långa bollar som vi sedan kan kontrollera?
 - IF Eksjö A: Stäng korta alternativ med förberedd kontroll av nedfallsytorna.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort/Varierad; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: typ av speluppbyggnad (viktig); övriga räknas normalt
 - Att kontrollera: Kontrollera att vi vinner förstabollar och kontrollerar djupled.
 - Påverkas av: Q_B10 (stöd (sekundär)), Q_B11 (stöd (sekundär)), Q_B15 (risk), Q_B19 (stöd (primär)), Q_B21 (stöd (sekundär))
 
@@ -644,6 +662,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Leder tillbakaspelen till bollvinster eller stressade uppspel?
 - IF Eksjö A: Gemensam pressaktion vid tillbakaspel.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: typ av speluppbyggnad (viktig); övriga räknas normalt
 - Påverkas av: Q_B10 (stöd (primär)), Q_B12 (stöd (sekundär)), Q_B21 (stöd (primär)), Q_B26 (stöd (primär))
 
 ### S_B08 LÅS SPELARE – Begränsa viktig uppspelare (De har bollen)
@@ -654,6 +673,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Försämras motståndarens uppspel när nyckelspelaren begränsas?
 - IF Eksjö A: Begränsa nyckelspelaren utan att förlora central balans.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: antal i speluppbyggnad (viktig); övriga räknas normalt
 - Påverkas av: Q_B02 (stöd (primär)), Q_B13 (stöd (primär)), Q_B32 (stöd (primär))
 
 ### S_B09 ANPASSA PRESS – Anpassa första presslinjen (De har bollen)
@@ -664,6 +684,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Begränsar vi deras uppspel utan att tappa central kontroll?
 - IF Eksjö A: Dynamisk övergång mellan 2+1 och tre aktiva pressare.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Kort/Varierad; svag i typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: antal i speluppbyggnad (avgörande); övriga räknas normalt
 - Variant **EN PRESSARE TILL** (`add_presser`): Lägg till en aktiv pressande spelare i första linjen. IF Eksjö A: 9:an kliver fram mellan våra två ytterforwards. Närmaste 8/10 kontrollerar det centrala passningsalternativet och 6:an säkrar bakom.
 - Variant **FÄRRE PRESSARE** (`fewer_pressers`): Minska antalet aktiva pressande spelare och skydda ytan bakom. IF Eksjö A: Återgå till 2+1. Ytterforwards styr uppspelet och 9:an prioriterar centrala passningsvägar.
 - Variant **STYR, PRESSA INTE** (`steer`): Låt en spelare styra med vinkel snarare än att pressa direkt. IF Eksjö A: Närmaste ytterforward styr bollhållaren mot önskad sida utan att öppna insidan. Övriga spelare behåller kontroll över sina prioriterade ytor.
@@ -681,6 +702,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Vinner vi eller kontrollerar motståndarens första mottagning?
 - IF Eksjö A: Närmaste försvarare utmanar, övriga säkrar.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Lång; svag i typ av speluppbyggnad = Kort
+- Viktigaste grundobservationer: typ av speluppbyggnad (avgörande); övriga räknas normalt
 - Påverkas av: Q_B14 (stöd (primär)), Q_B16 (stöd (sekundär)), Q_B17 (stöd (sekundär)), Q_B18 (stöd (primär))
 
 ### S_B11 ANDRABOLL – Kontrollera andrabollen (De har bollen)
@@ -691,6 +713,7 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Vinner vi andrabollar och kan vi spela vidare kontrollerat?
 - IF Eksjö A: 6:an, 8:an och 10:an anpassar positionerna runt nedfallsytan.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Lång; svag i typ av speluppbyggnad = Kort
+- Viktigaste grundobservationer: typ av speluppbyggnad (avgörande); övriga räknas normalt
 - Påverkas av: Q_B14 (stöd (sekundär)), Q_B16 (stöd (primär)), Q_B18 (stöd (sekundär))
 
 ### S_B12 SÄKRA DJUP – Kontrollera djupled (De har bollen)
@@ -701,4 +724,5 @@ Svar: Ja, Ibland, Nej, Oklart. Kopplingar gäller Ja och Ibland om inget annat a
 - Utvärdering: Förhindrar vi kontrollerade mottagningar bakom vår backlinje?
 - IF Eksjö A: Backlinjens höjd anpassas efter pressen på bollhållaren.
 - Kontextuell relevans: avsedd för typ av speluppbyggnad = Lång
+- Viktigaste grundobservationer: typ av speluppbyggnad (avgörande); övriga räknas normalt
 - Påverkas av: Q_B15 (stöd (primär)), Q_B17 (stöd (sekundär)), Q_B22 (stöd (primär)), Q_B32 (stöd (sekundär))

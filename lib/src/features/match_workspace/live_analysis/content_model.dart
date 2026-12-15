@@ -411,6 +411,7 @@ class ContentResponse {
     this.variants = const [],
     this.evaluation,
     this.fits = const [],
+    this.dimensions = const {},
     this.recommendRequires = const [],
     this.check,
   });
@@ -469,6 +470,7 @@ class ContentResponse {
       variants: parseVariants(json['variants']),
       evaluation: _label(json['evaluation']),
       fits: parseFits(json['fits']),
+      dimensions: parseDimensions(json['dimensions']),
       recommendRequires: _ids(json['recommend_requires']),
       check: _label(json['check']),
     );
@@ -519,6 +521,10 @@ class ContentResponse {
 
   /// The match pictures it is for, weak in or contradicted by (T2.1 §5).
   final List<ContentFit> fits;
+
+  /// How much each ground observation matters to it (T2.2): 1 when not
+  /// named.
+  final Map<String, int> dimensions;
 
   /// Questions that must be Ja before it is recommended (T2.1 §6.3).
   final List<String> recommendRequires;

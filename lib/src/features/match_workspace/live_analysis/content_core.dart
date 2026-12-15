@@ -58,8 +58,14 @@ const riskSeverities = {'manageable', 'situational', 'critical'};
 /// What the instruction means to do (T2.1 §15).
 const linkIntents = {'change', 'reinforce', 'maintain', 'exploit'};
 
-/// How a match picture fits a solution (T2.1 §5).
-const fitKinds = {'primary', 'weak', 'contradicts'};
+/// How a match picture fits a solution (T2.1 §5; `counter` T2.2): it
+/// is for it, makes it weak, counts against the hypothesis without
+/// changing its class, or contradicts it.
+const fitKinds = {'primary', 'weak', 'counter', 'contradicts'};
+
+/// How much a ground dimension matters to a solution (T2.2): 1 normal,
+/// 2 important, 3 decisive.
+const dimensionWeights = {1, 2, 3};
 
 /// The default function of a link without one.
 String defaultLinkFunction(String type, String rank) => switch (type) {
@@ -194,6 +200,31 @@ class ContentFit {
   final Set<String> on;
   final String fit;
   final String? variant;
+}
+
+/// How much one ground observation matters to a solution (T2.2).
+class ContentDimension {
+  const ContentDimension({required this.question, required this.weight});
+
+  factory ContentDimension.fromJson(Map<String, dynamic> json) =>
+      ContentDimension(
+        question: json['question'] as String,
+        weight: (json['weight'] as num).toInt(),
+      );
+
+  final String question;
+  final int weight;
+}
+
+Map<String, int> parseDimensions(Object? json) {
+  final dimensions = <String, int>{};
+  for (final item in json as List? ?? const []) {
+    final dimension = ContentDimension.fromJson(
+      Map<String, dynamic>.from(item as Map),
+    );
+    dimensions[dimension.question] = dimension.weight;
+  }
+  return dimensions;
 }
 
 List<ContentFit> parseFits(Object? json) => [
