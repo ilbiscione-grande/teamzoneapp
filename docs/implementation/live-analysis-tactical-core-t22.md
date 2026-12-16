@@ -269,5 +269,15 @@ Punkterna nedan ska prövas i riktiga matcher. Ingen av dem kräver en ändring 
 ## 12. Kvarstående blockerare inför en riktig match
 
 1. **D4 (T3).** Vyn läser in innehållet med `loadMatchContent(method: 'core')`, visar `incompatible` och `unconfirmed` tydligt och anropar `resendParked` när rätt innehåll finns.
-2. **Importkontrollen på servern.** Lagpaket för kärnan (`adaptations`) går inte att importera via appen, och felet 22P02 finns kvar. Förslaget är en migrering som bara ersätter `internal.analysis_content_issues`. Den har inte körts och väntar på godkännande.
+2. ~~Importkontrollen på servern~~: rättad 2026-12-16, se §13.
 3. **Engelska.** Texterna är fortfarande utkast.
+
+## 13. Importkontrollen rättad (2026-12-16)
+
+Migreringen `20270612090000_analysis_content_import_core.sql` ersätter bara `internal.analysis_content_issues`. Inga tabeller eller data ändras. Den är körd och loggad på testdatabasen men **inte** på livedatabasen.
+
+- **Nya delar godtas:** kontrollen känner nu till `adaptations`, `insights` och `situations`, samma delar som appens validering. En anpassning måste gälla en lösning som finns i det paket den lägger sig på, och varje lösning får anpassas en gång (`unknown_solution:…`, `duplicate:adaptations:…`).
+- **Fel listas i stället för krasch:** fasta felkoder lades till listan som otypade strängar, och Postgres tolkade dem då som listor (22P02). Nu får de typen text, och ett felaktigt paket avvisas med `analysis_content_invalid` och en lista över felen.
+- **Rätt bas:** ett paket som anger `extends` kontrolleras bara mot de globala paket det bygger på. Ett lagpaket för den gamla metoden kan därför inte hänvisa till kärnans frågor, och tvärtom.
+- **Testet var för snällt:** servertestet godkände tidigare felmeddelandet från kraschen, eftersom det innehöll felkoden (`malformed array literal: "unknown_part"`). Nu kräver testet `analysis_content_invalid` och letar efter felkoden i listan. Det skärpta testet misslyckas med den gamla funktionen och går igenom med den nya. Testet importerar också kärnan och eksjo.a.core genom `api.import_analysis_content`.
+- **Kontroll på testdatabasen:** teamzone.core, eksjo.a.core och gamla eksjo.a ger inga fel. Ett trasigt kärnpaket ger `unknown_part` och `unknown_solution:s_nothing`. Paketraderna och kontrollsummorna är oförändrade.

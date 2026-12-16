@@ -139,6 +139,7 @@ await db.query('insert into internal.support_admins(profile_id) values($1)', [A]
     [club, a]);
 }
 await db.exec(read('supabase/migrations/20270528090000_analysis_content_import.sql'));
+await db.exec(read('supabase/migrations/20270612090000_analysis_content_import_core.sql'));
 
 const label = t => ({ sv: t, en: t });
 const pkg = (scope, key, version, parts = {}) => ({ schema_version: 1,
@@ -189,12 +190,12 @@ const bad = [
   [eksjo('1.0.1', { rules: [{ id: 'r', type: 'run', when: {}, then: [] }] }), /rule_type/],
   [eksjo('1.0.1', { rules: [{ id: 'r', type: 'activate', when: {}, then: ['q.nope'] }] }), /unknown_question:q.nope/],
   [eksjo('1.0.1', { questions: [{ id: 'q.x', block: 'b9', area: 'press', type: 'single', label: label('x') }] }), /unknown_block:q.x.*unknown_area:q.x/],
-  [eksjo('1.0.1', { padding: 'x'.repeat(2_100_000) }), /too_large|unknown_part/],
+  [eksjo('1.0.1', { padding: 'x'.repeat(2_100_000) }), /too_large.*unknown_part/],
 ];
 for (const [c, want] of bad) {
   await as(H);
   await assert.rejects(db.query('select api.import_analysis_content($1,$2,$3)', ['team', team, c]),
-    e => want.test(`${e.message} ${e.detail ?? ''}`), String(want));
+    e => /analysis_content_invalid/.test(e.message) && want.test(e.detail ?? ''), String(want));
 }
 // The same version twice is refused.
 await assert.rejects(imp(H, 'team', eksjo('1.0.0')), /version_exists/);
@@ -229,6 +230,28 @@ await assert.rejects(retire(X, t2.id), /forbidden/);
 await assert.rejects(retire(H, c1.id), /forbidden/);
 assert.equal((await retire(H, t2.id)).status, 'retired');
 assert.deepEqual((await content()).map(p => p.scope), ['global', 'club']);
+
+// The tactical core (D1): the global package and Eksjö's team package as
+// the app ships them; adaptations name solutions that exist, once each.
+const core = JSON.parse(read('assets/live_analysis/teamzone_core.json'));
+const eksjoCore = JSON.parse(read('docs/content/eksjo-a-core.json'));
+assert.equal((await imp(A, 'global', core, null)).status, 'active');
+assert.equal((await imp(H, 'team', eksjoCore)).status, 'active');
+const coreTeam = (adaptations) => ({ ...eksjoCore, package: { ...eksjoCore.package, version: '1.2.1' }, adaptations });
+const first = eksjoCore.adaptations[0];
+for (const [c, want] of [
+  [coreTeam([{ ...first, id: 's_nothing' }]), /unknown_solution:s_nothing/],
+  [coreTeam([first, first]), /duplicate:adaptations/],
+  // An old team package does not see the core's questions.
+  [{ ...eksjo('1.2.0'), package: { ...eksjo('1.2.0').package, extends: ['teamzone.example'] },
+    rules: [{ id: 'r', type: 'activate', when: {}, then: [core.questions[0].id] }] }, /unknown_question/],
+]) {
+  await as(H);
+  await assert.rejects(db.query('select api.import_analysis_content($1,$2,$3)', ['team', team, c]),
+    e => /analysis_content_invalid/.test(e.message) && want.test(e.detail ?? ''), String(want));
+}
+assert.deepEqual((await content()).map(p => `${p.scope}:${p.key}`).sort(),
+  ['club:club.ifk', 'global:teamzone.core', 'global:teamzone.example', 'team:eksjo.a.core']);
 
 // Not directly reachable.
 await as(H);
