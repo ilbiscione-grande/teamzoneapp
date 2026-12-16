@@ -29,8 +29,11 @@ extension LiveEvaluations on LiveWorkspaceController {
   /// One tap: what it gave. The instruction stays active; it can be
   /// evaluated again. Kept as a preliminary experience (one per decision:
   /// repeated taps are not independent tests).
-  Future<void> evaluateQuick(AnalysisItem decision, String result) async {
-    if (!canEvaluate(decision)) return;
+  Future<AnalysisItem?> evaluateQuick(
+    AnalysisItem decision,
+    String result,
+  ) async {
+    if (!canEvaluate(decision)) return null;
     final evaluation = records.evaluation(decision, result, time: _clock());
     await _record(evaluation);
     await experiences.add(
@@ -39,6 +42,37 @@ extension LiveEvaluations on LiveWorkspaceController {
       experienceExtra(content, analysis, decision, evaluation),
       deep: false,
     );
+    unawaited(_saveExperience());
+    return evaluation;
+  }
+
+  /// Ångra for one evaluation (T3 §10.4): exactly that registration is
+  /// voided, by its id, on every device; another leader's are untouched.
+  /// The decision's experience then follows the evaluation still
+  /// standing, or waits no more when none does.
+  Future<void> undoEvaluation(AnalysisItem evaluation) async {
+    if (!canEdit || !evaluation.isActive) return;
+    final decisionId = evaluation.relatedIds.firstOrNull;
+    await sync.voidItem(evaluation);
+    if (decisionId == null) return;
+    final decision = analysis.items[decisionId];
+    final left = decision == null
+        ? const <AnalysisItem>[]
+        : [
+            for (final item in evaluationsOf(decision))
+              if (item.id != evaluation.id) item,
+          ];
+    if (decision == null || left.isEmpty) {
+      await experiences.remove(decisionId);
+    } else {
+      final last = left.last;
+      await experiences.add(
+        decision.id,
+        last.id,
+        experienceExtra(content, analysis, decision, last),
+        deep: last.detail['type'] == 'deep',
+      );
+    }
     unawaited(_saveExperience());
   }
 

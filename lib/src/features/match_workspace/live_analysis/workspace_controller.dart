@@ -446,6 +446,16 @@ class LiveWorkspaceController extends ChangeNotifier {
     await sync.record(item);
   }
 
+  /// The tactical core's view (T3) records through here: the same
+  /// outbox, sync and Ångra as everything else.
+  Future<void> recordItem(AnalysisItem item) => _record(item);
+
+  /// The match time now, as every registration takes it.
+  AnalysisTime now() => _clock();
+
+  /// Tells listeners that the device's own view changed (T3).
+  void refresh() => _changed();
+
   Future<void> _loadSkipped() async {
     try {
       _matchMode = await _store.read(_modeKey) != 'deep';

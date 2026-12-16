@@ -14,6 +14,9 @@ import 'package:teamzone_app/src/features/match/match_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_sync.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_model.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/core_match_controller.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/core_match_view.dart';
+import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/live_layout.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_view.dart';
@@ -58,6 +61,13 @@ class LiveAnalysisWorkspace extends StatefulWidget {
 
 class _LiveAnalysisWorkspaceState extends State<LiveAnalysisWorkspace> {
   LiveWorkspaceController? _controller;
+
+  /// The tactical core's Matchläge (T3), for a match analysed with it.
+  CoreMatchController? _core;
+
+  /// The match's content could not be read by this build (D2): said, and
+  /// no other package used in its place.
+  MatchContent? _refused;
   MatchSnapshot? _match;
   Timer? _ticker, _debounce;
   StreamSubscription<void>? _changes;
@@ -81,18 +91,67 @@ class _LiveAnalysisWorkspaceState extends State<LiveAnalysisWorkspace> {
 
   Future<void> _open() async {
     try {
-      final content =
-          await (widget.loadContent?.call() ??
-              loadLiveAnalysisContent(widget.sync.eventId));
+      final given = widget.loadContent;
+      MatchContent? result;
+      AnalysisContent content;
+      if (given != null) {
+        content = await given();
+      } else {
+        // A new analysis uses the core; one begun the old way keeps its
+        // version (§14). A locked match follows its lock whatever is
+        // asked (D2).
+        final method = analysedWithOldMethod(widget.sync.analysis)
+            ? 'levels'
+            : 'core';
+        result = await loadMatchContent(
+          widget.sync.eventId,
+          method: method,
+          fetch: LiveAnalysisContentFeature.source.answer,
+        );
+        final found = result.content;
+        if (found != null && result.usable) {
+          content = found;
+        } else if ((result.method ?? method) == 'levels') {
+          // The old view always opened, on the app's package if need be.
+          content = await loadBundledLiveAnalysisContent();
+        } else {
+          if (mounted) setState(() => _refused = result);
+          return;
+        }
+      }
       if (!mounted) return;
       final controller = LiveWorkspaceController(
         sync: widget.sync,
         content: content,
         clock: () => analysisTimeNow(_match),
       );
-      setState(() => _controller = controller);
+      final core = content.isCore
+          ? CoreMatchController(
+              controller,
+              unconfirmed: result?.status == MatchContentStatus.unconfirmed,
+            )
+          : null;
+      setState(() {
+        _controller = controller;
+        _core = core;
+        _refused = null;
+      });
       _setMatch();
-      widget.onController?.call(controller);
+      // Rapportering's analysis row reads the old engine: only for a
+      // match analysed the old way.
+      if (core == null) widget.onController?.call(controller);
+      // D4: the match's own content is here – registrations parked under
+      // another version are brought in line and sent again, same ids.
+      final locked = result?.locked;
+      if (core != null &&
+          result?.status == MatchContentStatus.ready &&
+          locked != null &&
+          widget.sync.parked.isNotEmpty) {
+        await widget.sync.resendParked(
+          locked,
+          compatible: (item) => meansTheSameIn(content, item),
+        );
+      }
     } catch (error) {
       AppErrors.caught('live_workspace.open', error);
       if (mounted) setState(() => _failed = true);
@@ -130,11 +189,25 @@ class _LiveAnalysisWorkspaceState extends State<LiveAnalysisWorkspace> {
     }
   }
 
+  /// Hämta igen (D4): the content read again, the view rebuilt on it.
+  void _reload() {
+    final core = _core, controller = _controller;
+    setState(() {
+      _core = null;
+      _controller = null;
+      _refused = null;
+    });
+    core?.dispose();
+    controller?.dispose();
+    unawaited(_open());
+  }
+
   @override
   void dispose() {
     _ticker?.cancel();
     _debounce?.cancel();
     unawaited(_changes?.cancel());
+    _core?.dispose();
     _controller?.dispose();
     super.dispose();
   }
@@ -143,6 +216,14 @@ class _LiveAnalysisWorkspaceState extends State<LiveAnalysisWorkspace> {
   Widget build(BuildContext context) {
     final controller = _controller;
     final swedish = AppStrings.of(context).isSwedish;
+    final refused = _refused;
+    if (refused != null) {
+      return _Refused(result: refused, onReload: _reload);
+    }
+    final core = _core;
+    if (core != null) {
+      return CoreMatchBody(controller: core, onReload: _reload);
+    }
     if (controller == null) {
       return Center(
         child: _failed
@@ -437,6 +518,63 @@ class _Actions extends StatelessWidget {
               Icons.undo,
               swedish ? 'Ångra' : 'Undo',
               controller.canUndo ? () => unawaited(controller.undo()) : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The match's content cannot be read by this build (D2): said plainly,
+/// with what to do; no other package is used instead.
+class _Refused extends StatelessWidget {
+  const _Refused({required this.result, required this.onReload});
+  final MatchContent result;
+  final VoidCallback onReload;
+
+  @override
+  Widget build(BuildContext context) {
+    final swedish = AppStrings.of(context).isSwedish;
+    final theme = Theme.of(context);
+    final offline = result.status == MatchContentStatus.unavailable;
+    return Center(
+      key: const Key('core-refused'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.update, size: 40, color: theme.colorScheme.error),
+            const SizedBox(height: 12),
+            Text(
+              offline
+                  ? (swedish
+                        ? 'Matchens analysinnehåll kunde inte hämtas.'
+                        : 'The match\'s analysis content could not be read.')
+                  : (swedish
+                        ? 'Matchen analyseras med innehåll som den här '
+                              'versionen av appen inte kan läsa. Uppdatera '
+                              'appen. Inget annat innehåll används i stället.'
+                        : 'The match is analysed with content this version '
+                              'of the app cannot read. Update the app. No '
+                              'other content is used instead.'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+            if (result.problem != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '(${result.problem})',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              key: const Key('core-refused-reload'),
+              onPressed: onReload,
+              child: Text(swedish ? 'Försök igen' : 'Try again'),
             ),
           ],
         ),

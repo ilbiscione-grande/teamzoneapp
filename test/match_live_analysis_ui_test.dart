@@ -16,10 +16,10 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:teamzone_app/src/features/calendar/calendar_services.dart';
 import 'package:teamzone_app/src/features/match/match_models.dart';
 import 'package:teamzone_app/src/features/match/match_services.dart';
+import 'package:teamzone_app/src/features/match_workspace/analysis_models.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_profile.dart';
 import 'package:teamzone_app/src/features/match_workspace/analysis_services.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/content_validate.dart';
-import 'package:teamzone_app/src/features/match_workspace/live_analysis/match_mode_track.dart';
 import 'package:teamzone_app/src/features/match_workspace/live_analysis/workspace_content.dart';
 import 'package:teamzone_app/src/features/match_workspace/match_plan_services.dart';
 import 'package:teamzone_app/src/features/team_development/team_development_services.dart';
@@ -39,6 +39,27 @@ void main() {
     // These are the old Analys; Live Analysis 2.0 has its own tests.
     LiveAnalysis2.enabled = false;
   });
+
+  /// A match begun with the old method (T3 §14): it keeps the old view.
+  void beganTheOldWay(FakeAnalysisServer server) {
+    server.items['old-1'] =
+        AnalysisItem(
+            id: 'old-1',
+            kind: 'flag',
+            recordedAt: DateTime.utc(2026, 12, 4, 17),
+            definitionSnapshot: const {'sv': 'Press', 'en': 'Press'},
+            detail: const {
+              'type': 'problem',
+              'area': 'press',
+              'content': 'teamzone.example@0.7.0',
+            },
+            status: 'resolved',
+          ).toRecordJson()
+          ..['state'] = 'active'
+          ..['revision'] = 1
+          ..['updated_at'] = '2026-12-04T17:00:00.000Z'
+          ..['received_at'] = '2026-12-04T17:00:00.000Z';
+  }
 
   /// Opens the played match in Live, as a leader would.
   Future<void> openLive(
@@ -142,7 +163,10 @@ void main() {
         'x1000000',
         'answer',
         'q.press.free_player',
-        <String, dynamic>{'values': ['fb'], 'content': 'teamzone.example@0.7.0'},
+        <String, dynamic>{
+          'values': ['fb'],
+          'content': 'teamzone.example@0.7.0',
+        },
         'current',
       ),
       (
@@ -244,12 +268,193 @@ void main() {
     }
   }, skip: screens.isEmpty);
 
+  // T3 (2026-12-16): the tactical core's Matchläge, a match in progress
+  // (Gullringen: 3-4-3, man, high), at phone, tablet and desktop sizes.
+  testWidgets('screenshots of the core Matchläge (T3)', (tester) async {
+    LiveAnalysis2.enabled = true;
+    tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+      const EventChannel('com.llfbandit.app_links/events'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
+    addTearDown(() => LiveAnalysis2.enabled = false);
+    await tester.runAsync(() async {
+      for (final (family, files) in [
+        ('Geist', ['Regular', 'Medium', 'SemiBold', 'Bold']),
+        (
+          'BricolageGrotesque',
+          ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'],
+        ),
+      ]) {
+        final loader = FontLoader(family);
+        for (final file in files) {
+          loader.addFont(
+            rootBundle.load('assets/fonts/$family/$family-$file.ttf'),
+          );
+        }
+        await loader.load();
+      }
+      final icons = FontLoader('MaterialIcons')
+        ..addFont(
+          Future.value(
+            ByteData.sublistView(
+              File(const String.fromEnvironment('ICON_FONT')).readAsBytesSync(),
+            ),
+          ),
+        );
+      await icons.load();
+    });
+    final server = FakeAnalysisServer()..canDecide = true;
+    const key = 'teamzone.core@1.2.0#b3275b1a7af7';
+    var n = 0;
+    void put(
+      String kind,
+      String? definition,
+      Map<String, dynamic> detail, {
+      String? status,
+      List<String> related = const [],
+      Map<String, dynamic> snapshot = const {'sv': '', 'en': ''},
+      int seconds = 0,
+    }) {
+      final id = 'c${(++n).toString().padLeft(7, '0')}';
+      final at = DateTime.utc(2026, 12, 4, 18).add(Duration(seconds: n));
+      server.items[id] = {
+        'id': id,
+        'kind': kind,
+        'definition_key': definition,
+        'definition_snapshot': snapshot,
+        'recorded_at': at.toIso8601String(),
+        'updated_at': at.toIso8601String(),
+        'elapsed_seconds': seconds,
+        'display_minute': "${seconds ~/ 60 + 1}'",
+        'detail': {...detail, 'content': key},
+        'related_ids': related,
+        'status': status,
+        'state': 'active',
+        'revision': 1,
+      };
+    }
+
+    for (final (q, v) in [
+      ('q_base_formation', '4-2-3-1'),
+      ('q_a_base_formation', '3-4-3'),
+      ('q_a_base_type', 'man'),
+      ('q_a_base_height', 'high'),
+      ('q_b_base_structure', '3_2'),
+      ('q_b_base_type', 'short'),
+      ('q_a01', 'yes'),
+    ]) {
+      put('answer', q, {
+        'values': [v],
+      }, status: 'current');
+    }
+    const context = {
+      'track': 'us',
+      'answers': {
+        'q_base_formation': ['4-2-3-1'],
+        'q_a_base_formation': ['3-4-3'],
+        'q_a_base_type': ['man'],
+        'q_a_base_height': ['high'],
+      },
+    };
+    for (final (response, command, track, status) in [
+      ('s_a01', 'ROTERA', 'us', 'active'),
+      ('s_b01', 'STÄNG MITTEN', 'them', 'active'),
+      ('s_a02', 'ANVÄND MV', 'us', 'closed'),
+    ]) {
+      put(
+        'decision',
+        response,
+        {
+          'response': response,
+          'track': track,
+          'area': 'press',
+          'instruction':
+              'Låt 6:an och en 8:a byta yta – sök spelaren som blir fri.',
+          'context': context,
+          'active_from': 504,
+        },
+        status: status,
+        snapshot: {
+          'sv': command,
+          'en': command,
+          'command': {'sv': command, 'en': command},
+        },
+        seconds: 504,
+      );
+    }
+    final rotera = server.items.keys.elementAt(7);
+    for (final result in ['working', 'working', 'partly']) {
+      put(
+        'evaluation',
+        's_a01',
+        {'type': 'quick'},
+        status: result,
+        related: [rotera],
+        seconds: 900,
+      );
+    }
+    await openLive(tester, server);
+    Future<void> shot(String name) async {
+      await tester.pumpAndSettle();
+      final view = tester.binding.renderViews.first;
+      final layer = view.debugLayer! as OffsetLayer;
+      final size = tester.view.physicalSize;
+      await tester.runAsync(() async {
+        final image = await layer.toImage(Offset.zero & size);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File(
+          '$screens/t3-$name.png',
+        ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    for (final (w, h) in [
+      (360.0, 640.0),
+      (390.0, 844.0),
+      (844.0, 390.0),
+      (600.0, 960.0),
+      (768.0, 1024.0),
+      (1024.0, 768.0),
+      (1366.0, 768.0),
+      (1920.0, 1080.0),
+    ]) {
+      tester.view.physicalSize = Size(w, h);
+      await tester.pumpAndSettle();
+      final part = find.byKey(const Key('match-live-part'));
+      if (part.evaluate().isNotEmpty &&
+          find.byKey(const Key('core-body')).evaluate().isEmpty) {
+        await tester.tap(
+          find
+              .descendant(
+                of: part,
+                matching: find.byIcon(Icons.insights_outlined),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+      }
+      await shot('${w.toInt()}x${h.toInt()}');
+    }
+    // A phone with an instruction opened, and De har bollen.
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('core-pill-$rotera')));
+    await tester.pumpAndSettle();
+    await shot('390x844-instruktion');
+    await tester.tap(find.byKey(Key('core-pill-$rotera')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('De har bollen'));
+    await tester.pumpAndSettle();
+    await shot('390x844-de-har-bollen');
+  }, skip: screens.isEmpty);
+
   testWidgets('the analysis row in Rapportering: off, on, one tap (M5)', (
     tester,
   ) async {
     LiveAnalysis2.enabled = true;
     addTearDown(() => LiveAnalysis2.enabled = false);
     final server = FakeAnalysisServer();
+    beganTheOldWay(server);
     await openLive(tester, server);
     // Off by default.
     expect(find.byKey(const Key('report-strip')), findsNothing);
@@ -272,7 +477,10 @@ void main() {
     await tester.tap(answers.first);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
-    expect(server.items.values.single['kind'], 'answer');
+    expect(
+      server.items.values.where((item) => item['kind'] == 'answer'),
+      hasLength(1),
+    );
     // Rapportering is still there, under the row.
     expect(
       find.byKey(const ValueKey('match-live-reporting-played')),
@@ -317,7 +525,7 @@ void main() {
       // On from 1280 px, until the user says otherwise.
       final panel = find.byKey(const Key('live-panel'));
       expect(panel, findsOneWidget);
-      expect(find.byKey(const Key('mm-layout-wide')), findsOneWidget);
+      expect(find.byKey(const Key('core-layout-wide')), findsOneWidget);
       // An event from the panel: its sheet opens, nothing else moves.
       await tester.tap(
         find.descendant(of: panel, matching: find.text('Hörna')),
@@ -327,13 +535,10 @@ void main() {
       await tester.tapAt(const Offset(1300, 20));
       await tester.pumpAndSettle();
       // And an observation beside it, one tap.
-      final answer = find
-          .byWidgetPredicate(
-            (w) =>
-                w.key is ValueKey<String> &&
-                (w.key! as ValueKey<String>).value.startsWith('mm-answer-'),
-          )
-          .first;
+      final answer = find.byKey(
+        const Key('core-ground-q_a_base_formation-4-4-2'),
+      );
+      await tester.ensureVisible(answer);
       await tester.tap(answer);
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 3));
@@ -386,10 +591,12 @@ void main() {
       final server = FakeAnalysisServer();
       await openWide(tester, server);
       final reportingState = tester.state(reporting());
-      final track = find.byKey(const Key('mm-track-us'));
-      final trackState = tester.state(
-        find.ancestor(of: track, matching: find.byType(MatchTrack)),
+      final answer = find.byKey(
+        const Key('core-ground-q_a_base_formation-4-4-2'),
       );
+      await tester.ensureVisible(answer);
+      await tester.tap(answer);
+      await tester.pumpAndSettle();
       for (final size in const [
         Size(390, 844),
         Size(844, 390),
@@ -403,13 +610,12 @@ void main() {
         // The same reporting all along: its clock, queue and counters.
         expect(tester.state(reporting()), same(reportingState));
       }
-      // The analysis too: the same track, in the same state.
-      expect(
-        tester.state(
-          find.ancestor(of: track, matching: find.byType(MatchTrack)),
-        ),
-        same(trackState),
+      // The analysis too: what was registered is where it was.
+      final value = find.byKey(
+        const Key('core-ground-value-q_a_base_formation'),
       );
+      await tester.ensureVisible(value);
+      expect(tester.widget<Text>(value).data, '4-4-2');
     });
   });
 
@@ -434,7 +640,7 @@ void main() {
     final head = find.byKey(const Key('match-live-compact-header'));
     expect(head, findsOneWidget);
     expect(tester.getSize(head).height, lessThanOrEqualTo(56));
-    expect(find.byKey(const Key('mm-track-us')), findsOneWidget);
+    expect(find.byKey(const Key('core-ground-us')), findsOneWidget);
     expect(tester.takeException(), isNull);
     // Förberedelse and Efteranalys are a menu away.
     await tester.tap(find.byKey(const Key('match-live-phases')));
@@ -468,14 +674,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The new workspace in Matchläge (the default since 2026-12-13), not
-    // the old guide or Observera.
-    expect(find.byKey(const Key('mm-track-us')), findsOneWidget);
-    expect(find.byKey(const Key('mm-track-them')), findsOneWidget);
+    // A new match: the tactical core's Matchläge (T3), not the old
+    // guide or Observera; both tracks side by side on a tablet.
+    expect(find.byKey(const Key('core-ground-us')), findsOneWidget);
+    expect(find.byKey(const Key('core-ground-them')), findsOneWidget);
     expect(find.byKey(const Key('analysis-guide')), findsNothing);
     expect(find.byKey(const Key('analysis-view')), findsNothing);
     final formation = find.byKey(
-      const Key('mm-answer-q.shape.formation-4-3-3'),
+      const Key('core-ground-q_a_base_formation-4-3-3'),
     );
     await tester.ensureVisible(formation);
     await tester.tap(formation);

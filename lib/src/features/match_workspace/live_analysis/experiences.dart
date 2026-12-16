@@ -207,6 +207,14 @@ class ExperienceQueue {
     await _save();
   }
 
+  /// No experience waits for [decisionId] any more (its evaluation was
+  /// undone).
+  Future<void> remove(String decisionId) async {
+    final entries = await _load();
+    entries.removeWhere((entry) => entry['decision'] == decisionId);
+    await _save();
+  }
+
   /// Saves what is [ready] (its evaluation on the server). Stops at the
   /// first failure without an answer (no network); one the server refuses
   /// is dropped and reported. Gives how many were saved.
